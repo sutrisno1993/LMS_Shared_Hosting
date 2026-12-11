@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+/* ============================================
+   LMS SMK 11 Maret — Global Design System
+   ============================================ */
+
+@theme {
+  --color-indigo-50: #eef2ff;
+  --color-indigo-100: #e0e7ff;
+  --color-indigo-200: #c7d2fe;
+  --color-indigo-300: #a5b4fc;
+  --color-indigo-400: #818cf8;
+  --color-indigo-500: #6366f1;
+  --color-indigo-600: #4f46e5;
+  --color-indigo-700: #4338ca;
+  --color-indigo-800: #3730a3;
+  --color-indigo-900: #312e81;
+
+  --color-violet-500: #8b5cf6;
+  --color-violet-600: #7c3aed;
+  
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  
+  --color-green-400: #4ade80;
+  --color-green-500: #22c55e;
+  
+  --color-yellow-400: #facc15;
+  --color-yellow-500: #eab308;
+  
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3b82f6;
+}
+
+:root {
+  color-scheme: light;
+  --bg:        #f8fafc;
+  --sidebar:   #ffffff;
+  --card:      #ffffff;
+  --card2:     #f1f5f9;
+  --border:    #e2e8f0;
+}
+
+/* Base */
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg);
+  color: #0f172a;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Status badges */
+@utility badge-hadir {
+  background-color: color-mix(in srgb, var(--color-green-500) 15%, transparent);
+  color: var(--color-green-400);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+}
+
+@utility badge-terlambat {
+  background-color: color-mix(in srgb, var(--color-yellow-500) 15%, transparent);
+  color: var(--color-yellow-400);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+}
+
+@utility badge-alpa {
+  background-color: color-mix(in srgb, var(--color-red-500) 15%, transparent);
+  color: var(--color-red-400);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+}
+
+@utility badge-pending {
+  background-color: color-mix(in srgb, var(--color-slate-500) 15%, transparent);
+  color: var(--color-slate-400);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+}
+
+@utility badge-aktif {
+  background-color: color-mix(in srgb, var(--color-blue-500) 15%, transparent);
+  color: var(--color-blue-400);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+}
+
+/* Glass card */
+@utility glass-card {
+  background: rgba(255,255,255,0.9);
+  border: 1px solid #e2e8f0;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 1rem;
+}
+
+/* Sidebar link */
+@utility nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-slate-400);
+  transition-property: all;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+  cursor: pointer;
+}
+
+.nav-link:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.nav-link.active {
+  background-color: color-mix(in srgb, var(--color-indigo-500) 20%, transparent);
+  color: var(--color-indigo-400);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Select option dropdown style fix */
+select option {
+  background-color: #0f172a;
+  color: #0f172a;
+}
+
+/* Accessible status colors on light surfaces. */
+.text-green-400, .badge-hadir { color: #15803d; }
+.text-emerald-400 { color: #047857; }
+.text-yellow-400, .badge-terlambat { color: #a16207; }
+.text-red-400, .badge-alpa { color: #b91c1c; }
+.text-blue-400, .badge-aktif { color: #1d4ed8; }
+.text-indigo-400, .nav-link.active { color: #4338ca; }
+.badge-pending { color: #475569; }
+
+/* User-selected theme. Light is the default. */
+:root { --text: #0f172a; }
+body { color: var(--text); }
+:root[data-theme="dark"] {
+ color-scheme: dark;
+ --bg: #0b0f1a; --sidebar: #111827; --card: #1a2035;
+ --card2: #1e293b; --border: #334155; --text: #f1f5f9;
+}
+html[data-theme="dark"] .glass-card { background: #1a2035; border-color: #334155; }
+html[data-theme="dark"] select option { background: #1a2035; color: #f1f5f9; }
+html[data-theme="dark"] .nav-link:hover { background: #ffffff0d; color: #f1f5f9; }
+html[data-theme="dark"] .nav-link.active { color: #a5b4fc; }
+html[data-theme="dark"] .badge-hadir { color: #4ade80; }
+html[data-theme="dark"] .badge-terlambat { color: #facc15; }
+html[data-theme="dark"] .badge-alpa { color: #f87171; }
+html[data-theme="dark"] .badge-aktif { color: #60a5fa; }
+html[data-theme="dark"] .badge-pending { color: #94a3b8; }
+html[data-theme="dark"] .bg-\[\#f1f5f9\] { background-color: #0f172a; }
+html[data-theme="dark"] .bg-\[\#f1f5f9\]\/60 { background-color: #0f172a; }
+html[data-theme="dark"] .bg-\[\#f1f5f9\]\/80 { background-color: #0f172a; }
+html[data-theme="dark"] .bg-\[\#f8fafc\] { background-color: #0f172a; }
+html[data-theme="dark"] .bg-\[\#f8fafc\]\/80 { background-color: #0f172a; }
+html[data-theme="dark"] .bg-\[\#f8fafc\]\/90 { background-color: #0f172a; }
+html[data-theme="dark"] .bg-\[\#ffffff\] { background-color: #1a2035; }
+html[data-theme="dark"] .bg-\[\#ffffff\]\/90 { background-color: #1a2035; }
+html[data-theme="dark"] .bg-slate-100 { background-color: #1a2035; }
+html[data-theme="dark"] .bg-slate-200 { background-color: #0f172a; }
+html[data-theme="dark"] .bg-slate-500\/10 { background-color: #0f172a; }
+html[data-theme="dark"] .bg-slate-500\/20 { background-color: #0f172a; }
+html[data-theme="dark"] .bg-slate-500\/5 { background-color: #0f172a; }
+html[data-theme="dark"] .border-slate-200 { border-color: #334155; }
+html[data-theme="dark"] .border-slate-300\/40 { border-color: #334155; }
+html[data-theme="dark"] .border-slate-500\/20 { border-color: #334155; }
+html[data-theme="dark"] .border-slate-500\/30 { border-color: #334155; }
+html[data-theme="dark"] .divide-slate-200 > :not(:last-child) { border-color: #334155; }
+html[data-theme="dark"] .focus\:bg-slate-100:focus { background-color: #1a2035; }
+html[data-theme="dark"] .focus\:border-slate-200:focus { border-color: #334155; }
+html[data-theme="dark"] .hover\:bg-slate-100:hover { background-color: #1a2035; }
+html[data-theme="dark"] .hover\:bg-slate-200:hover { background-color: #0f172a; }
+html[data-theme="dark"] .hover\:border-slate-200:hover { border-color: #334155; }
+html[data-theme="dark"] .hover\:text-indigo-400:hover { color: #a5b4fc; }
+html[data-theme="dark"] .hover\:text-red-400:hover { color: #f87171; }
+html[data-theme="dark"] .hover\:text-slate-600:hover { color: #94a3b8; }
+html[data-theme="dark"] .hover\:text-slate-700:hover { color: #94a3b8; }
+html[data-theme="dark"] .hover\:text-slate-800:hover { color: #f1f5f9; }
+html[data-theme="dark"] .hover\:text-slate-900:hover { color: #f1f5f9; }
+html[data-theme="dark"] .placeholder-slate-600::placeholder { color: #94a3b8; }
+html[data-theme="dark"] .text-amber-400 { color: #fbbf24; }
+html[data-theme="dark"] .text-amber-500 { color: #fbbf24; }
+html[data-theme="dark"] .text-amber-500\/80 { color: #fbbf24; }
+html[data-theme="dark"] .text-blue-400 { color: #60a5fa; }
+html[data-theme="dark"] .text-blue-500 { color: #60a5fa; }
+html[data-theme="dark"] .text-emerald-400 { color: #34d399; }
+html[data-theme="dark"] .text-emerald-400\/80 { color: #34d399; }
+html[data-theme="dark"] .text-emerald-500 { color: #34d399; }
+html[data-theme="dark"] .text-emerald-600 { color: #34d399; }
+html[data-theme="dark"] .text-green-400 { color: #4ade80; }
+html[data-theme="dark"] .text-indigo-400 { color: #a5b4fc; }
+html[data-theme="dark"] .text-indigo-400\/80 { color: #a5b4fc; }
+html[data-theme="dark"] .text-indigo-500 { color: #a5b4fc; }
+html[data-theme="dark"] .text-indigo-600 { color: #a5b4fc; }
+html[data-theme="dark"] .text-red-400 { color: #f87171; }
+html[data-theme="dark"] .text-red-500 { color: #f87171; }
+html[data-theme="dark"] .text-slate-600 { color: #94a3b8; }
+html[data-theme="dark"] .text-slate-700 { color: #94a3b8; }
+html[data-theme="dark"] .text-slate-800 { color: #f1f5f9; }
+html[data-theme="dark"] .text-slate-900 { color: #f1f5f9; }
+html[data-theme="dark"] .text-slate-900\/50 { color: #f1f5f9; }
+html[data-theme="dark"] .text-slate-900\/70 { color: #f1f5f9; }
+html[data-theme="dark"] .text-slate-900\/80 { color: #f1f5f9; }
+html[data-theme="dark"] .text-violet-600 { color: #c4b5fd; }
+html[data-theme="dark"] .text-yellow-400 { color: #facc15; }
+html[data-theme="dark"] .text-yellow-500 { color: #facc15; }
+html[data-theme="dark"] [style*="rgba(255,255,255,0.9)"],
+html[data-theme="dark"] [style*="rgba(255, 255, 255, 0.95)"] { background: #1a2035 !important; }
+html[data-theme="dark"] [style*="linear-gradient(135deg, #eef2ff"] { background: linear-gradient(135deg,#0f0c29,#302b63,#24243e) !important; }
+html[data-theme="dark"] [style*="linear-gradient(135deg, #ecfdf5"] { background: linear-gradient(135deg,#051d14,#0d4730,#062217) !important; }
