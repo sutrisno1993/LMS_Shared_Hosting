@@ -2,7 +2,7 @@
 
 Repository: https://github.com/sutrisno1993/LMS_TERBARU
 
-Dokumen ini menjelaskan penggunaan aplikasi berdasarkan route, controller, dan komponen pada kode saat penyusunan. Keberadaan fitur dalam kode bukan jaminan seluruh alurnya sudah lulus pengujian end-to-end. Nama menu dapat berbeda mengikuti mode operasional dan hak akses.
+Dokumen ini mencakup dua status: bagian 1–16 mendokumentasikan kode/alur lama saat audit, sedangkan bagian 17 menetapkan flow target CP–TP yang disepakati untuk pengembangan berikutnya. Untuk desain perangkat pembelajaran dan penilaian baru, bagian 17 menjadi acuan utama dan menggantikan rancangan alur lama pada bagian 5–10 sejauh berkaitan dengan perangkat/penilaian. Bagian 17 belum berarti fitur sudah tersedia di aplikasi. Keberadaan fitur dalam kode bukan jaminan seluruh alurnya sudah lulus pengujian end-to-end. Nama menu dapat berbeda mengikuti mode operasional dan hak akses.
 
 ## 1. Tujuan dan stack
 
@@ -293,3 +293,152 @@ Rujukan utama:
 - `phpunit.xml` dan `tests/Feature`: konfigurasi dan skenario pengujian.
 
 Perbarui juknis ini saat route, validasi, hak akses, status tugas, atau mekanisme penilaian berubah.
+
+## 17. Flow target baru — Perangkat CP–TP dan penilaian
+
+**Status: diterapkan pada rancangan/dokumentasi, belum pada kode atau database.** Acuan detail teknis: `IMPLEMENTATION_PLAN_PERANGKAT_PEMBELAJARAN.md`, khususnya bagian 13. Route baru belum ditetapkan; nama menu di bawah merupakan rancangan.
+
+### 17.1 Prinsip dan struktur
+
+Perangkat yang diisi guru disederhanakan menjadi CP dan TP, dengan materi, kriteria keberhasilan dan kegiatan penilaian yang melekat. Guru tidak lagi diwajibkan mengisi hierarki ATP → Bab → Submateri → Aktivitas atau memilih beberapa model perangkat.
+
+```text
+Mapel + Fase + Lingkup Tahun Ajaran/Semester
+└── CP (acuan capaian akhir fase, disertai sumber/versi)
+    ├── Materi A, Materi B, Materi C
+    ├── TP 1 + kriteria keberhasilan/KKTP
+    │   ├── Latihan formatif (bila diperlukan)
+    │   ├── Penilaian/Tugas 1
+    │   ├── Penilaian/Tugas 2
+    │   └── Penilaian/Tugas 3
+    └── TP 2 + kriteria keberhasilan/KKTP
+        ├── Penilaian/Tugas 1
+        └── Penilaian/Tugas 2
+```
+
+CP bukan target tugas harian atau otomatis selesai satu semester. TP disusun dan diurutkan sesuai lingkup pembelajaran periode. Satu CP dapat memuat beberapa materi dan TP; TP dapat mereferensikan beberapa materi pada CP yang sama.
+
+### 17.2 Flow end-to-end yang baru
+
+```mermaid
+flowchart TD
+    A[Admin menyiapkan master, periode, akses dan kebijakan] --> B[Guru memilih mapel, fase dan kelas]
+    B --> C[Guru mengisi CP dan materi]
+    C --> D[Guru mengisi TP dan kriteria keberhasilan]
+    D --> E[Guru menentukan jumlah penilaian sumatif]
+    E --> F[Melengkapi slot tugas, instruksi, bukti dan deadline]
+    F --> G[Latihan formatif tambahan bila diperlukan]
+    G --> H[Pratinjau lalu publikasi ke kelas]
+    H --> I[Siswa membaca materi dan mengerjakan Tugas 1]
+    I --> J[Pengumpulan sah tersimpan]
+    J --> K[Tugas 2 terbuka tanpa menunggu nilai]
+    K --> L[Urutan berlanjut per siswa dan TP]
+    J --> M[Guru menilai bukti dan memberikan feedback]
+    L --> M
+    M --> N[Rata-rata sumatif per TP dan status capaian]
+    N --> O[Wali kelas dan admin kurikulum memonitor]
+    N --> P[Pendampingan, remedial atau pengayaan]
+    P --> M
+    N --> Q[Guru meninjau rekap dan deskripsi capaian]
+    Q --> R[Peninjauan, pengesahan dan penguncian laporan]
+```
+
+### 17.3 Langkah admin dan admin kurikulum
+
+1. Siapkan master, tahun ajaran/semester, alokasi mengajar dan penugasan wali kelas seperti alur dasar.
+2. Tetapkan kewenangan admin kurikulum melalui otorisasi server-side, bukan sekadar menampilkan menu.
+3. Bersama tim kurikulum, validasi CP/fase, KKTP, kebijakan rata-rata, remedial, pembulatan dan finalisasi laporan.
+4. Tinjau kelengkapan perangkat dan keterlaksanaan penilaian lintas kelas/mapel/guru sesuai cakupan izin.
+5. Pisahkan monitoring dari kewenangan mengubah nilai. Hak mengesahkan laporan diberikan terpisah sesuai kebijakan sekolah.
+6. Pertahankan versi kebijakan per periode dan laporan lama saat perpindahan model; jangan menghitung data lama dengan rumus baru secara diam-diam.
+
+### 17.4 Langkah guru mapel
+
+1. Buka menu **Perangkat Pembelajaran**, pilih mapel, fase, periode dan kelas sasaran.
+2. Pilih/masukkan CP beserta sumber/versinya, lalu tambahkan materi pada CP tersebut.
+3. Tambahkan TP dan indikator/kriteria keberhasilan yang dapat diamati. KKTP tidak hanya angka batas.
+4. Tentukan jumlah penilaian SUMATIF pada TP; sistem membuat slot Tugas/Penilaian 1, 2 dan seterusnya dalam status draft.
+5. Lengkapi judul, instruksi, bentuk bukti, kriteria/rubrik, urutan wajib, deadline dan kelas sasaran. Latihan formatif ditambahkan terpisah jika dibutuhkan.
+6. Periksa pratinjau siswa sebelum mempublikasikan. Jika memakai perangkat yang sama untuk beberapa kelas, deadline dan publikasi mengikuti kelas masing-masing.
+7. Pada sesi KBM, pilih materi/TP/tugas yang sudah dibuat, bukan membuat tugas duplikat untuk sesi berikutnya.
+8. Periksa hasil siswa, beri nilai dan feedback. Praktik/observasi dapat dicatat guru dengan bukti/rubrik ketika jenis bukti tersebut telah diimplementasikan.
+9. Lihat rata-rata TP, ketercapaian kriteria dan pekerjaan yang belum dinilai.
+10. Beri pendampingan/remedial atau pengayaan berdasarkan kebutuhan. Simpan seluruh histori percobaan dan revisi.
+11. Tinjau rekap periode serta deskripsi kompetensi sebelum diajukan untuk finalisasi.
+
+### 17.5 Langkah siswa dan urutan tugas
+
+1. Buka materi CP dan TP untuk mapel/kelasnya.
+2. Baca instruksi, kriteria, jenis bukti dan deadline.
+3. Kerjakan Tugas 1. Tugas 2 masih menampilkan alasan terkunci.
+4. Setelah pengumpulan Tugas 1 berhasil tersimpan pada server, Tugas 2 terbuka tanpa perlu menunggu penilaian guru.
+5. Lanjutkan urutan dalam TP yang sama. Pengumpulan seorang siswa tidak membuka tugas siswa lain.
+6. Baca feedback dan lakukan perbaikan sesuai ketentuan guru/deadline.
+
+Urutan ini adalah prasyarat pengerjaan, bukan bukti bahwa kompetensi sudah dikuasai. Latihan tambahan yang tidak wajib tidak otomatis mengunci tugas. File yang baru dipilih tetapi belum berhasil dikirim tidak dianggap pengumpulan. Backend wajib menolak bypass melalui URL/API.
+
+Usulan yang masih membutuhkan kebijakan sekolah: tugas yang sudah terbuka tidak dikunci ulang saat pengumpulan sebelumnya ditolak; dispensasi pembukaan tugas hanya oleh guru berwenang dengan alasan dan histori. Untuk praktik tanpa unggahan, bukti yang disahkan guru dapat menjadi pengganti pengumpulan sesuai aturan jenis kegiatan, bukan centang mandiri siswa.
+
+### 17.6 Fungsi kegiatan dan perhitungan nilai
+
+| Komponen | Tujuan | Masuk nilai akademik? |
+| --- | --- | --- |
+| Latihan/asesmen awal FORMATIF | Mengetahui kebutuhan belajar dan memberi feedback | Tidak |
+| Penilaian SUMATIF | Bukti ketercapaian satu/beberapa TP | Ya, sesuai TP yang diukur |
+| Kehadiran/keterlambatan/perilaku | Informasi operasional dan pembinaan | Tidak dicampur ke rata-rata akademik |
+| Kokurikuler dan ekstrakurikuler | Pelaporan sesuai lingkup kegiatan | Terpisah dari rata-rata intrakurikuler mapel |
+
+Rumus rancangan:
+
+```text
+Nilai TP = jumlah nilai sumatif sah pada TP / jumlah penilaian sumatif yang sudah dinilai
+Nilai mapel periode = jumlah nilai TP dalam lingkup pelaporan / jumlah TP yang sudah memiliki nilai
+```
+
+Rumus kedua menghasilkan nilai SEMENTARA jika TP/bukti wajib masih belum lengkap. Laporan tidak boleh disahkan sebagai final hanya karena beberapa nilai sudah tersedia. Jika belum ada nilai, tampilkan `Belum dinilai`, bukan membagi dengan nol atau membuat nilai nol otomatis.
+
+- Bobot antar-penilaian dalam TP sama, sesuai keputusan pengguna.
+- Nilai 0 yang diberikan guru tetap sah dan dihitung; nilai kosong tidak dianggap 0.
+- Simpan presisi hitungan dan bulatkan pada tahap tampilan/hasil akhir sesuai kebijakan sekolah.
+- Rekap CP digunakan untuk monitoring; jangan merata-ratakan CP sebagai lapisan bobot tambahan saat menghitung mapel.
+- Ketercapaian TP ditinjau dari bukti terhadap KKTP/rubrik, bukan rata-rata angka semata.
+- Asesmen beberapa TP menyimpan skor per TP; tidak otomatis menyalin skor total ke semua TP.
+- Tugas sumatif tidak dihitung lagi sebagai komponen tugas terpisah. Formatif tidak masuk rumus rapor.
+- STS/SAS bersifat pilihan sesuai kebutuhan bukti sekolah. Jika dipakai, petakan hasilnya ke TP yang diukur; jangan menambah bobot khusus yang menghitung bukti yang sama dua kali.
+- Aturan memilih bukti setelah remedial harus eksplisit dan menyimpan histori; tidak otomatis mengambil nilai tertinggi atau menimpa nilai lama.
+
+### 17.7 Monitoring wali kelas dan admin kurikulum
+
+Menu target: **Monitoring Pembelajaran & Nilai**.
+
+**Wali kelas:** kelas perwaliannya saja, lintas mapel. **Admin kurikulum:** lintas kelas/mapel/guru dalam cakupan kewenangan. Monitoring bersifat baca-saja; izin melihat rekap bukan izin mengubah nilai atau mengunduh semua lampiran.
+
+Tiga panel utama:
+
+1. **Aktivitas siswa** — sudah/belum mengumpulkan, terlambat, perlu perbaikan.
+2. **Progres penilaian guru** — target penilaian, publikasi, sudah/belum dinilai, rata-rata sementara/final.
+3. **Capaian kompetensi** — TP/kriteria tercapai, perlu penguatan, belum cukup bukti, tindak lanjut/remedial.
+
+Filter: tahun ajaran, semester, kelas, mapel, guru, CP, TP dan status. Klik ringkasan untuk melihat siswa → TP → tugas → nilai/feedback sesuai izin. Export mengikuti filter dan hak akses yang sama dengan layar.
+
+Progres pengumpulan memakai tugas berbeda yang mempunyai bukti pengumpulan sah, bukan jumlah klik/kirim ulang. Progres penilaian memakai nilai aktif pada tugas wajib. Ringkasan lintas siswa memakai pasangan siswa–tugas wajib sebagai denominator. Jika belum ada tugas dipublikasikan, tampilkan `Belum ada tugas`. Keterlambatan, belum dinilai dan belum menguasai kompetensi harus dibedakan.
+
+Data diperbarui setelah publikasi, pengumpulan atau perubahan nilai melalui layanan agregasi yang sama. Refresh/polling dan waktu pembaruan ditampilkan; WebSocket/realtime bukan fitur yang dianggap sudah ada.
+
+### 17.8 Pelaporan dan transisi
+
+- Laporan target memiliki status draft → ditinjau → disahkan → dikunci. Perubahan setelah dikunci membutuhkan izin, alasan dan audit log.
+- Deskripsi capaian menyampaikan kompetensi yang dikuasai dan perlu penguatan secara positif; draft otomatis tetap ditinjau guru.
+- Export menampilkan periode, kelengkapan, status finalisasi, versi kebijakan dan waktu data.
+- Backup SQL dan upload sebelum migrasi, uji pada salinan, petakan data lama secara eksplisit, dan cocokkan jumlah/relasi/nilai sebelum cutover.
+- Sembunyikan/nonaktifkan alur perangkat lama setelah alur baru teruji. Jangan langsung menghapus ATP/Bab/nilai historis atau menerapkan kunci urutan baru secara retroaktif pada tugas lama.
+- Pengujian minimal mencakup hak akses, urutan tugas, validasi file, rata-rata, pemisahan formatif/sumatif, nilai kosong/nol, remedial, monitoring, export dan penguncian laporan.
+
+### 17.9 Dasar rujukan dan batas penerapan
+
+Rujukan: Panduan Pembelajaran dan Asesmen edisi revisi 2025, BSKAP Kemendikdasmen:
+https://kurikulum.kemendikdasmen.go.id/file/1755668120_manage_file.pdf
+
+Pemisahan formatif dan sumatif, bukti terhadap kriteria ketercapaian, serta pelaporan capaian mengacu pada panduan tersebut. Metode rata-rata, jumlah slot dan penguncian tugas merupakan pilihan desain/kebijakan sekolah, bukan kewajiban universal Kurikulum Merdeka. Tim kurikulum perlu memvalidasi kesesuaian dengan karakter mapel/TP sebelum penggunaan produksi.
+
+**Batas pekerjaan revisi ini:** flow dan juknis Markdown diperbarui; fitur baru, schema, nilai aktif dan database tidak diubah. Implementasi aplikasi mengikuti rencana teknis pada dokumen pendamping.
