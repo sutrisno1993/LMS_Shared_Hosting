@@ -29,6 +29,7 @@ class User extends Authenticatable
         'id_siswa',
         'can_monitor_curriculum',
         'monitoring_class_ids',
+        'permissions',
     ];
 
     /**
@@ -53,6 +54,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'can_monitor_curriculum' => 'boolean',
             'monitoring_class_ids' => 'array',
+            'permissions' => 'array',
         ];
     }
 
@@ -76,5 +78,26 @@ class User extends Authenticatable
             return array_values(array_map('intval', $this->monitoring_class_ids));
         }
         return null;
+    }
+
+    /**
+     * Cek hak akses granular per bidang (none, read, write).
+     * Jika permissions null (Admin utama / legacy), dianggap full access (write).
+     */
+    public function canAccessModule(string $module, string $requiredLevel = 'read'): bool
+    {
+        if ($this->role !== 'ADMIN') {
+            return false;
+        }
+        if ($this->permissions === null) {
+            return true;
+        }
+
+        $granted = $this->permissions[$module] ?? 'none';
+        if ($requiredLevel === 'write') {
+            return $granted === 'write';
+        }
+
+        return in_array($granted, ['read', 'write'], true);
     }
 }

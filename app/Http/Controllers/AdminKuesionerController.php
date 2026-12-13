@@ -23,7 +23,7 @@ class AdminKuesionerController extends Controller
         $request->validate([
             'judul' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
-            'tipe' => 'required|in:GURU_MAPEL,WALI_KELAS',
+            'tipe' => 'required|in:GURU_MAPEL,WALI_KELAS,REKAN_SEJAWAT',
             'questions' => 'required|array|min:1',
             'questions.*' => 'required|string'
         ]);
@@ -72,6 +72,50 @@ class AdminKuesionerController extends Controller
         $q = Questionnaire::with('questions')->findOrFail($id);
         if (!$q->public_token) {
             $q->update(['public_token' => \Illuminate\Support\Str::random(32)]);
+        }
+
+        if ($q->tipe === 'REKAN_SEJAWAT') {
+            $peerResponses = \App\Models\PeerAssessmentResponse::with(['penilai', 'targetTeacher', 'question'])
+                ->where('id_questionnaire', $id)
+                ->get();
+
+            $rekapGuru = $peerResponses->groupBy('id_guru_target')->map(function ($guruResponses) {
+                $avgRating = $guruResponses->avg('rating_score');
+                $teacher = $guruResponses->first()->targetTeacher;
+
+                $comments = $guruResponses->filter(fn ($res) => !empty($res->komentar))
+                    ->unique(fn ($res) => $res->id_guru_penilai)
+                    ->map(function ($res) {
+                        $penilai = $res->penilai;
+                        $groupLabel = $penilai?->is_struktural ? 'Struktural' : ($penilai?->is_honorer ? 'Honorer' : 'Reguler');
+                        return [
+                            'nama_siswa' => $penilai->nama_guru ?? 'Rekan Guru',
+                            'kelas' => $groupLabel,
+                            'respondent_type' => 'SISWA',
+                            'parent_name' => null,
+                            'komentar' => $res->komentar,
+                            'rating' => $res->rating_score,
+                        ];
+                    })->values();
+
+                return [
+                    'id_guru' => $teacher->id_guru ?? null,
+                    'nama_guru' => $teacher->nama_guru ?? 'Tidak Diketahui',
+                    'avg_rating' => round($avgRating, 2),
+                    'avg_rating_siswa' => null,
+                    'avg_rating_ortu' => null,
+                    'total_respon_siswa' => 0,
+                    'total_respon_ortu' => 0,
+                    'total_respon' => $guruResponses->unique('id_guru_penilai')->count(),
+                    'komentar' => $comments,
+                ];
+            })->values()->sortByDesc('avg_rating')->values();
+
+            return Inertia::render('Admin/Kuesioner/Report', [
+                'questionnaire' => $q,
+                'rekapGuru' => $rekapGuru,
+                'classLinks' => [],
+            ]);
         }
 
         // Ambil responses dan grouping berdasarkan Guru Target

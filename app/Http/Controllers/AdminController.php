@@ -214,6 +214,9 @@ class AdminController extends Controller
             'monthly_summary' => $auditTodayMonth['monthly_summary'],
         ];
 
+        $pendingTeacherLeavesCount = \App\Models\TeacherLeaveRequest::where('status', 'PENDING')->count();
+        $activeQuestionnaires = \App\Models\Questionnaire::where('is_active', true)->get(['id_questionnaire', 'judul', 'tipe']);
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => $stats,
             'live_kbm' => $liveKbm,
@@ -228,6 +231,8 @@ class AdminController extends Controller
             'classSubjectsForInval' => $classSubjectsForInval,
             'teachersForInval' => $teachersForInval,
             'missedAttendanceSummary' => $missedAttendanceSummary,
+            'pendingTeacherLeavesCount' => $pendingTeacherLeavesCount,
+            'activeQuestionnaires' => $activeQuestionnaires,
         ]);
     }
 

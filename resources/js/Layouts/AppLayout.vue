@@ -484,6 +484,7 @@ const resolvedNavigation = computed(() => {
           { href: '/admin/mapel', icon: '📚', label: 'Master Mapel & KKM' },
           { href: '/admin/siswa', icon: '👥', label: 'Data Siswa' },
           { href: '/admin/wali-kelas', icon: '👤', label: 'Wali Kelas & CCTV' },
+          { href: '/admin/users', icon: '🛡️', label: 'Manajemen User' },
         ],
       },
       {
@@ -540,6 +541,7 @@ const resolvedNavigation = computed(() => {
           { href: '/guru/dashboard', icon: '📊', label: 'Dashboard' },
           ...(!simple ? [{ href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' }] : []),
           { href: '/guru/izin-sakit', icon: '🏥', label: 'Pengajuan Sakit / Izin' },
+          { href: '/guru/penilaian-sejawat', icon: '🤝', label: 'Penilaian Rekan Sejawat' },
           { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Jurnal Mengajar' },
           { href: '/guru/materi', icon: '📁', label: 'Materi Pembelajaran' },
         ],

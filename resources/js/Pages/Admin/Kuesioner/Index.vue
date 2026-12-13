@@ -79,6 +79,7 @@
                 <select v-model="form.tipe" required class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500">
                   <option value="GURU_MAPEL">Guru Mata Pelajaran (Semua Guru)</option>
                   <option value="WALI_KELAS">Wali Kelas Saja</option>
+                  <option value="REKAN_SEJAWAT">Penilaian Rekan Sejawat (1 Guru → 3 Rekan)</option>
                 </select>
               </div>
             </div>

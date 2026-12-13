@@ -184,6 +184,12 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
     Route::post('/reset-requests/{id}/approve', [\App\Http\Controllers\PasswordResetController::class, 'approveTeacherRequest'])->name('reset-requests.approve');
     Route::post('/reset-requests/{id}/reject', [\App\Http\Controllers\PasswordResetController::class, 'rejectTeacherRequest'])->name('reset-requests.reject');
 
+    // Manajemen User & Hak Akses
+    Route::get('/users', [\App\Http\Controllers\AdminUserController::class, 'index'])->name('users.index');
+    Route::post('/users', [\App\Http\Controllers\AdminUserController::class, 'store'])->name('users.store');
+    Route::put('/users/{id}', [\App\Http\Controllers\AdminUserController::class, 'update'])->name('users.update');
+    Route::delete('/users/{id}', [\App\Http\Controllers\AdminUserController::class, 'destroy'])->name('users.destroy');
+
     // Persetujuan Sakit / Izin Guru
     Route::get('/izin-guru', [\App\Http\Controllers\TeacherLeaveController::class, 'adminIndex'])->name('izin-guru.index');
     Route::post('/izin-guru/{id}/approve', [\App\Http\Controllers\TeacherLeaveController::class, 'approve'])->name('izin-guru.approve');
@@ -214,6 +220,8 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('guru')->name('guru.')->grou
     Route::get('/jadwal', [\App\Http\Controllers\GuruController::class, 'jadwal'])->name('jadwal');
     Route::get('/izin-sakit', [\App\Http\Controllers\TeacherLeaveController::class, 'guruIndex'])->name('izin-sakit.index');
     Route::post('/izin-sakit', [\App\Http\Controllers\TeacherLeaveController::class, 'guruStore'])->name('izin-sakit.store');
+    Route::get('/penilaian-sejawat', [\App\Http\Controllers\PeerAssessmentController::class, 'index'])->name('penilaian-sejawat.index');
+    Route::post('/penilaian-sejawat', [\App\Http\Controllers\PeerAssessmentController::class, 'store'])->name('penilaian-sejawat.store');
     
     // Fitur KBM Tambahan
     Route::get('/tugas-piket', [\App\Http\Controllers\GuruPiketController::class, 'index'])->name('tugas-piket');

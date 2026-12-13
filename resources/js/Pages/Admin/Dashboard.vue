@@ -29,6 +29,48 @@
       </div>
     </div>
 
+    <!-- NOTIFIKASI APPROVAL IZIN/SAKIT GURU & KUESIONER AKTIF -->
+    <div
+      v-if="pendingTeacherLeavesCount > 0 || (activeQuestionnaires && activeQuestionnaires.length > 0)"
+      class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5"
+    >
+      <div
+        v-if="pendingTeacherLeavesCount > 0"
+        class="rounded-2xl border border-rose-500/40 p-4 flex items-center justify-between gap-3"
+        style="background: var(--card)"
+      >
+        <div>
+          <div class="text-xs font-black text-rose-500">🏥 {{ pendingTeacherLeavesCount }} Pengajuan Sakit / Izin Guru Menunggu ACC</div>
+          <p class="text-[11px] text-slate-600 mt-0.5">Periksa foto bukti dan setujui agar sesi KBM guru tidak tercatat Alfa.</p>
+        </div>
+        <Link
+          href="/admin/izin-guru?status=PENDING"
+          class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold whitespace-nowrap shrink-0"
+        >
+          Tinjau ACC →
+        </Link>
+      </div>
+
+      <div
+        v-if="activeQuestionnaires && activeQuestionnaires.length > 0"
+        class="rounded-2xl border border-indigo-500/40 p-4 flex items-center justify-between gap-3"
+        style="background: var(--card)"
+      >
+        <div>
+          <div class="text-xs font-black text-indigo-500">⭐ {{ activeQuestionnaires.length }} Kuesioner Kinerja Sedang Aktif</div>
+          <p class="text-[11px] text-slate-600 mt-0.5 truncate">
+            {{ activeQuestionnaires.map(q => q.judul).join(', ') }}
+          </p>
+        </div>
+        <Link
+          href="/admin/kuesioner"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold whitespace-nowrap shrink-0"
+        >
+          Lihat Kuesioner →
+        </Link>
+      </div>
+    </div>
+
     <!-- AUDIT ABSENSI HARIAN KELEWAT (RINGKASAN CEPAT) -->
     <div
       v-if="missedAttendanceSummary"
@@ -613,6 +655,8 @@ const props = defineProps({
   classSubjectsForInval: Array,
   teachersForInval: Array,
   missedAttendanceSummary: Object,
+  pendingTeacherLeavesCount: { type: Number, default: 0 },
+  activeQuestionnaires: { type: Array, default: () => [] },
 });
 
 const page = usePage();
