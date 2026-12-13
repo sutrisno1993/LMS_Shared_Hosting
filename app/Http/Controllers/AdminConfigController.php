@@ -336,11 +336,93 @@ class AdminConfigController extends Controller
         ]);
     }
 
-    public function rapor()
+    public function rapor(Request $request)
     {
-        return Inertia::render('Admin/Placeholder', [
-            'title' => 'Ekspor Rapor',
-            'description' => 'Fitur ekspor Rapor PTS/PAS PDF massal sedang dalam tahap pengembangan.'
+        $classes = \App\Models\Clas::where('is_active', true)
+            ->orderBy('nama_kelas')
+            ->get(['id_kelas', 'nama_kelas', 'tingkat']);
+
+        $selectedKelasId = $request->filled('id_kelas')
+            ? (int) $request->input('id_kelas')
+            : ($classes->first()?->id_kelas ?? null);
+
+        $tipe = strtoupper((string) $request->input('tipe', 'SAS'));
+        if (!in_array($tipe, ['STS', 'SAS'], true)) {
+            $tipe = 'SAS';
+        }
+
+        $setting = \App\Models\AppSetting::current();
+        $legerSubjects = [];
+        $legerRows = [];
+
+        if ($selectedKelasId) {
+            $classSubjects = \App\Models\ClassSubject::with('subject')
+                ->where('id_kelas', $selectedKelasId)
+                ->get()
+                ->filter(fn ($cs) => $cs->subject !== null)
+                ->sortBy(fn ($cs) => $cs->subject->official_report_name)
+                ->values();
+
+            $students = \App\Models\Student::where('id_kelas', $selectedKelasId)
+                ->orderBy('nama_siswa')
+                ->get(['id_siswa', 'nis', 'nama_siswa']);
+
+            $gradingService = new \App\Services\GradingService();
+            $scoresBySubject = [];
+
+            foreach ($classSubjects as $cs) {
+                $subj = $cs->subject;
+                $officialName = $subj->nama_resmi_rapor ?: $subj->nama_mapel;
+                $legerSubjects[] = [
+                    'id_mapel' => $subj->id_mapel,
+                    'nama_singkat' => $subj->nama_mapel,
+                    'nama_resmi' => $officialName,
+                    'kkm' => (int) ($subj->kkm ?? 75),
+                ];
+
+                $calc = $tipe === 'STS'
+                    ? $gradingService->calculateMidSemesterGrades($selectedKelasId, $subj->id_mapel)
+                    : $gradingService->calculateEndSemesterGrades($selectedKelasId, $subj->id_mapel);
+
+                $map = [];
+                foreach ($calc['students'] ?? [] as $st) {
+                    $val = $tipe === 'STS' ? ($st['nilai_sts'] ?? null) : ($st['nilai_rapor'] ?? null);
+                    $map[(int) $st['id_siswa']] = $val !== null ? (int) round($val) : null;
+                }
+                $scoresBySubject[$subj->id_mapel] = $map;
+            }
+
+            foreach ($students as $s) {
+                $nilaiMap = [];
+                $sum = 0;
+                $cnt = 0;
+                foreach ($legerSubjects as $ls) {
+                    $v = $scoresBySubject[$ls['id_mapel']][$s->id_siswa] ?? null;
+                    $nilaiMap[$ls['id_mapel']] = $v;
+                    if ($v !== null) {
+                        $sum += $v;
+                        $cnt++;
+                    }
+                }
+                $legerRows[] = [
+                    'id_siswa' => $s->id_siswa,
+                    'nis' => $s->nis,
+                    'nama_siswa' => $s->nama_siswa,
+                    'nilai_map' => $nilaiMap,
+                    'jumlah' => $sum,
+                    'rata_rata' => $cnt > 0 ? round($sum / $cnt, 2) : null,
+                ];
+            }
+        }
+
+        return Inertia::render('Admin/RaporLeger', [
+            'classes' => $classes,
+            'selectedKelasId' => $selectedKelasId,
+            'tipe' => $tipe,
+            'academicYear' => $setting->academic_year ?? '2026/2027',
+            'semester' => $setting->active_semester ?? 'GANJIL',
+            'legerSubjects' => $legerSubjects,
+            'legerRows' => $legerRows,
         ]);
     }
 }

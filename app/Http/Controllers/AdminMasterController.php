@@ -62,6 +62,9 @@ class AdminMasterController extends Controller
             'subject_ids.*' => 'exists:subjects,id_mapel',
             'password' => 'nullable|string|min:4|max:100',
             'is_active' => 'boolean',
+            'is_honorer' => 'boolean',
+            'is_struktural' => 'boolean',
+            'jabatan_struktural' => 'nullable|string|max:120',
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -82,6 +85,9 @@ class AdminMasterController extends Controller
                 'max_jp' => $validated['max_jp'] ?? 60,
                 'source' => 'MANUAL',
                 'is_active' => $validated['is_active'] ?? true,
+                'is_honorer' => $validated['is_honorer'] ?? false,
+                'is_struktural' => $validated['is_struktural'] ?? false,
+                'jabatan_struktural' => !empty($validated['is_struktural']) ? ($validated['jabatan_struktural'] ?? null) : null,
             ]);
 
             if (!empty($validated['subject_ids'])) {
@@ -127,12 +133,20 @@ class AdminMasterController extends Controller
             'subject_ids.*' => 'exists:subjects,id_mapel',
             'password' => 'nullable|string|min:4|max:100',
             'is_active' => 'boolean',
+            'is_honorer' => 'boolean',
+            'is_struktural' => 'boolean',
+            'jabatan_struktural' => 'nullable|string|max:120',
         ]);
 
         DB::transaction(function () use ($teacher, $validated) {
             $teacher->update([
                 'nama_guru' => $validated['nama_guru'],
                 'kode_guru' => $validated['kode_guru'] ?? $teacher->kode_guru,
+                'is_honorer' => array_key_exists('is_honorer', $validated) ? (bool) $validated['is_honorer'] : $teacher->is_honorer,
+                'is_struktural' => array_key_exists('is_struktural', $validated) ? (bool) $validated['is_struktural'] : $teacher->is_struktural,
+                'jabatan_struktural' => array_key_exists('is_struktural', $validated)
+                    ? ($validated['is_struktural'] ? ($validated['jabatan_struktural'] ?? null) : null)
+                    : $teacher->jabatan_struktural,
                 'no_wa' => !empty($validated['no_wa']) ? trim($validated['no_wa']) : null,
                 'shift_pagi' => $validated['shift_pagi'] ?? $teacher->shift_pagi,
                 'shift_siang' => $validated['shift_siang'] ?? $teacher->shift_siang,
@@ -367,6 +381,7 @@ class AdminMasterController extends Controller
     {
         $validated = $request->validate([
             'nama_mapel' => 'required|string|max:150|unique:subjects,nama_mapel',
+            'nama_resmi_rapor' => 'nullable|string|max:255',
             'kategori_mapel' => 'required|string|max:100',
             'tingkat' => 'nullable|string|max:50',
             'jurusan' => 'nullable|string|max:100',
@@ -379,12 +394,16 @@ class AdminMasterController extends Controller
         DB::transaction(function () use ($validated) {
             $subject = Subject::create([
                 'nama_mapel' => trim($validated['nama_mapel']),
+                'nama_resmi_rapor' => !empty($validated['nama_resmi_rapor']) ? trim($validated['nama_resmi_rapor']) : null,
                 'kategori_mapel' => $validated['kategori_mapel'],
                 'tingkat' => $validated['tingkat'] ?? null,
                 'jurusan' => $validated['jurusan'] ?? null,
                 'kkm' => $validated['kkm'],
                 'source' => 'MANUAL',
                 'is_active' => $validated['is_active'] ?? true,
+                'is_honorer' => $validated['is_honorer'] ?? false,
+                'is_struktural' => $validated['is_struktural'] ?? false,
+                'jabatan_struktural' => !empty($validated['is_struktural']) ? ($validated['jabatan_struktural'] ?? null) : null,
             ]);
 
             if (!empty($validated['teacher_ids'])) {
@@ -405,6 +424,7 @@ class AdminMasterController extends Controller
 
         $validated = $request->validate([
             'nama_mapel' => ['required', 'string', 'max:150', Rule::unique('subjects', 'nama_mapel')->ignore($subject->id_mapel, 'id_mapel')],
+            'nama_resmi_rapor' => 'nullable|string|max:255',
             'kategori_mapel' => 'required|string|max:100',
             'tingkat' => 'nullable|string|max:50',
             'jurusan' => 'nullable|string|max:100',
@@ -417,6 +437,9 @@ class AdminMasterController extends Controller
         DB::transaction(function () use ($subject, $validated) {
             $subject->update([
                 'nama_mapel' => trim($validated['nama_mapel']),
+                'nama_resmi_rapor' => array_key_exists('nama_resmi_rapor', $validated)
+                    ? (!empty($validated['nama_resmi_rapor']) ? trim($validated['nama_resmi_rapor']) : null)
+                    : $subject->nama_resmi_rapor,
                 'kategori_mapel' => $validated['kategori_mapel'],
                 'tingkat' => $validated['tingkat'] ?? null,
                 'jurusan' => $validated['jurusan'] ?? null,

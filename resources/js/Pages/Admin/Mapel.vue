@@ -81,6 +81,9 @@
             >
               <td class="px-5 py-3.5">
                 <div class="font-bold text-sm text-slate-900">{{ sub.nama_mapel }}</div>
+                <div v-if="sub.nama_resmi_rapor" class="text-[11px] text-indigo-500 font-semibold mt-0.5">
+                  Rapor: {{ sub.nama_resmi_rapor }}
+                </div>
                 <div class="flex items-center gap-2 mt-0.5">
                   <span class="text-[10px] text-slate-600">Dipakai di {{ sub.class_subjects_count ?? 0 }} kelas</span>
                 </div>
@@ -151,6 +154,16 @@
         </div>
 
         <form @submit.prevent="submitForm" class="p-6 space-y-4 overflow-y-auto">
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Resmi Rapor (Opsional)</label>
+            <input
+              v-model="form.nama_resmi_rapor"
+              type="text"
+              placeholder="Contoh: Produk Kreatif dan Kewirausahaan (jika kosong, memakai nama mapel di atas)"
+              class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none"
+            />
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="sm:col-span-2">
               <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Mata Pelajaran *</label>
@@ -173,6 +186,16 @@
                 class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none font-mono"
               />
             </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Resmi Rapor (Opsional)</label>
+            <input
+              v-model="form.nama_resmi_rapor"
+              type="text"
+              placeholder="Contoh: Produk Kreatif dan Kewirausahaan (jika kosong, memakai nama mapel di atas)"
+              class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none"
+            />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -293,6 +316,7 @@ const kategoriOptions = computed(() => page.props.app?.settings?.kategori_mapel_
 
 const form = useForm({
   nama_mapel: '',
+  nama_resmi_rapor: '',
   kategori_mapel: 'Umum',
   tingkat: '',
   jurusan: '',
@@ -344,6 +368,7 @@ const openEditModal = (sub) => {
   isEditing.value = true;
   editingId.value = sub.id_mapel;
   form.nama_mapel = sub.nama_mapel;
+  form.nama_resmi_rapor = sub.nama_resmi_rapor || '';
   form.kategori_mapel = sub.kategori_mapel || 'Umum';
   form.tingkat = sub.tingkat || '';
   form.jurusan = sub.jurusan || '';

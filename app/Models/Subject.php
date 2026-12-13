@@ -8,7 +8,7 @@ class Subject extends Model
 {
     protected $primaryKey = 'id_mapel';
     protected $fillable = [
-        'nama_mapel', 'kategori_mapel', 'tingkat', 'jurusan', 'kkm',
+        'nama_mapel', 'nama_resmi_rapor', 'kategori_mapel', 'tingkat', 'jurusan', 'kkm',
         'source', 'external_ref', 'is_active',
     ];
 
@@ -32,5 +32,10 @@ class Subject extends Model
     public function classSubjects()
     {
         return $this->hasMany(ClassSubject::class, 'id_mapel', 'id_mapel');
+    }
+
+    public function getOfficialReportNameAttribute(): string
+    {
+        return $this->nama_resmi_rapor ?: $this->nama_mapel;
     }
 }

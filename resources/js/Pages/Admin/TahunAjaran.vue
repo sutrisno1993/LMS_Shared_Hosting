@@ -5,6 +5,85 @@
     title="Manajemen Tahun Ajaran"
     subtitle="Transisi tahun ajaran aman (pertahankan data master) atau reset penuh database"
   >
+    <!-- KENAIKAN KELAS & KELULUSAN BERBASIS NIS + KELAS_STATUS (TRACK RECORD UTUH) -->
+    <div class="rounded-2xl border border-indigo-500/30 p-5 mb-8 space-y-4" style="background: var(--card)">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-black text-slate-900">🎓 Kenaikan Kelas &amp; Kelulusan Berbasis NIS (Track Record Utuh)</h2>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Upload Excel berisi kolom <code class="font-mono font-bold">NIS</code> dan <code class="font-mono font-bold">Kelas_Status</code> (isi nama kelas tujuan seperti <code class="font-mono">XI TKJ 3</code>, atau <code class="font-mono">LULUS</code> / <code class="font-mono">TINGGAL</code>). Sistem otomatis mencatat riwayat kelas lama sebelum memindahkan siswa.
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="downloadPromotionTemplate"
+          class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-900"
+        >
+          📥 Download Template Excel
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+          <span>📤 Pilih File Excel (.xlsx / .csv)</span>
+          <input type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="onPickPromotionFile" />
+        </label>
+        <span class="text-xs text-slate-600">
+          Riwayat kelas tersimpan: <strong class="text-slate-900">{{ historyCount || 0 }}</strong> catatan
+        </span>
+      </div>
+
+      <!-- Hasil Preview / Dry-Run -->
+      <div v-if="promotionPreview" class="rounded-xl border border-slate-200 bg-slate-100 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white">Naik Kelas: {{ promotionPreview.summary.naik_kelas }}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white">Lulus: {{ promotionPreview.summary.lulus }}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-600 text-white">Tinggal: {{ promotionPreview.summary.tinggal }}</span>
+            <span v-if="promotionPreview.summary.error_count > 0" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white">
+              Error: {{ promotionPreview.summary.error_count }}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            @click="applyPromotion"
+            :disabled="applyingPromotion || promotionPreview.summary.error_count > 0"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {{ applyingPromotion ? 'Menerapkan...' : '✅ Terapkan Kenaikan & Kelulusan' }}
+          </button>
+        </div>
+
+        <div class="max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-100 text-[10px] uppercase text-slate-600">
+                <th class="px-3 py-2">NIS</th>
+                <th class="px-3 py-2">Nama Siswa</th>
+                <th class="px-3 py-2">Kelas Lama</th>
+                <th class="px-3 py-2">Tujuan / Status</th>
+                <th class="px-3 py-2">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in promotionPreview.rows" :key="r.row_num" class="border-b border-slate-200">
+                <td class="px-3 py-2 font-mono">{{ r.nis }}</td>
+                <td class="px-3 py-2 font-semibold text-slate-900">{{ r.nama_siswa }}</td>
+                <td class="px-3 py-2 text-slate-600">{{ r.kelas_lama }}</td>
+                <td class="px-3 py-2 font-bold" :class="r.action === 'ERROR' ? 'text-rose-600' : 'text-emerald-600'">
+                  {{ r.kelas_status }}
+                </td>
+                <td class="px-3 py-2 text-[11px]" :class="r.error ? 'text-rose-600 font-semibold' : 'text-slate-500'">
+                  {{ r.error || r.action }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <!-- Mode Selector -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
       <div
@@ -123,12 +202,84 @@
 import { ref, computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import * as XLSX from 'xlsx';
 
 const props = defineProps({
   stats: Object,
   currentAcademicYear: String,
   currentSemester: String,
+  classes: { type: Array, default: () => [] },
+  historyCount: { type: Number, default: 0 },
 });
+
+const promotionPreview = ref(null);
+const applyingPromotion = ref(false);
+
+const downloadPromotionTemplate = () => {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet([
+    { NIS: '23321', Kelas_Status: 'XI TKJ 3' },
+    { NIS: '76898', Kelas_Status: 'LULUS' },
+  ]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Kenaikan_Kelulusan');
+  XLSX.writeFile(wb, 'Template_Kenaikan_Kelulusan_NIS.xlsx');
+};
+
+const onPickPromotionFile = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf);
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rawRows = XLSX.utils.sheet_to_json(ws);
+  const rows = rawRows
+    .map((r) => ({
+      nis: String(r.NIS ?? r.nis ?? '').trim(),
+      kelas_status: String(r.Kelas_Status ?? r.kelas_status ?? r['Kelas / Status'] ?? '').trim(),
+    }))
+    .filter((r) => r.nis && r.kelas_status);
+
+  if (rows.length === 0) {
+    e.target.value = '';
+    return;
+  }
+
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const res = await fetch('/admin/tahun-ajaran/promotion-preview', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-CSRF-TOKEN': csrf,
+    },
+    body: JSON.stringify({ rows }),
+  });
+  if (res.ok) {
+    promotionPreview.value = await res.json();
+  }
+  e.target.value = '';
+};
+
+const applyPromotion = () => {
+  if (!promotionPreview.value || promotionPreview.value.summary.error_count > 0) return;
+  applyingPromotion.value = true;
+  const validRows = promotionPreview.value.rows.map((r) => ({
+    nis: r.nis,
+    kelas_status: r.kelas_status,
+  }));
+  router.post('/admin/tahun-ajaran/promotion-apply', {
+    rows: validRows,
+    new_academic_year: newAcademicYear.value,
+  }, {
+    preserveScroll: true,
+    onSuccess: () => {
+      promotionPreview.value = null;
+    },
+    onFinish: () => {
+      applyingPromotion.value = false;
+    },
+  });
+};
 
 const selectedMode = ref('TRANSITION');
 const newAcademicYear = ref(props.currentAcademicYear || '2026/2027');

@@ -6,6 +6,17 @@
     subtitle="Rekapitulasi hasil penilaian siswa terhadap kinerja Pendidik"
     :navigation="navigation"
   >
+    <template #topbar-actions>
+      <button
+        type="button"
+        @click="exportExcel"
+        :disabled="!rekapGuru || rekapGuru.length === 0"
+        class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 disabled:opacity-40"
+      >
+        📥 Export Excel
+      </button>
+    </template>
+
     <div class="space-y-6">
       
       <div class="flex items-center gap-4 mb-8">
@@ -163,6 +174,7 @@
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import * as XLSX from 'xlsx';
 
 const props = defineProps({
   questionnaire: Object,
@@ -179,6 +191,49 @@ const copyClassLink = async (url, idKelas) => {
     copiedClassId.value = idKelas;
     setTimeout(() => { copiedClassId.value = null; }, 2000);
   } catch {}
+};
+
+const exportExcel = () => {
+  const wb = XLSX.utils.book_new();
+  const isWalas = props.questionnaire?.tipe === 'WALI_KELAS';
+
+  const rekapSheet = XLSX.utils.json_to_sheet((props.rekapGuru || []).map((g, i) => {
+    const row = {
+      No: i + 1,
+      'Nama Guru / Wali Kelas': g.nama_guru,
+      'Rata-Rata Gabungan': g.avg_rating,
+      'Total Responden': g.total_respon,
+    };
+    if (isWalas) {
+      row['Skor Murid'] = g.avg_rating_siswa ?? '-';
+      row['Responden Murid'] = g.total_respon_siswa ?? 0;
+      row['Skor Orang Tua'] = g.avg_rating_ortu ?? '-';
+      row['Responden Orang Tua'] = g.total_respon_ortu ?? 0;
+    }
+    return row;
+  }));
+  XLSX.utils.book_append_sheet(wb, rekapSheet, 'Rekap_Rating');
+
+  const commentRows = [];
+  (props.rekapGuru || []).forEach((g) => {
+    (g.komentar || []).forEach((c) => {
+      commentRows.push({
+        No: commentRows.length + 1,
+        'Nama Guru / Wali Kelas': g.nama_guru,
+        'Responden': c.respondent_type === 'ORANG_TUA' ? 'Orang Tua' : 'Murid',
+        'Nama Orang Tua': c.parent_name || '-',
+        'Nama Siswa': c.nama_siswa,
+        Kelas: c.kelas,
+        Rating: c.rating,
+        Komentar: c.komentar,
+      });
+    });
+  });
+  const commentSheet = XLSX.utils.json_to_sheet(commentRows.length ? commentRows : [{ Info: 'Belum ada komentar tertulis' }]);
+  XLSX.utils.book_append_sheet(wb, commentSheet, 'Daftar_Komentar');
+
+  const safeTitle = String(props.questionnaire?.judul || 'Kuesioner').replace(/[^a-zA-Z0-9_-]+/g, '_');
+  XLSX.writeFile(wb, `Hasil_Kuesioner_${safeTitle}.xlsx`);
 };
 
 const openComments = (guru) => {

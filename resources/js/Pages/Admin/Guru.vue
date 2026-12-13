@@ -133,12 +133,20 @@
               </td>
 
               <td class="px-5 py-3.5">
-                <span
-                  class="px-2 py-0.5 rounded-full text-[10px] font-bold border"
-                  :class="guru.is_active ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'"
-                >
-                  {{ guru.is_active ? 'Aktif' : 'Nonaktif' }}
-                </span>
+                <div class="flex flex-wrap items-center gap-1">
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                    :class="guru.is_active ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'"
+                  >
+                    {{ guru.is_active ? 'Aktif' : 'Nonaktif' }}
+                  </span>
+                  <span v-if="guru.is_honorer" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                    Honorer
+                  </span>
+                  <span v-if="guru.is_struktural" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30" :title="guru.jabatan_struktural || 'Struktural'">
+                    Struktural{{ guru.jabatan_struktural ? `: ${guru.jabatan_struktural}` : '' }}
+                  </span>
+                </div>
               </td>
 
               <td class="px-5 py-3.5 text-right">
@@ -302,6 +310,28 @@
             </div>
           </div>
 
+          <div class="rounded-xl border border-slate-200 bg-slate-100 p-3.5 space-y-2.5">
+            <div class="text-[11px] uppercase font-bold text-slate-600">Status Kepegawaian &amp; Jabatan</div>
+            <div class="flex flex-wrap gap-5">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" v-model="form.is_honorer" class="rounded border-slate-300 text-amber-600" />
+                <span class="text-xs font-semibold text-slate-800">Guru Honorer</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" v-model="form.is_struktural" class="rounded border-slate-300 text-indigo-600" />
+                <span class="text-xs font-semibold text-slate-800">Guru Struktural</span>
+              </label>
+            </div>
+            <div v-if="form.is_struktural">
+              <input
+                v-model="form.jabatan_struktural"
+                type="text"
+                placeholder="Nama Jabatan Struktural (misal: Waka Kurikulum, Kaprog TKJ)..."
+                class="w-full bg-[#f8fafc] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
           <div v-if="isEditing" class="flex items-center gap-2 pt-1">
             <input type="checkbox" id="guru_is_active" v-model="form.is_active" class="rounded bg-slate-800 border-slate-200 text-indigo-600" />
             <label for="guru_is_active" class="text-xs font-semibold text-slate-700 cursor-pointer">Status Guru Aktif</label>
@@ -401,6 +431,9 @@ const form = useForm({
   max_jp: 60,
   subject_ids: [],
   is_active: true,
+  is_honorer: false,
+  is_struktural: false,
+  jabatan_struktural: '',
 });
 
 const filteredTeachers = computed(() => {
@@ -435,6 +468,9 @@ const openCreateModal = () => {
   form.max_jp = 60;
   form.subject_ids = [];
   form.is_active = true;
+  form.is_honorer = false;
+  form.is_struktural = false;
+  form.jabatan_struktural = '';
   subjectSearch.value = '';
   showModal.value = true;
 };
@@ -455,6 +491,9 @@ const openEditModal = (guru) => {
   form.max_jp = guru.max_jp ?? 60;
   form.subject_ids = (guru.subjects || []).map((s) => s.id_mapel);
   form.is_active = !!guru.is_active;
+  form.is_honorer = !!guru.is_honorer;
+  form.is_struktural = !!guru.is_struktural;
+  form.jabatan_struktural = guru.jabatan_struktural || '';
   subjectSearch.value = '';
   showModal.value = true;
 };

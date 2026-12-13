@@ -35,7 +35,220 @@ class TahunAjaranController extends Controller
             'stats' => $stats,
             'currentAcademicYear' => $setting->academic_year,
             'currentSemester' => $setting->active_semester,
+            'classes' => \App\Models\Clas::where('is_active', true)->orderBy('nama_kelas')->get(['id_kelas', 'nama_kelas', 'tingkat']),
+            'historyCount' => \Illuminate\Support\Facades\Schema::hasTable('student_class_histories')
+                ? \App\Models\StudentClassHistory::count()
+                : 0,
         ]);
+    }
+
+    /**
+     * Preview (Dry-Run) Import Kenaikan Kelas & Kelulusan berbasis NIS + Kelas_Status
+     */
+    public function previewPromotion(Request $request)
+    {
+        $request->validate([
+            'rows' => 'required|array|min:1',
+            'rows.*.nis' => 'required',
+            'rows.*.kelas_status' => 'required|string|max:100',
+        ]);
+
+        $studentsByNis = \App\Models\Student::with('clas:id_kelas,nama_kelas')
+            ->get()
+            ->keyBy(fn ($s) => trim((string) $s->nis));
+
+        $classesByName = \App\Models\Clas::where('is_active', true)
+            ->get()
+            ->keyBy(fn ($c) => strtoupper(trim($c->nama_kelas)));
+
+        $summary = [
+            'total' => count($request->rows),
+            'naik_kelas' => 0,
+            'lulus' => 0,
+            'tinggal' => 0,
+            'error_count' => 0,
+        ];
+        $previewRows = [];
+
+        foreach ($request->rows as $idx => $row) {
+            $nis = trim((string) $row['nis']);
+            $targetRaw = trim((string) $row['kelas_status']);
+            $targetUpper = strtoupper($targetRaw);
+
+            $student = $studentsByNis->get($nis);
+            if (!$student) {
+                $summary['error_count']++;
+                $previewRows[] = [
+                    'row_num' => $idx + 1,
+                    'nis' => $nis,
+                    'nama_siswa' => '-',
+                    'kelas_lama' => '-',
+                    'kelas_status' => $targetRaw,
+                    'action' => 'ERROR',
+                    'error' => "NIS {$nis} tidak ditemukan di siswa aktif.",
+                ];
+                continue;
+            }
+
+            if ($targetUpper === 'LULUS') {
+                $summary['lulus']++;
+                $previewRows[] = [
+                    'row_num' => $idx + 1,
+                    'id_siswa' => $student->id_siswa,
+                    'nis' => $nis,
+                    'nama_siswa' => $student->nama_siswa,
+                    'kelas_lama' => $student->clas?->nama_kelas ?? '-',
+                    'kelas_status' => 'LULUS',
+                    'action' => 'LULUS',
+                    'target_kelas_id' => null,
+                    'error' => null,
+                ];
+            } elseif ($targetUpper === 'TINGGAL' || $targetUpper === 'TINGGAL_KELAS') {
+                $summary['tinggal']++;
+                $previewRows[] = [
+                    'row_num' => $idx + 1,
+                    'id_siswa' => $student->id_siswa,
+                    'nis' => $nis,
+                    'nama_siswa' => $student->nama_siswa,
+                    'kelas_lama' => $student->clas?->nama_kelas ?? '-',
+                    'kelas_status' => 'TINGGAL_KELAS',
+                    'action' => 'TINGGAL_KELAS',
+                    'target_kelas_id' => $student->id_kelas,
+                    'error' => null,
+                ];
+            } else {
+                $targetClass = $classesByName->get($targetUpper);
+                if (!$targetClass) {
+                    $summary['error_count']++;
+                    $previewRows[] = [
+                        'row_num' => $idx + 1,
+                        'nis' => $nis,
+                        'nama_siswa' => $student->nama_siswa,
+                        'kelas_lama' => $student->clas?->nama_kelas ?? '-',
+                        'kelas_status' => $targetRaw,
+                        'action' => 'ERROR',
+                        'error' => "Kelas tujuan '{$targetRaw}' tidak ditemukan di Master Kelas.",
+                    ];
+                    continue;
+                }
+
+                $summary['naik_kelas']++;
+                $previewRows[] = [
+                    'row_num' => $idx + 1,
+                    'id_siswa' => $student->id_siswa,
+                    'nis' => $nis,
+                    'nama_siswa' => $student->nama_siswa,
+                    'kelas_lama' => $student->clas?->nama_kelas ?? '-',
+                    'kelas_status' => $targetClass->nama_kelas,
+                    'action' => 'NAIK_KELAS',
+                    'target_kelas_id' => $targetClass->id_kelas,
+                    'error' => null,
+                ];
+            }
+        }
+
+        return response()->json([
+            'summary' => $summary,
+            'rows' => $previewRows,
+        ]);
+    }
+
+    /**
+     * Terapkan Kenaikan Kelas & Kelulusan setelah Preview + Catat Riwayat ke student_class_histories
+     */
+    public function applyPromotion(Request $request)
+    {
+        $validated = $request->validate([
+            'rows' => 'required|array|min:1',
+            'rows.*.nis' => 'required|string',
+            'rows.*.kelas_status' => 'required|string|max:100',
+            'new_academic_year' => 'nullable|string|max:20',
+        ]);
+
+        $setting = AppSetting::current();
+        $oldYear = $setting->academic_year ?? '2026/2027';
+
+        $studentsByNis = \App\Models\Student::with('clas:id_kelas,nama_kelas')
+            ->get()
+            ->keyBy(fn ($s) => trim((string) $s->nis));
+
+        $classesByName = \App\Models\Clas::where('is_active', true)
+            ->get()
+            ->keyBy(fn ($c) => strtoupper(trim($c->nama_kelas)));
+
+        $counts = ['naik' => 0, 'lulus' => 0, 'tinggal' => 0];
+
+        DB::transaction(function () use ($validated, $studentsByNis, $classesByName, $oldYear, $setting, &$counts) {
+            foreach ($validated['rows'] as $row) {
+                $nis = trim((string) $row['nis']);
+                $targetUpper = strtoupper(trim((string) $row['kelas_status']));
+                $student = $studentsByNis->get($nis);
+                if (!$student) {
+                    continue;
+                }
+
+                $oldKelasId = $student->id_kelas;
+                $oldKelasNama = $student->clas?->nama_kelas ?? '-';
+
+                if ($targetUpper === 'LULUS') {
+                    \App\Models\StudentClassHistory::create([
+                        'id_siswa' => $student->id_siswa,
+                        'id_kelas' => $oldKelasId,
+                        'nama_kelas_snapshot' => $oldKelasNama,
+                        'academic_year' => $oldYear,
+                        'status' => 'LULUS',
+                        'catatan' => "Lulus pada akhir tahun ajaran {$oldYear}",
+                        'recorded_by' => auth()->id(),
+                    ]);
+
+                    $student->update([
+                        'status_siswa' => 'LULUS',
+                        'tanggal_keluar' => now()->toDateString(),
+                        'alasan_keluar' => "Lulus Tahun Ajaran {$oldYear}",
+                        'is_petugas_absen' => false,
+                    ]);
+                    $counts['lulus']++;
+                } elseif ($targetUpper === 'TINGGAL' || $targetUpper === 'TINGGAL_KELAS') {
+                    \App\Models\StudentClassHistory::create([
+                        'id_siswa' => $student->id_siswa,
+                        'id_kelas' => $oldKelasId,
+                        'nama_kelas_snapshot' => $oldKelasNama,
+                        'academic_year' => $oldYear,
+                        'status' => 'TINGGAL_KELAS',
+                        'catatan' => "Tinggal kelas di {$oldKelasNama}",
+                        'recorded_by' => auth()->id(),
+                    ]);
+                    $counts['tinggal']++;
+                } else {
+                    $targetClass = $classesByName->get($targetUpper);
+                    if (!$targetClass) {
+                        continue;
+                    }
+
+                    \App\Models\StudentClassHistory::create([
+                        'id_siswa' => $student->id_siswa,
+                        'id_kelas' => $oldKelasId,
+                        'nama_kelas_snapshot' => $oldKelasNama,
+                        'academic_year' => $oldYear,
+                        'status' => 'NAIK_KELAS',
+                        'catatan' => "Naik dari {$oldKelasNama} ke {$targetClass->nama_kelas}",
+                        'recorded_by' => auth()->id(),
+                    ]);
+
+                    $student->update([
+                        'id_kelas' => $targetClass->id_kelas,
+                        'is_petugas_absen' => false,
+                    ]);
+                    $counts['naik']++;
+                }
+            }
+
+            if (!empty($validated['new_academic_year'])) {
+                $setting->update(['academic_year' => trim($validated['new_academic_year'])]);
+            }
+        });
+
+        return redirect()->back()->with('success', "Kenaikan kelas & kelulusan berhasil diterapkan: {$counts['naik']} naik kelas, {$counts['lulus']} lulus, {$counts['tinggal']} tinggal kelas. Riwayat kelas lama tersimpan aman.");
     }
 
     /**

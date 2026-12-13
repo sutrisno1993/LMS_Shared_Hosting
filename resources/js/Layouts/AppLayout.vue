@@ -104,9 +104,16 @@
       </div>
 
       <template v-for="section in resolvedNavigation" :key="section.label">
-        <div v-if="showDetails" class="px-2 pt-4 pb-1.5 text-[10px] font-semibold text-slate-600 uppercase tracking-widest">
-          {{ section.label }}
-        </div>
+        <button
+          v-if="showDetails"
+          type="button"
+          @click="toggleSection(section.label)"
+          class="w-full flex items-center justify-between px-2 pt-4 pb-1.5 text-[10px] font-semibold text-slate-600 hover:text-slate-900 uppercase tracking-widest cursor-pointer"
+        >
+          <span>{{ section.label }}</span>
+          <span class="text-[10px] transition-transform" :class="{ '-rotate-90': collapsedSections[section.label] }">▾</span>
+        </button>
+        <template v-if="!showDetails || !collapsedSections[section.label]">
         <button
           v-if="lockSidebar"
           v-for="item in section.items"
@@ -134,6 +141,7 @@
             {{ item.badge }}
           </span>
         </Link>
+        </template>
       </template>
     </nav>
 
@@ -498,6 +506,7 @@ const resolvedNavigation = computed(() => {
           { href: '/admin/events', icon: '🎉', label: 'Event & Libur' },
           { href: '/admin/timeline', icon: '📅', label: 'Timeline Akademik' },
           { href: '/admin/kuesioner', icon: '⭐', label: 'Kuesioner Kinerja' },
+          { href: '/admin/izin-guru', icon: '🏥', label: 'Izin & Sakit Guru' },
           { href: '/admin/reset-requests', icon: '🔑', label: 'Reset Password Guru' },
         ],
       },
@@ -530,6 +539,7 @@ const resolvedNavigation = computed(() => {
         items: [
           { href: '/guru/dashboard', icon: '📊', label: 'Dashboard' },
           ...(!simple ? [{ href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' }] : []),
+          { href: '/guru/izin-sakit', icon: '🏥', label: 'Pengajuan Sakit / Izin' },
           { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Jurnal Mengajar' },
           { href: '/guru/materi', icon: '📁', label: 'Materi Pembelajaran' },
         ],
@@ -657,7 +667,22 @@ onMounted(() => {
   if (stored) {
     isMinimized.value = stored === 'true';
   }
+  try {
+    const storedSections = localStorage.getItem('sidebar-collapsed-sections');
+    if (storedSections) {
+      collapsedSections.value = JSON.parse(storedSections) || {};
+    }
+  } catch {}
 });
+
+const collapsedSections = ref({});
+const toggleSection = (label) => {
+  collapsedSections.value = {
+    ...collapsedSections.value,
+    [label]: !collapsedSections.value[label],
+  };
+  localStorage.setItem('sidebar-collapsed-sections', JSON.stringify(collapsedSections.value));
+};
 
 const toggleSidebar = () => {
   isMinimized.value = !isMinimized.value;

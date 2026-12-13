@@ -184,9 +184,16 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
     Route::post('/reset-requests/{id}/approve', [\App\Http\Controllers\PasswordResetController::class, 'approveTeacherRequest'])->name('reset-requests.approve');
     Route::post('/reset-requests/{id}/reject', [\App\Http\Controllers\PasswordResetController::class, 'rejectTeacherRequest'])->name('reset-requests.reject');
 
-    // Ganti Tahun Ajaran
+    // Persetujuan Sakit / Izin Guru
+    Route::get('/izin-guru', [\App\Http\Controllers\TeacherLeaveController::class, 'adminIndex'])->name('izin-guru.index');
+    Route::post('/izin-guru/{id}/approve', [\App\Http\Controllers\TeacherLeaveController::class, 'approve'])->name('izin-guru.approve');
+    Route::post('/izin-guru/{id}/reject', [\App\Http\Controllers\TeacherLeaveController::class, 'reject'])->name('izin-guru.reject');
+
+    // Ganti Tahun Ajaran & Kenaikan Kelas
     Route::get('/tahun-ajaran', [\App\Http\Controllers\TahunAjaranController::class, 'index'])->name('tahun-ajaran');
     Route::post('/tahun-ajaran/execute', [\App\Http\Controllers\TahunAjaranController::class, 'execute'])->name('tahun-ajaran.execute');
+    Route::post('/tahun-ajaran/promotion-preview', [\App\Http\Controllers\TahunAjaranController::class, 'previewPromotion'])->name('tahun-ajaran.promotion-preview');
+    Route::post('/tahun-ajaran/promotion-apply', [\App\Http\Controllers\TahunAjaranController::class, 'applyPromotion'])->name('tahun-ajaran.promotion-apply');
 });
 
 // Guru routes
@@ -205,6 +212,8 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('guru')->name('guru.')->grou
     Route::post('/sesi-kbm/{id_sesi}/buat-tugas-tp', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'createAndAssignTaskFromKbm'])->name('kbm.buat-tugas-tp');
     Route::get('/riwayat-jurnal', [\App\Http\Controllers\GuruController::class, 'riwayatJurnal'])->name('riwayat-jurnal');
     Route::get('/jadwal', [\App\Http\Controllers\GuruController::class, 'jadwal'])->name('jadwal');
+    Route::get('/izin-sakit', [\App\Http\Controllers\TeacherLeaveController::class, 'guruIndex'])->name('izin-sakit.index');
+    Route::post('/izin-sakit', [\App\Http\Controllers\TeacherLeaveController::class, 'guruStore'])->name('izin-sakit.store');
     
     // Fitur KBM Tambahan
     Route::get('/tugas-piket', [\App\Http\Controllers\GuruPiketController::class, 'index'])->name('tugas-piket');
