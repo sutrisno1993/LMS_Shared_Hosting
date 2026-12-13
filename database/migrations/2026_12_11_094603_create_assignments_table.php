@@ -19,7 +19,7 @@ return new class extends Migration
             $table->enum('tipe', ['HARIAN', 'PROJECT'])->default('HARIAN');
             $table->dateTime('deadline');
             $table->unsignedInteger('max_file_mb')->default(20);
-            $table->json('allowed_ext')->default(json_encode(['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'xlsx', 'zip']));
+            $table->json('allowed_ext')->nullable();
             $table->enum('status', ['DRAFT', 'AKTIF', 'SELESAI', 'DITUTUP'])->default('DRAFT');
             $table->timestamps();
 
