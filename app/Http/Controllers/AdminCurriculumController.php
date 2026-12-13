@@ -76,10 +76,15 @@ class AdminCurriculumController extends Controller
     {
         $validated = $request->validate([
             'operation_mode' => 'required|in:SIMPLE,PRO',
+            'require_student_qr_validation' => 'nullable|boolean',
         ]);
 
         $setting = AppSetting::current();
-        $setting->update(['operation_mode' => $validated['operation_mode']]);
+        $updates = ['operation_mode' => $validated['operation_mode']];
+        if (array_key_exists('require_student_qr_validation', $validated)) {
+            $updates['require_student_qr_validation'] = (bool) $validated['require_student_qr_validation'];
+        }
+        $setting->update($updates);
 
         $label = $validated['operation_mode'] === 'SIMPLE' ? 'Mode Sederhana (Fleksibel)' : 'Mode Pro / Expert (Terjadwal)';
         return redirect()->back()->with('success', "Mode operasional sistem berhasil diubah ke {$label}!");

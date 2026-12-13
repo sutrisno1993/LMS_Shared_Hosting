@@ -32,10 +32,11 @@ class CpTpScopeTest extends TestCase
         $slot1 = $this->slot($tp->id_tp, 1, 'Prasyarat yang benar');
         $slot2 = $this->slot($tp->id_tp, 2, 'Kegiatan kedua');
         $wrongSlot = $this->slot($tp->id_tp, 3, 'Slot yang tidak relevan');
+        $foreignSlot = $this->slot($tp->id_tp, 4, 'Slot periode/guru lain');
 
         $current = $this->assignment($kelas->id_kelas, $mapel->id_mapel, $guru->id_guru, $tp->id_tp, $slot2->id_slot, 2, '2026/2027', 'GANJIL', 'AKTIF');
         $validPrior = $this->assignment($kelas->id_kelas, $mapel->id_mapel, $guru->id_guru, $tp->id_tp, $slot1->id_slot, 1, '2026/2027', 'GANJIL', 'AKTIF');
-        $foreignPrior = $this->assignment($kelas->id_kelas, $mapel->id_mapel, $guruLain->id_guru, $tp->id_tp, $slot1->id_slot, 1, '2025/2026', 'GENAP', 'AKTIF');
+        $foreignPrior = $this->assignment($kelas->id_kelas, $mapel->id_mapel, $guruLain->id_guru, $tp->id_tp, $foreignSlot->id_slot, 1, '2025/2026', 'GENAP', 'AKTIF');
         $wrongSlotPrior = $this->assignment($kelas->id_kelas, $mapel->id_mapel, $guru->id_guru, $tp->id_tp, $wrongSlot->id_slot, 1, '2026/2027', 'GANJIL', 'AKTIF');
 
         foreach ([$validPrior, $foreignPrior] as $submittedPrior) {

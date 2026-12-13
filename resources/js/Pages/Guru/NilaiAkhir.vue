@@ -26,6 +26,16 @@
           </option>
         </select>
       </div>
+
+      <button
+        type="button"
+        @click="downloadNilaiExcel"
+        class="px-3 py-1.5 sm:px-4 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
+      >
+        <span>📥</span>
+        <span class="hidden sm:inline">Download Nilai (.xlsx)</span>
+        <span class="sm:hidden">Excel</span>
+      </button>
     </template>
 
     <div class="space-y-6">
@@ -508,6 +518,7 @@
 <script setup>
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref, watch, onMounted, computed } from 'vue';
+import * as XLSX from 'xlsx';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 const page = usePage();
@@ -616,6 +627,72 @@ watch(() => filterForm.id_kelas, (val) => {
 watch(() => filterForm.id_mapel, (val) => {
   if (val) router.get('/guru/nilai-akhir', { id_kelas: filterForm.id_kelas, id_mapel: val }, { preserveState: true });
 });
+
+const downloadNilaiExcel = () => {
+  const midStudents = props.midSemesterData?.students || [];
+  const endStudents = props.endSemesterData?.students || [];
+
+  if (!midStudents.length && !endStudents.length) {
+    window.dispatchEvent(new CustomEvent('toast', {
+      detail: { message: 'Belum ada data nilai siswa untuk diunduh.', type: 'error' },
+    }));
+    return;
+  }
+
+  const mapelName = (props.mapelList || []).find(m => m.id_mapel == props.selectedMapel)?.nama_mapel || 'Mapel';
+  const kelasName = (props.kelasList || []).find(k => k.id_kelas == props.selectedKelas)?.nama_kelas || 'Kelas';
+  const safeMapel = mapelName.replace(/[^\w\-]+/g, '_');
+  const safeKelas = kelasName.replace(/[^\w\-]+/g, '_');
+  const kkmVal = Number(props.kkm || 75);
+
+  const wb = XLSX.utils.book_new();
+
+  const endRows = endStudents.map((s, idx) => ({
+    'No': idx + 1,
+    'NIS': s.nis || '-',
+    'Nama Siswa': s.nama || '-',
+    'Rata Sumatif TP': s.rata_tp ?? '-',
+    'Kelengkapan TP': s.label_kelengkapan || '-',
+    'SAS': s.sas ?? '-',
+    'Nilai Rapor Akhir': s.nilai_rapor ?? '-',
+    'Status KKM': s.nilai_rapor === null || s.nilai_rapor === undefined
+      ? 'Belum Dinilai'
+      : (Number(s.nilai_rapor) >= kkmVal ? 'Tuntas' : 'Belum Tuntas'),
+    'Deskripsi Capaian Kompetensi': raporDescriptions.value[s.id_siswa] || '-',
+  }));
+  const wsEnd = XLSX.utils.json_to_sheet(endRows.length ? endRows : [{ Info: 'Belum ada data akhir semester' }]);
+  XLSX.utils.book_append_sheet(wb, wsEnd, 'Rekap_Akhir_Semester');
+
+  const midRows = midStudents.map((s, idx) => ({
+    'No': idx + 1,
+    'NIS': s.nis || '-',
+    'Nama Siswa': s.nama || '-',
+    'Kehadiran (%)': s.absensi ?? '-',
+    'Formatif (Info 0%)': s.formatif ?? '-',
+    'Rata Sumatif TP': s.rata_tp ?? '-',
+    'Kelengkapan TP': s.label_kelengkapan || '-',
+    'STS': s.sts ?? '-',
+    'Nilai Rapor STS': s.nilai_rapor ?? '-',
+  }));
+  const wsMid = XLSX.utils.json_to_sheet(midRows.length ? midRows : [{ Info: 'Belum ada data tengah semester' }]);
+  XLSX.utils.book_append_sheet(wb, wsMid, 'Rekap_Tengah_Semester');
+
+  const asmRows = (props.assessments || []).map((a, idx) => ({
+    'No': idx + 1,
+    'Nama Asesmen': a.nama_asesmen || '-',
+    'Kategori': a.kategori || '-',
+    'Bentuk': a.bentuk_asesmen || '-',
+    'Tanggal': a.tanggal || '-',
+    'Jumlah TP': (a.learning_objectives || []).length,
+  }));
+  const wsAsm = XLSX.utils.json_to_sheet(asmRows.length ? asmRows : [{ Info: 'Belum ada asesmen' }]);
+  XLSX.utils.book_append_sheet(wb, wsAsm, 'Daftar_Asesmen');
+
+  XLSX.writeFile(wb, `Nilai_${safeMapel}_${safeKelas}.xlsx`);
+  window.dispatchEvent(new CustomEvent('toast', {
+    detail: { message: `Nilai ${mapelName} (${kelasName}) berhasil diunduh.`, type: 'success' },
+  }));
+};
 
 // Form Asesmen Formatif (Tambah/Edit)
 const showAssessmentModal = ref(false);

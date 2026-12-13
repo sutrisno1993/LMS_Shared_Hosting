@@ -11,6 +11,7 @@ class AppSetting extends Model
     protected $fillable = [
         'branch_name',
         'operation_mode',
+        'require_student_qr_validation',
         'school_level',
         'academic_year',
         'active_semester',

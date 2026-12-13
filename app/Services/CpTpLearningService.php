@@ -112,8 +112,13 @@ class CpTpLearningService
         }
 
         // Pastikan setiap tugas kelas wajib sebelumnya memiliki bukti pengumpulan sah pertama (first_submitted_at)
+        $precedingSlotIds = $precedingTemplateSlots->pluck('id_slot')->map(fn ($id) => (int) $id)->all();
         foreach ($precedingClassAssignments as $prev) {
             if (!$prev->wajib_urut) {
+                continue;
+            }
+
+            if ($prev->id_slot && !in_array((int) $prev->id_slot, $precedingSlotIds, true)) {
                 continue;
             }
 

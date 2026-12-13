@@ -1191,12 +1191,21 @@ class GuruController extends Controller
             ->where('id_guru_terjadwal', $session->id_guru_terjadwal)
             ->get();
 
+        $requireQr = \App\Models\AppSetting::current()->require_student_qr_validation !== false;
+
         foreach ($blockSessions as $bSession) {
             if ($bSession->status_sesi === 'PENDING') {
-                $bSession->status_sesi = 'SCANNING';
-                $bSession->status_guru = 'PENDING';
-                $bSession->waktu_scan_masuk = null;
-                $bSession->save();
+                if ($requireQr) {
+                    $bSession->status_sesi = 'SCANNING';
+                    $bSession->status_guru = 'PENDING';
+                    $bSession->waktu_scan_masuk = null;
+                    $bSession->save();
+                } else {
+                    $bSession->status_sesi = 'AKTIF';
+                    $bSession->status_guru = 'HADIR';
+                    $bSession->waktu_scan_masuk = now();
+                    $bSession->save();
+                }
             }
         }
 

@@ -59,7 +59,8 @@ class GradingService
         int $idMapel,
         ?string $academicYear = null,
         ?string $semester = null,
-        ?string $remedialPolicyOverride = null
+        ?string $remedialPolicyOverride = null,
+        ?int $idGuruOverride = null
     ): array {
         $setting = AppSetting::current();
         $academicYear = $academicYear ?: ($setting->academic_year ?? '2026/2027');
@@ -73,7 +74,7 @@ class GradingService
 
         $students = Student::where('id_kelas', $idKelas)->orderBy('nama_siswa')->get();
 
-        $allocatedTeacherId = ClassSubject::where('id_kelas', $idKelas)
+        $allocatedTeacherId = $idGuruOverride ?: ClassSubject::where('id_kelas', $idKelas)
             ->where('id_mapel', $idMapel)
             ->value('id_guru_mutlak');
 

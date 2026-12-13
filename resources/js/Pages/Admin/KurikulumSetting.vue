@@ -69,6 +69,25 @@
           </button>
         </div>
       </div>
+
+      <!-- Toggle Scan Validasi QR Siswa (Guru Hadir di Kelas) -->
+      <div class="mt-4 pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold text-slate-900">📱 Wajib Scan QR Siswa untuk Validasi Guru Hadir di Kelas</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">
+            Jika dimatikan, saat guru menekan <strong>Mulai Mengajar</strong> sesi langsung berstatus <strong>AKTIF</strong> dan guru otomatis tercatat <strong>HADIR</strong> tanpa perlu scan QR siswa.
+          </div>
+        </div>
+        <button
+          type="button"
+          @click="toggleQrValidation"
+          :disabled="isSwitchingMode"
+          class="px-4 py-2 rounded-xl text-xs font-black whitespace-nowrap transition-colors"
+          :class="requireQrValidation ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'"
+        >
+          {{ requireQrValidation ? '✓ Aktif (Wajib Scan QR)' : '✕ Dimatikan (Langsung Hadir)' }}
+        </button>
+      </div>
     </div>
 
     <!-- Tabs -->
@@ -543,6 +562,18 @@ const submitSitabToken = () => {
 const activeTab = ref('curriculum');
 const isSwitchingMode = ref(false);
 const currentMode = computed(() => props.setting?.operation_mode || 'PRO');
+const requireQrValidation = computed(() => props.setting?.require_student_qr_validation !== false && props.setting?.require_student_qr_validation !== 0);
+
+const toggleQrValidation = () => {
+  isSwitchingMode.value = true;
+  router.post('/admin/kurikulum-setting/mode', {
+    operation_mode: currentMode.value,
+    require_student_qr_validation: !requireQrValidation.value,
+  }, {
+    preserveScroll: true,
+    onFinish: () => { isSwitchingMode.value = false; },
+  });
+};
 
 const switchMode = (mode) => {
   if (currentMode.value === mode) return;

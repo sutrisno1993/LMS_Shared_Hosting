@@ -395,9 +395,18 @@
               Nilai TP = rata-rata bukti <strong>SUMATIF</strong> sah tanpa bobot tugas. Latihan <strong>FORMATIF</strong> tidak masuk pembilang/penyebut nilai akademik. Nilai kosong tidak dianggap 0.
             </p>
           </div>
-          <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-500 border border-indigo-500/25">
-            Kebijakan Remedial: {{ tpMatrix?.remedial_policy || 'BATAS_KKTP' }}
-          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-500 border border-indigo-500/25">
+              Kebijakan Remedial: {{ tpMatrix?.remedial_policy || 'BATAS_KKTP' }}
+            </span>
+            <button
+              type="button"
+              @click="downloadTpMatrixExcel"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors cursor-pointer"
+            >
+              📥 Download Nilai TP (.xlsx)
+            </button>
+          </div>
         </div>
 
         <div v-if="!tpMatrix || !tpMatrix.students?.length" class="p-10 text-center text-sm text-slate-500">
@@ -941,6 +950,7 @@
 <script setup>
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref, reactive, computed } from 'vue';
+import * as XLSX from 'xlsx';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({
@@ -974,6 +984,58 @@ const activeClassName = computed(() => {
   const cls = activeSubjectClasses.value.find(c => c.id_kelas == ctx.id_kelas);
   return cls?.nama_kelas || '-';
 });
+
+const downloadTpMatrixExcel = () => {
+  const students = props.tpMatrix?.students || [];
+  const tps = props.tpMatrix?.tps || [];
+  if (!students.length) {
+    window.dispatchEvent(new CustomEvent('toast', {
+      detail: { message: 'Belum ada data nilai TP siswa untuk diunduh.', type: 'error' },
+    }));
+    return;
+  }
+
+  const mapelName = props.subjects.find(s => s.id_mapel == ctx.id_mapel)?.nama_mapel || 'Mapel';
+  const kelasName = activeClassName.value || 'Kelas';
+  const safeMapel = mapelName.replace(/[^\w\-]+/g, '_');
+  const safeKelas = kelasName.replace(/[^\w\-]+/g, '_');
+
+  const rows = students.map((st, idx) => {
+    const row = {
+      'No': idx + 1,
+      'NIS': st.nis || '-',
+      'Nama Siswa': st.nama_siswa || '-',
+      'Kumpul Wajib': `${st.mandatory_submitted ?? 0}/${st.mandatory_total ?? 0}`,
+    };
+    (st.tps || []).forEach((tpRow, tIdx) => {
+      const tpMeta = tps[tIdx];
+      const colLabel = tpMeta ? `${tpMeta.kode_tp} (KKTP ${tpMeta.batas_kktp})` : `TP_${tIdx + 1}`;
+      row[colLabel] = tpRow.nilai ?? '-';
+    });
+    row['Rata-Rata Mapel'] = st.rata_tp ?? '-';
+    row['Status'] = st.label_status_mapel || '-';
+    return row;
+  });
+
+  const tpListRows = tps.map((tp, idx) => ({
+    'No': idx + 1,
+    'Kode TP': tp.kode_tp || '-',
+    'Deskripsi TP': tp.deskripsi_tp || '-',
+    'Target Sumatif': tp.target_sumatif ?? '-',
+    'KKTP': tp.batas_kktp ?? '-',
+  }));
+
+  const wb = XLSX.utils.book_new();
+  const wsMatrix = XLSX.utils.json_to_sheet(rows);
+  const wsTps = XLSX.utils.json_to_sheet(tpListRows.length ? tpListRows : [{ Info: 'Belum ada TP' }]);
+  XLSX.utils.book_append_sheet(wb, wsMatrix, 'Rekap_Nilai_TP');
+  XLSX.utils.book_append_sheet(wb, wsTps, 'Daftar_TP');
+  XLSX.writeFile(wb, `Rekap_Nilai_TP_${safeMapel}_${safeKelas}_${ctx.semester}.xlsx`);
+
+  window.dispatchEvent(new CustomEvent('toast', {
+    detail: { message: `Rekap Nilai TP ${mapelName} (${kelasName}) berhasil diunduh.`, type: 'success' },
+  }));
+};
 
 const visiblePreviewSlots = (slots = []) => slots.filter(slot =>
   slot.active_class_assignment && slot.active_class_assignment.status !== 'DRAFT'

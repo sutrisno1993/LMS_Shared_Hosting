@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class PerangkatPembelajaranController extends Controller
@@ -639,32 +640,39 @@ class PerangkatPembelajaranController extends Controller
             'target_class_ids.*' => 'integer|exists:classes,id_kelas',
         ]);
 
-        $sumatifCount = collect($validated['slots'])->where('fungsi_asesmen', 'SUMATIF')->count();
-        $syncedSlots = $this->cpTpService->syncSlotsForTp($tp, max(1, $sumatifCount), $validated['slots']);
-
+        $idMapel = (int) ($tp->id_mapel ?? $tp->cp?->id_mapel);
         if (!empty($validated['target_class_ids'])) {
-            $idMapel = (int) ($tp->id_mapel ?? $tp->cp?->id_mapel);
             foreach ($validated['target_class_ids'] as $idKelas) {
                 $this->assertTeachesClassSubject((int) $user->id_guru, (int) $idKelas, $idMapel);
-
-                foreach ($syncedSlots as $idx => $slot) {
-                    $slotInput = $validated['slots'][$idx] ?? [];
-                    $this->cpTpService->syncSlotAssignmentForClass(
-                        $slot,
-                        (int) $idKelas,
-                        (int) $user->id_guru,
-                        [
-                            'status' => $slotInput['class_status'] ?? 'DRAFT',
-                            'deadline_mode' => $slotInput['deadline_mode'] ?? null,
-                            'has_deadline' => $slotInput['has_deadline'] ?? !empty($slotInput['deadline']),
-                            'allow_late_submit' => array_key_exists('allow_late_submit', $slotInput) ? (bool) $slotInput['allow_late_submit'] : true,
-                            'deadline' => $slotInput['deadline'] ?? null,
-                            'fungsi_asesmen' => $slot->fungsi_asesmen,
-                        ]
-                    );
-                }
             }
         }
+
+        $sumatifCount = collect($validated['slots'])->where('fungsi_asesmen', 'SUMATIF')->count();
+
+        DB::transaction(function () use ($tp, $sumatifCount, $validated, $user) {
+            $syncedSlots = $this->cpTpService->syncSlotsForTp($tp, max(1, $sumatifCount), $validated['slots']);
+
+            if (!empty($validated['target_class_ids'])) {
+                foreach ($validated['target_class_ids'] as $idKelas) {
+                    foreach ($syncedSlots as $idx => $slot) {
+                        $slotInput = $validated['slots'][$idx] ?? [];
+                        $this->cpTpService->syncSlotAssignmentForClass(
+                            $slot,
+                            (int) $idKelas,
+                            (int) $user->id_guru,
+                            [
+                                'status' => $slotInput['class_status'] ?? 'DRAFT',
+                                'deadline_mode' => $slotInput['deadline_mode'] ?? null,
+                                'has_deadline' => $slotInput['has_deadline'] ?? !empty($slotInput['deadline']),
+                                'allow_late_submit' => array_key_exists('allow_late_submit', $slotInput) ? (bool) $slotInput['allow_late_submit'] : true,
+                                'deadline' => $slotInput['deadline'] ?? null,
+                                'fungsi_asesmen' => $slot->fungsi_asesmen,
+                            ]
+                        );
+                    }
+                }
+            }
+        });
 
         return back()->with('success', 'Susunan kegiatan & publikasi kelas pada TP berhasil disimpan.');
     }
@@ -691,22 +699,57 @@ class PerangkatPembelajaranController extends Controller
             'tp_ids.*' => 'integer|exists:learning_objectives,id_tp',
         ]);
 
+        $existingAssignment = null;
+        if (!empty($validated['id_tugas'])) {
+            $existingAssignment = Assignment::where('id_guru', $user->id_guru)
+                ->where('is_cross_tp', true)
+                ->findOrFail($validated['id_tugas']);
+
+            if ($existingAssignment->submissions()->exists()) {
+                $scopeErrors = [];
+                if ((int) $existingAssignment->id_kelas !== (int) $validated['id_kelas']) {
+                    $scopeErrors['id_kelas'] = ['Kelas tidak dapat diubah setelah ada pengumpulan siswa.'];
+                }
+                if ((int) $existingAssignment->id_mapel !== (int) $validated['id_mapel']) {
+                    $scopeErrors['id_mapel'] = ['Mata pelajaran tidak dapat diubah setelah ada pengumpulan siswa.'];
+                }
+                if ((string) $existingAssignment->academic_year !== (string) $validated['academic_year']) {
+                    $scopeErrors['academic_year'] = ['Tahun ajaran tidak dapat diubah setelah ada pengumpulan siswa.'];
+                }
+                if ((string) $existingAssignment->semester !== (string) $validated['semester']) {
+                    $scopeErrors['semester'] = ['Semester tidak dapat diubah setelah ada pengumpulan siswa.'];
+                }
+                if (!empty($scopeErrors)) {
+                    throw ValidationException::withMessages($scopeErrors);
+                }
+            }
+        }
+
         $this->assertTeachesClassSubject((int) $user->id_guru, (int) $validated['id_kelas'], (int) $validated['id_mapel']);
 
-        // Pastikan semua TP yang dipetakan adalah milik mapel ini
-        $validTpIds = LearningObjective::whereIn('id_tp', $validated['tp_ids'])
+        // Pastikan seluruh TP yang dipetakan berada dalam scope guru, mapel, tahun ajaran, dan semester yang sama
+        $uniqueTpIds = array_values(array_unique(array_map('intval', $validated['tp_ids'])));
+        $validTpIds = LearningObjective::whereIn('id_tp', $uniqueTpIds)
+            ->where('academic_year', $validated['academic_year'])
+            ->where('semester', $validated['semester'])
             ->where(function ($q) use ($validated) {
                 $q->where('id_mapel', $validated['id_mapel'])
                     ->orWhereHas('cp', fn ($cq) => $cq->where('id_mapel', $validated['id_mapel']));
             })
+            ->where(function ($q) use ($user) {
+                $q->where('id_guru', $user->id_guru)
+                    ->orWhereHas('cp', fn ($cq) => $cq->where('id_guru', $user->id_guru));
+            })
             ->pluck('id_tp')
             ->all();
 
-        if (count($validTpIds) < 2) {
-            return back()->with('error', 'Pilih minimal 2 Tujuan Pembelajaran (TP) pada mata pelajaran ini untuk Ulangan Harian Lintas TP.');
+        if (count($validTpIds) !== count($uniqueTpIds) || count($validTpIds) < 2) {
+            throw ValidationException::withMessages([
+                'tp_ids' => ['Semua TP yang dipilih harus berasal dari guru, mata pelajaran, tahun ajaran, dan semester yang sama (minimal 2 TP).'],
+            ]);
         }
 
-        DB::transaction(function () use ($user, $validated, $validTpIds) {
+        DB::transaction(function () use ($user, $validated, $validTpIds, $existingAssignment) {
             $payload = [
                 'id_mapel' => $validated['id_mapel'],
                 'id_kelas' => $validated['id_kelas'],
@@ -725,15 +768,15 @@ class PerangkatPembelajaranController extends Controller
                 'wajib_urut' => false,
                 'is_cross_tp' => true,
                 'has_deadline' => (bool) $validated['has_deadline'],
-                'deadline' => $validated['deadline'] ?? now()->addDays(7),
+                'deadline' => $validated['deadline'] ?? ($validated['has_deadline'] ? now()->addDays(7) : null),
                 'max_file_mb' => 20,
                 'allowed_ext' => CpTpLearningService::DEFAULT_ALLOWED_EXT,
                 'status' => $validated['status'],
             ];
 
-            if (!empty($validated['id_tugas'])) {
-                $assignment = Assignment::where('id_guru', $user->id_guru)->findOrFail($validated['id_tugas']);
-                $assignment->update($payload);
+            if ($existingAssignment) {
+                $existingAssignment->update($payload);
+                $assignment = $existingAssignment;
             } else {
                 $assignment = Assignment::create($payload);
             }
@@ -960,7 +1003,9 @@ class PerangkatPembelajaranController extends Controller
                 }
 
                 if ($scoreValue === null) {
-                    abort(422, 'Nilai wajib diisi (0–100).');
+                    throw ValidationException::withMessages([
+                        'nilai' => ['Nilai wajib diisi (0–100).'],
+                    ]);
                 }
 
                 $eventType = ($oldStatus === 'DINILAI' && $oldNilai !== null) ? 'REVISE_GRADE' : 'GRADE';
