@@ -69,6 +69,87 @@ class DevTimeController extends Controller
         return back()->with('success', 'Simulasi waktu direset ke waktu sistem riil.');
     }
 
+    /**
+     * Grup data "berjalan" (transaksional) yang boleh dibersihkan di mode development.
+     * Data master (guru, kelas, mapel, siswa, user, CP-TP, definisi tugas, jadwal, event, pengaturan) TIDAK pernah disentuh.
+     */
+    public const RUNNING_DATA_GROUPS = [
+        'ABSENSI_KBM' => [
+            'label' => 'Absensi & Sesi KBM (sesi, absen sesi, absen harian siswa, link pantau, absen guru, anomali bolos, pembinaan)',
+            'tables' => [
+                'attendance_anomalies', 'student_attendances', 'kbm_sessions',
+                'student_daily_attendances', 'class_daily_links',
+                'teacher_attendances', 'student_disciplines',
+            ],
+        ],
+        'TUGAS_NILAI' => [
+            'label' => 'Pengumpulan Tugas & Nilai (submission, dispensasi, skor TP, nilai, rapor)',
+            'tables' => [
+                'assignment_submission_histories', 'assignment_submissions', 'assignment_unlock_dispensations',
+                'submission_tp_scores', 'student_assessment_scores', 'student_grades', 'report_cards',
+            ],
+        ],
+        'UJIAN_LIVE' => [
+            'label' => 'Ujian Live & Kuesioner (hasil jawaban siswa)',
+            'tables' => [
+                'student_answers', 'live_exams', 'questionnaire_responses',
+            ],
+        ],
+        'LOG_PERMINTAAN' => [
+            'label' => 'Log Sinkron & Permintaan Reset Password',
+            'tables' => [
+                'data_sync_logs', 'password_reset_requests',
+            ],
+        ],
+    ];
+
+    /**
+     * Bersihkan data berjalan (khusus development) agar siap simulasi ulang dari nol tanpa mengubah data master.
+     */
+    public function clearRunningData(Request $request)
+    {
+        if (!app()->environment(['local', 'development'])) {
+            abort(403, 'Unauthorized action in production.');
+        }
+
+        $validated = $request->validate([
+            'groups' => 'required|array|min:1',
+            'groups.*' => 'string|in:' . implode(',', array_keys(self::RUNNING_DATA_GROUPS)),
+            'confirm' => 'required|in:HAPUS',
+        ], [
+            'confirm.in' => 'Ketik HAPUS (huruf besar) untuk mengonfirmasi.',
+            'groups.required' => 'Pilih minimal satu kelompok data yang akan dibersihkan.',
+        ]);
+
+        $deleted = [];
+        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
+        try {
+            foreach ($validated['groups'] as $group) {
+                foreach (self::RUNNING_DATA_GROUPS[$group]['tables'] as $table) {
+                    if (!\Illuminate\Support\Facades\Schema::hasTable($table)) {
+                        continue;
+                    }
+                    $deleted[$table] = \Illuminate\Support\Facades\DB::table($table)->delete();
+                }
+            }
+        } finally {
+            \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
+        }
+
+        // Paksa sistem membangkitkan ulang sesi KBM harian & jadwal
+        for ($i = -45; $i <= 45; $i++) {
+            Cache::forget('kbm_generated_' . now()->addDays($i)->toDateString());
+        }
+        for ($i = 0; $i < 7; $i++) {
+            Cache::forget('jp_schedules_today_' . $i);
+        }
+
+        $total = array_sum($deleted);
+        $detail = collect($deleted)->filter()->map(fn ($n, $t) => "{$t}: {$n}")->implode(', ');
+
+        return back()->with('success', "Data berjalan dibersihkan ({$total} baris)." . ($detail ? " Rincian: {$detail}." : ' Tidak ada data yang perlu dihapus.'));
+    }
+
     public function bypassScan($id)
     {
         if (!app()->environment(['local', 'development'])) {

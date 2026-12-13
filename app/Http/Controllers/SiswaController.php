@@ -542,18 +542,24 @@ class SiswaController extends Controller
                     }
                 }
             } else if ($activeQuestionnaire->tipe === 'GURU_MAPEL') {
-                // Ambil daftar guru yang mengajar di kelas siswa ini dari jp_schedules
-                $guruIds = \App\Models\JpSchedule::where('id_kelas', $siswa->id_kelas)
-                    ->pluck('id_guru')
-                    ->unique()
-                    ->filter();
+                // Ambil seluruh guru yang mengajar di kelas siswa ini (dari ClassSubject & Timetable)
+                $csIds = \App\Models\ClassSubject::where('id_kelas', $siswa->id_kelas)->pluck('id_class_subject');
+                $guruMutlakIds = \App\Models\ClassSubject::where('id_kelas', $siswa->id_kelas)
+                    ->whereNotNull('id_guru_mutlak')
+                    ->pluck('id_guru_mutlak');
+                $timetableGuruIds = \App\Models\Timetable::whereIn('id_class_subject', $csIds)
+                    ->whereNotNull('id_guru')
+                    ->pluck('id_guru');
 
-                $targets = \App\Models\Teacher::whereIn('id_guru', $guruIds)->get();
+                $guruIds = $guruMutlakIds->merge($timetableGuruIds)->unique()->filter();
+
+                $targets = \App\Models\Teacher::whereIn('id_guru', $guruIds)->orderBy('nama_guru')->get();
             }
             
             // Ambil id_guru yang sudah dinilai oleh siswa ini untuk kuesioner yang sedang aktif
             $answeredGuruIds = \App\Models\QuestionnaireResponse::where('id_questionnaire', $activeQuestionnaire->id_questionnaire)
                 ->where('id_siswa', $siswa->id_siswa)
+                ->where('respondent_type', 'SISWA')
                 ->pluck('id_guru_target')
                 ->unique()
                 ->toArray();
@@ -595,6 +601,7 @@ class SiswaController extends Controller
                     'id_siswa' => $user->id_siswa,
                     'id_guru_target' => $request->id_guru_target,
                     'id_q_question' => $id_q_question,
+                    'respondent_type' => 'SISWA',
                 ],
                 [
                     'rating_score' => $rating,

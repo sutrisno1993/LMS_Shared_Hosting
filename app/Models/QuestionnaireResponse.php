@@ -10,7 +10,7 @@ class QuestionnaireResponse extends Model
     use HasFactory;
 
     protected $primaryKey = 'id_response';
-    protected $fillable = ['id_questionnaire', 'id_siswa', 'id_guru_target', 'id_q_question', 'rating_score', 'komentar'];
+    protected $fillable = ['id_questionnaire', 'id_siswa', 'respondent_type', 'parent_name', 'id_guru_target', 'id_q_question', 'rating_score', 'komentar'];
 
     public function questionnaire()
     {

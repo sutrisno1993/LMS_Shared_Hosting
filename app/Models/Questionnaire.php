@@ -10,7 +10,7 @@ class Questionnaire extends Model
     use HasFactory;
 
     protected $primaryKey = 'id_questionnaire';
-    protected $fillable = ['judul', 'deskripsi', 'tipe', 'is_active'];
+    protected $fillable = ['judul', 'deskripsi', 'tipe', 'is_active', 'public_token'];
 
     public function questions()
     {

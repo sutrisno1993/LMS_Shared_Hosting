@@ -20,6 +20,50 @@
         </div>
       </div>
 
+      <!-- Panel Link Evaluasi Wali Murid per Kelas (Khusus Kuesioner WALI_KELAS) -->
+      <div v-if="questionnaire.tipe === 'WALI_KELAS' && classLinks && classLinks.length > 0" class="rounded-2xl border border-emerald-500/30 p-5 space-y-3" style="background: var(--card)">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm text-slate-900">🔗 Link Penilaian Wali Kelas untuk Orang Tua / Wali Murid</h3>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Bagikan tautan masing-masing kelas ke grup WhatsApp Wali Murid. Orang tua dapat menilai Wali Kelas tanpa perlu login.
+            </p>
+          </div>
+          <span v-if="!questionnaire.is_active" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[11px] font-bold">
+            ⚠️ Kuesioner sedang ditutup — aktifkan dulu agar ortu bisa mengirim
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-64 overflow-y-auto pr-1">
+          <div
+            v-for="lnk in classLinks"
+            :key="lnk.id_kelas"
+            class="p-3 rounded-xl border border-slate-200 bg-slate-100 flex items-center justify-between gap-2"
+          >
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 truncate">{{ lnk.nama_kelas }}</div>
+              <div class="text-[11px] text-slate-600 truncate">Walas: {{ lnk.wali_kelas }}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                @click="copyClassLink(lnk.url, lnk.id_kelas)"
+                class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold"
+              >
+                {{ copiedClassId === lnk.id_kelas ? '✓ Tersalin' : '📋 Salin' }}
+              </button>
+              <a
+                :href="`https://wa.me/?text=${encodeURIComponent(`Assalamu'alaikum Bapak/Ibu Wali Murid Kelas ${lnk.nama_kelas}, mohon kesediaannya mengisi kuesioner evaluasi Wali Kelas (${lnk.wali_kelas}) melalui tautan berikut:\n${lnk.url}`)}`"
+                target="_blank"
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold"
+              >
+                WA
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Rekap Guru -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div v-for="guru in rekapGuru" :key="guru.id_guru" 
@@ -31,7 +75,12 @@
             </div>
             <div>
               <div class="font-bold text-slate-900 text-sm line-clamp-1">{{ guru.nama_guru }}</div>
-              <div class="text-[10px] text-slate-600 mt-1">Dinilai oleh {{ guru.total_respon }} siswa</div>
+              <div class="text-[10px] text-slate-600 mt-1">
+                Dinilai {{ guru.total_respon }} responden
+                <span v-if="questionnaire.tipe === 'WALI_KELAS'">
+                  ({{ guru.total_respon_siswa || 0 }} Murid • {{ guru.total_respon_ortu || 0 }} Orang Tua)
+                </span>
+              </div>
             </div>
           </div>
 
@@ -41,6 +90,17 @@
               <span class="text-yellow-400 text-lg">★</span>
               <span class="text-2xl font-black text-slate-900">{{ guru.avg_rating }}</span>
               <span class="text-xs text-slate-500 mb-1">/5.0</span>
+            </div>
+          </div>
+
+          <div v-if="questionnaire.tipe === 'WALI_KELAS'" class="grid grid-cols-2 gap-2 text-center">
+            <div class="rounded-lg border border-slate-200 bg-slate-100 p-2">
+              <div class="text-[10px] font-bold text-slate-600">Murid</div>
+              <div class="text-sm font-black text-indigo-500">{{ guru.avg_rating_siswa ?? '-' }} ★</div>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-slate-100 p-2">
+              <div class="text-[10px] font-bold text-slate-600">Orang Tua</div>
+              <div class="text-sm font-black text-emerald-500">{{ guru.avg_rating_ortu ?? '-' }} ★</div>
             </div>
           </div>
 
@@ -71,9 +131,15 @@
           <div class="p-5 overflow-y-auto flex-1 space-y-4">
             <div v-for="(c, i) in selectedGuru.komentar" :key="i" class="p-4 rounded-xl border border-slate-200 bg-slate-100">
               <div class="flex items-start justify-between mb-2">
-                <div>
-                  <span class="text-xs font-bold text-indigo-400 mr-2">{{ c.nama_siswa }}</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-700">{{ c.kelas }}</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span
+                    class="text-[10px] font-bold px-2 py-0.5 rounded"
+                    :class="c.respondent_type === 'ORANG_TUA' ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white'"
+                  >
+                    {{ c.respondent_type === 'ORANG_TUA' ? `Orang Tua (${c.parent_name})` : 'Murid' }}
+                  </span>
+                  <span class="text-xs font-bold text-slate-900">{{ c.nama_siswa }}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded bg-slate-200 text-slate-700">{{ c.kelas }}</span>
                 </div>
                 <div class="flex text-yellow-400 text-[10px]">
                   <span v-for="star in 5" :key="star" :class="star <= c.rating ? 'opacity-100' : 'opacity-20'">★</span>
@@ -100,10 +166,20 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({
   questionnaire: Object,
-  rekapGuru: Array
+  rekapGuru: Array,
+  classLinks: { type: Array, default: () => [] },
 });
 
 const selectedGuru = ref(null);
+const copiedClassId = ref(null);
+
+const copyClassLink = async (url, idKelas) => {
+  try {
+    await navigator.clipboard.writeText(url);
+    copiedClassId.value = idKelas;
+    setTimeout(() => { copiedClassId.value = null; }, 2000);
+  } catch {}
+};
 
 const openComments = (guru) => {
   selectedGuru.value = guru;

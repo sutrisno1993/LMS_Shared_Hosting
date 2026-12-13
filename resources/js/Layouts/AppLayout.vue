@@ -358,6 +358,39 @@
         </div>
       </div>
 
+      <!-- Bersihkan Data Berjalan (khusus Admin, khusus mode development) -->
+      <div v-if="$page.props.auth?.user?.role === 'ADMIN'" class="px-6 pb-5">
+        <div class="rounded-xl border border-rose-500/60 p-4 space-y-3" style="background: var(--card)">
+          <div class="text-xs font-black text-rose-500">🧹 Bersihkan Data Berjalan (Dev Only)</div>
+          <p class="text-[11px] text-slate-600">
+            Menghapus data transaksi hasil simulasi (bukan data master seperti guru, kelas, mapel, siswa, CP-TP, jadwal). Tidak tersedia di production.
+          </p>
+          <label v-for="g in clearGroupOptions" :key="g.key" class="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" :value="g.key" v-model="clearForm.groups" class="mt-0.5 accent-rose-600" />
+            <span class="text-[11px] font-semibold text-slate-900">{{ g.label }}</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <input
+              v-model="clearForm.confirm"
+              type="text"
+              placeholder="Ketik HAPUS"
+              class="flex-1 bg-[#f8fafc] border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 placeholder-slate-500 outline-none focus:border-rose-500"
+            />
+            <button
+              type="button"
+              @click="submitClearRunningData"
+              :disabled="clearForm.processing || clearForm.confirm !== 'HAPUS' || clearForm.groups.length === 0"
+              class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {{ clearForm.processing ? 'Menghapus...' : 'Bersihkan' }}
+            </button>
+          </div>
+          <div v-if="clearForm.errors.confirm || clearForm.errors.groups" class="text-[11px] font-semibold text-rose-500">
+            {{ clearForm.errors.confirm || clearForm.errors.groups }}
+          </div>
+        </div>
+      </div>
+
       <!-- Modal Footer -->
       <div class="px-6 py-4 bg-slate-100 border-t border-slate-200 flex gap-3">
         <button 
@@ -736,6 +769,23 @@ const submitDevTime = () => {
     onSuccess: () => {
       showDevTimeModal.value = false;
     }
+  });
+};
+
+const clearGroupOptions = [
+  { key: 'ABSENSI_KBM', label: 'Absensi & Sesi KBM (absen siswa/guru, sesi, link pantau, anomali)' },
+  { key: 'TUGAS_NILAI', label: 'Pengumpulan Tugas & Nilai (submission, skor, rapor)' },
+  { key: 'UJIAN_LIVE', label: 'Ujian Live & Kuesioner (jawaban siswa)' },
+  { key: 'LOG_PERMINTAAN', label: 'Log Sinkron & Permintaan Reset Password' },
+];
+const clearForm = useForm({ groups: ['ABSENSI_KBM'], confirm: '' });
+const submitClearRunningData = () => {
+  clearForm.post('/dev/clear-running-data', {
+    preserveScroll: true,
+    onSuccess: () => {
+      clearForm.confirm = '';
+      showDevTimeModal.value = false;
+    },
   });
 };
 

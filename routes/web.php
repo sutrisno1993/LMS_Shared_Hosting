@@ -26,6 +26,9 @@ Route::get('/', function () {
 
 
 // Auth Routes
+Route::get('/evaluasi-walas/{token}/{id_kelas}', [\App\Http\Controllers\PublicKuesionerController::class, 'show'])->name('evaluasi-walas.show');
+Route::post('/evaluasi-walas/{token}/{id_kelas}', [\App\Http\Controllers\PublicKuesionerController::class, 'submit'])->name('evaluasi-walas.submit');
+
 Route::middleware('guest')->group(function () {
     // Rute login utama (redirect ke Welcome agar konsisten)
     Route::get('/login', function () {
@@ -363,6 +366,9 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('walikelas')->name('walikela
 if (app()->environment(['local', 'development'])) {
     Route::post('/dev/time/update', [\App\Http\Controllers\DevTimeController::class, 'update'])->name('dev.time.update');
     Route::post('/dev/time/reset', [\App\Http\Controllers\DevTimeController::class, 'reset'])->name('dev.time.reset');
+    Route::post('/dev/clear-running-data', [\App\Http\Controllers\DevTimeController::class, 'clearRunningData'])
+        ->middleware(['auth', 'role:ADMIN'])
+        ->name('dev.clear-running-data');
     Route::post('/dev/kbm-session/{id}/bypass-scan', [\App\Http\Controllers\DevTimeController::class, 'bypassScan'])->name('dev.kbm-session.bypass-scan');
     Route::get('/dev/time/current', function() {
         return response()->json([
