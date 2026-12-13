@@ -7,9 +7,9 @@
     :navigation="navigation"
   >
     <!-- DATE/SEMESTER FILTER PANEL -->
-    <div class="rounded-2xl border border-white/8 p-5 mb-6 space-y-4" style="background: var(--card)">
+    <div class="rounded-2xl border border-slate-200 p-5 mb-6 space-y-4" style="background: var(--card)">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
           <span>📅</span> Filter Rentang Semester & Tahun
         </h3>
         <span class="text-xs font-semibold text-slate-500" v-if="kelas">
@@ -25,7 +25,7 @@
             <select 
               v-model="filters.year" 
               @change="applyFilters"
-              class="w-full bg-black/20 border border-white/10 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium text-white appearance-none focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+              class="w-full bg-black/20 border border-slate-200 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium text-slate-900 appearance-none focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
             >
               <option v-for="y in availableYears" :key="y" :value="y">Tahun {{ y }}</option>
             </select>
@@ -40,7 +40,7 @@
             <select 
               v-model="filters.semester" 
               @change="applyFilters"
-              class="w-full bg-black/20 border border-white/10 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium text-white appearance-none focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+              class="w-full bg-black/20 border border-slate-200 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium text-slate-900 appearance-none focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
             >
               <option value="GANJIL">Ganjil (Juli - Desember)</option>
               <option value="GENAP">Genap (Januari - Juni)</option>
@@ -56,7 +56,7 @@
             <select 
               v-model="filters.id_mapel" 
               @change="applyFilters"
-              class="w-full bg-black/20 border border-white/10 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium text-white appearance-none focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+              class="w-full bg-black/20 border border-slate-200 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium text-slate-900 appearance-none focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
             >
               <option :value="null">Semua Mapel</option>
               <option v-for="sub in subjects" :key="sub.id_mapel" :value="sub.id_mapel">
@@ -70,18 +70,18 @@
     </div>
 
     <!-- TABS -->
-    <div class="flex items-center gap-4 border-b border-white/10 mb-6">
+    <div class="flex items-center gap-4 border-b border-slate-200 mb-6">
       <button 
         @click="activeTab = 'timeline'"
         class="px-4 py-3 text-sm font-bold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-2"
-        :class="activeTab === 'timeline' ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-300'"
+        :class="activeTab === 'timeline' ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700'"
       >
         <span>📅</span> Timeline KBM Kelas
       </button>
       <button 
         @click="activeTab = 'rekap'"
         class="px-4 py-3 text-sm font-bold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-2"
-        :class="activeTab === 'rekap' ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-300'"
+        :class="activeTab === 'rekap' ? 'border-indigo-500 text-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-700'"
       >
         <span>👨‍🏫</span> Ketidakhadiran Guru di Kelas
       </button>
@@ -92,7 +92,7 @@
       <div 
         v-for="session in sessions" 
         :key="session.id"
-        class="rounded-2xl border border-white/8 overflow-hidden transition-all duration-200 hover:border-white/15"
+        class="rounded-2xl border border-slate-200 overflow-hidden transition-all duration-200 hover:border-slate-200"
         style="background: var(--card)"
       >
         <div class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -103,18 +103,18 @@
               <span class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400">
                 📅 {{ formatDate(session.tanggal) }}
               </span>
-              <span class="text-xs font-bold px-2 py-0.5 rounded bg-white/5 text-slate-300">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                 Jam ke-{{ session.jam_ke }}
               </span>
               <span :class="statusSesiBadge(session.status_sesi)">
                 {{ session.status_sesi }}
               </span>
             </div>
-            <h3 class="text-lg font-black text-white leading-tight">
+            <h3 class="text-lg font-black text-slate-900 leading-tight">
               {{ session.mapel }}
             </h3>
             <div class="text-xs text-slate-500">
-              Guru: <span class="font-semibold text-slate-300">{{ session.guru }}</span>
+              Guru: <span class="font-semibold text-slate-700">{{ session.guru }}</span>
               <span v-if="session.status_guru" :class="['ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold', statusGuruBadge(session.status_guru)]">
                 {{ session.status_guru }}
               </span>
@@ -122,9 +122,9 @@
           </div>
 
           <!-- MIDDLE: Ringkasan Materi (Jurnal) -->
-          <div class="flex-1 md:max-w-md bg-white/2 rounded-xl p-3 border border-white/4">
+          <div class="flex-1 md:max-w-md bg-slate-100 rounded-xl p-3 border border-slate-200">
             <span class="block text-[9px] uppercase font-bold text-slate-500 tracking-wider mb-1">Materi Log / Jurnal</span>
-            <p class="text-xs text-slate-300 italic line-clamp-3">
+            <p class="text-xs text-slate-700 italic line-clamp-3">
               "{{ session.materi_log || 'Tidak ada catatan materi pelajaran.' }}"
             </p>
           </div>
@@ -133,8 +133,8 @@
           <div class="flex items-center gap-6 justify-between md:justify-end">
             <!-- Stats -->
             <div class="text-right space-y-1" v-if="session.status_sesi !== 'PENDING' && session.status_sesi !== 'KOSONG'">
-              <div class="text-xs text-slate-400">Kehadiran Siswa:</div>
-              <div class="text-sm font-bold text-white">
+              <div class="text-xs text-slate-600">Kehadiran Siswa:</div>
+              <div class="text-sm font-bold text-slate-900">
                 <span class="text-green-400">{{ session.stats.hadir }}</span> / {{ session.stats.total }} Hadir
               </div>
               <div class="flex gap-1.5 text-[9px] font-mono text-slate-500 justify-end">
@@ -154,7 +154,7 @@
             <button 
               v-if="session.status_sesi !== 'PENDING' && session.status_sesi !== 'KOSONG'"
               @click="showDetails(session)"
-              class="px-4 py-2.5 rounded-xl border border-white/10 text-xs font-bold text-white hover:bg-white/5 transition-colors flex items-center gap-1.5"
+              class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 hover:bg-slate-100 transition-colors flex items-center gap-1.5"
             >
               📋 Lihat Presensi
             </button>
@@ -164,24 +164,24 @@
       </div>
 
       <!-- Empty state -->
-      <div v-if="sessions.length === 0" class="rounded-2xl border border-white/8 p-12 text-center text-slate-500" style="background: var(--card)">
+      <div v-if="sessions.length === 0" class="rounded-2xl border border-slate-200 p-12 text-center text-slate-500" style="background: var(--card)">
         <div class="text-4xl mb-3">📓</div>
-        <div class="font-bold text-white">Tidak Ada Catatan Jurnal</div>
+        <div class="font-bold text-slate-900">Tidak Ada Catatan Jurnal</div>
         <div class="text-xs mt-1 text-slate-600">Tidak ada sesi KBM tatap muka yang terjadwal/aktif pada filter semester ini.</div>
       </div>
     </div>
 
     <!-- TAB 2: REKAP KETIDAKHADIRAN GURU DI KELAS -->
-    <div v-if="activeTab === 'rekap'" class="bg-[#1E293B] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+    <div v-if="activeTab === 'rekap'" class="bg-[#f1f5f9] border border-slate-200 rounded-2xl overflow-hidden shadow-2xl">
       <table class="w-full">
         <thead>
-          <tr class="bg-black/20 border-b border-white/10">
-            <th class="text-left px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest w-12">No</th>
-            <th class="text-left px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Nama Guru Pengajar</th>
-            <th class="text-center px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Total Sesi di Kelas</th>
+          <tr class="bg-black/20 border-b border-slate-200">
+            <th class="text-left px-5 py-4 text-xs font-bold text-slate-600 uppercase tracking-widest w-12">No</th>
+            <th class="text-left px-5 py-4 text-xs font-bold text-slate-600 uppercase tracking-widest">Nama Guru Pengajar</th>
+            <th class="text-center px-5 py-4 text-xs font-bold text-slate-600 uppercase tracking-widest">Total Sesi di Kelas</th>
             <th class="text-center px-5 py-4 text-xs font-bold text-green-400 uppercase tracking-widest">Hadir</th>
             <th class="text-center px-5 py-4 text-xs font-bold text-red-400 uppercase tracking-widest">Alpa (Tidak Masuk)</th>
-            <th class="text-center px-5 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Kehadiran</th>
+            <th class="text-center px-5 py-4 text-xs font-bold text-slate-600 uppercase tracking-widest">Kehadiran</th>
           </tr>
         </thead>
         <tbody>
@@ -190,17 +190,17 @@
               Tidak ada data pengajar untuk kelas ini dalam periode terpilih.
             </td>
           </tr>
-          <tr v-for="(row, idx) in teacherStats" :key="row.id_guru" class="border-b border-white/5 hover:bg-white/5 transition-colors group">
+          <tr v-for="(row, idx) in teacherStats" :key="row.id_guru" class="border-b border-slate-200 hover:bg-slate-100 transition-colors group">
             <td class="px-5 py-4 text-sm text-slate-500">{{ idx + 1 }}</td>
-            <td class="px-5 py-4 text-sm font-semibold text-white group-hover:text-indigo-400 transition-colors">
+            <td class="px-5 py-4 text-sm font-semibold text-slate-900 group-hover:text-indigo-400 transition-colors">
               {{ row.nama_guru }}
             </td>
-            <td class="px-5 py-4 text-sm text-slate-400 text-center">{{ row.total_sesi }}</td>
+            <td class="px-5 py-4 text-sm text-slate-600 text-center">{{ row.total_sesi }}</td>
             <td class="px-5 py-4 text-sm font-bold text-green-400 text-center">{{ row.hadir }}</td>
             <td class="px-5 py-4 text-sm font-bold text-red-400 text-center">{{ row.alpa }}</td>
             <td class="px-5 py-4">
               <div class="flex items-center justify-center gap-3">
-                <div class="w-24 h-2 rounded-full bg-black/40 border border-white/5 overflow-hidden">
+                <div class="w-24 h-2 rounded-full bg-black/40 border border-slate-200 overflow-hidden">
                   <div class="h-full" :class="getScoreColor(row.persentase_kehadiran)" :style="`width: ${row.persentase_kehadiran}%`"></div>
                 </div>
                 <span class="text-xs font-black" :class="getTextColor(row.persentase_kehadiran)">{{ row.persentase_kehadiran }}%</span>
@@ -218,19 +218,19 @@
         <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" @click="closeDetails"></div>
         
         <!-- Modal Content -->
-        <div class="relative w-full max-w-2xl rounded-2xl border border-white/12 shadow-2xl p-6 overflow-hidden max-h-[85vh] flex flex-col" style="background: var(--card)">
+        <div class="relative w-full max-w-2xl rounded-2xl border border-slate-200 shadow-2xl p-6 overflow-hidden max-h-[85vh] flex flex-col" style="background: var(--card)">
           
           <!-- Header -->
-          <div class="flex items-start justify-between border-b border-white/8 pb-4 mb-4">
+          <div class="flex items-start justify-between border-b border-slate-200 pb-4 mb-4">
             <div>
-              <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
                 <span>📋</span> Detail Kehadiran Kelas {{ kelas?.nama_kelas }}
               </h3>
               <p class="text-xs text-slate-500 mt-1">
                 {{ selectedSession.mapel }} — Jam ke-{{ selectedSession.jam_ke }} ({{ formatDate(selectedSession.tanggal) }})
               </p>
             </div>
-            <button @click="closeDetails" class="text-slate-500 hover:text-white transition-colors text-lg font-bold">
+            <button @click="closeDetails" class="text-slate-500 hover:text-slate-900 transition-colors text-lg font-bold">
               ✕
             </button>
           </div>
@@ -260,10 +260,10 @@
             <div 
               v-for="student in selectedSession.details" 
               :key="student.nis"
-              class="flex items-center justify-between p-3 rounded-xl bg-white/3 border border-white/5"
+              class="flex items-center justify-between p-3 rounded-xl bg-slate-100 border border-slate-200"
             >
               <div class="min-w-0">
-                <div class="text-xs font-semibold text-white truncate">{{ student.nama }}</div>
+                <div class="text-xs font-semibold text-slate-900 truncate">{{ student.nama }}</div>
                 <div class="text-[10px] text-slate-600">{{ student.nis }}</div>
               </div>
               <div class="flex items-center gap-3">
@@ -337,7 +337,7 @@ const statusSesiBadge = (s) => {
     'AKTIF': 'bg-green-500/10 text-green-400 border border-green-500/20 text-[10px] px-2 py-0.5 rounded animate-pulse',
     'SELESAI': 'bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] px-2 py-0.5 rounded',
     'KOSONG': 'bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] px-2 py-0.5 rounded',
-  }[s] || 'bg-slate-500/10 text-slate-400 text-[10px] px-2 py-0.5 rounded';
+  }[s] || 'bg-slate-500/10 text-slate-600 text-[10px] px-2 py-0.5 rounded';
 };
 
 const statusGuruBadge = (s) => {
@@ -345,7 +345,7 @@ const statusGuruBadge = (s) => {
     'HADIR': 'text-green-400 bg-green-500/10 border border-green-500/25',
     'TERLAMBAT': 'text-yellow-400 bg-yellow-500/10 border border-yellow-500/25',
     'ALPA': 'text-red-400 bg-red-500/10 border border-red-500/25',
-  }[s] || 'text-slate-400 bg-slate-500/10';
+  }[s] || 'text-slate-600 bg-slate-500/10';
 };
 
 const attendanceBadge = (s) => {
@@ -354,7 +354,7 @@ const attendanceBadge = (s) => {
     'IZIN': 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
     'SAKIT': 'bg-amber-500/10 text-amber-400 border border-amber-500/20',
     'ALPA': 'bg-red-500/10 text-red-400 border border-red-500/20',
-  }[s] || 'bg-slate-500/10 text-slate-400';
+  }[s] || 'bg-slate-500/10 text-slate-600';
 };
 
 const getScoreColor = (pct) => {

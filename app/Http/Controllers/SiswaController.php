@@ -34,76 +34,106 @@ class SiswaController extends Controller
         $hariEnum = $days[$dayOfWeek];
         
         $shift = $siswa->clas->shift_operasional ?? 'PAGI';
+        $operationMode = \App\Models\AppSetting::current()->operation_mode ?? 'PRO';
 
-        // Retrieve JpSchedules for today and this shift
-        $schedules = \App\Models\JpSchedule::where('hari', $hariEnum)
-            ->where('shift', $shift)
-            ->orderBy('waktu_mulai')
-            ->get();
+        if ($operationMode === 'SIMPLE') {
+            // Mode Sederhana: Tampilkan sesi kelas yang dibuka / berjalan hari ini tanpa bergantung JpSchedule
+            $formattedJadwal = collect($jadwalRaw)
+                ->whereNotIn('status_sesi', ['KOSONG'])
+                ->map(function ($session) use ($user) {
+                    $attendance = \App\Models\StudentAttendance::where('id_kbm_session', $session->id)
+                        ->where('id_siswa', $user->id_siswa)
+                        ->first();
 
-        $formattedJadwal = $schedules->map(function ($jp) use ($jadwalRaw, $user) {
-            $session = collect($jadwalRaw)->firstWhere('jam_ke', $jp->jam_ke);
-            
-            $jamMulai = substr($jp->waktu_mulai, 0, 5);
-            $jamSelesai = substr($jp->waktu_selesai, 0, 5);
+                    $jamMulai = $session->waktu_scan_masuk ? $session->waktu_scan_masuk->format('H:i') : 'Hari Ini';
+                    $jamSelesai = $session->waktu_scan_keluar ? $session->waktu_scan_keluar->format('H:i') : 'Aktif';
 
-            // Cek apakah JP ini adalah jam pelajaran aktif saat ini
-            $nowTime = now()->toTimeString();
-            $isTimeActive = ($nowTime >= $jp->waktu_mulai && $nowTime <= $jp->waktu_selesai);
-            $isTimePassed = ($nowTime > $jp->waktu_selesai);
+                    return [
+                        'id' => $session->id,
+                        'mapel' => $session->subject->nama_mapel ?? 'Unknown',
+                        'guru' => $session->guruAktual->nama_guru ?? 'Unknown',
+                        'jamKe' => ($session->jumlah_jp ?? 1),
+                        'jamMulai' => $jamMulai,
+                        'jamSelesai' => $jamSelesai,
+                        'status' => $session->status_sesi,
+                        'isTimeActive' => $session->status_sesi === 'AKTIF',
+                        'isTimePassed' => $session->status_sesi === 'SELESAI',
+                        'presensiSiswa' => $attendance ? $attendance->status : null,
+                        'ruang' => 'Kelas ' . ($session->clas->nama_kelas ?? ''),
+                    ];
+                })
+                ->values();
+        } else {
+            // Retrieve JpSchedules for today and this shift
+            $schedules = \App\Models\JpSchedule::where('hari', $hariEnum)
+                ->where('shift', $shift)
+                ->orderBy('waktu_mulai')
+                ->get();
 
-            if (!$jp->is_kbm) {
-                // Jam Istirahat
+            $formattedJadwal = $schedules->map(function ($jp) use ($jadwalRaw, $user) {
+                $session = collect($jadwalRaw)->firstWhere('jam_ke', $jp->jam_ke);
+                
+                $jamMulai = substr($jp->waktu_mulai, 0, 5);
+                $jamSelesai = substr($jp->waktu_selesai, 0, 5);
+
+                // Cek apakah JP ini adalah jam pelajaran aktif saat ini
+                $nowTime = now()->toTimeString();
+                $isTimeActive = ($nowTime >= $jp->waktu_mulai && $nowTime <= $jp->waktu_selesai);
+                $isTimePassed = ($nowTime > $jp->waktu_selesai);
+
+                if (!$jp->is_kbm) {
+                    // Jam Istirahat
+                    return [
+                        'id' => 'break-' . $jp->id,
+                        'mapel' => '☕ ISTIRAHAT',
+                        'guru' => 'Istirahat Sejenak',
+                        'jamKe' => 0,
+                        'jamMulai' => $jamMulai,
+                        'jamSelesai' => $jamSelesai,
+                        'status' => 'BREAK',
+                        'isTimeActive' => $isTimeActive,
+                        'isTimePassed' => $isTimePassed,
+                        'presensiSiswa' => null,
+                        'ruang' => '-',
+                    ];
+                }
+
+                if ($session) {
+                    $attendance = \App\Models\StudentAttendance::where('id_kbm_session', $session->id)
+                        ->where('id_siswa', $user->id_siswa)
+                        ->first();
+
+                    return [
+                        'id' => $session->id,
+                        'mapel' => $session->subject->nama_mapel ?? 'Unknown',
+                        'guru' => $session->guruAktual->nama_guru ?? 'Unknown',
+                        'jamKe' => $session->jam_ke,
+                        'jamMulai' => $jamMulai,
+                        'jamSelesai' => $jamSelesai,
+                        'status' => $session->status_sesi,
+                        'isTimeActive' => $isTimeActive,
+                        'isTimePassed' => $isTimePassed,
+                        'presensiSiswa' => $attendance ? $attendance->status : null,
+                        'ruang' => 'Ruang Kelas',
+                    ];
+                }
+
+                // Jika kosong/tidak ada kelas di jam ke tersebut
                 return [
-                    'id' => 'break-' . $jp->id,
-                    'mapel' => '☕ ISTIRAHAT',
-                    'guru' => 'Istirahat Sejenak',
-                    'jamKe' => 0,
+                    'id' => 'empty-' . $jp->id,
+                    'mapel' => 'Tidak Ada Kelas',
+                    'guru' => '-',
+                    'jamKe' => $jp->jam_ke,
                     'jamMulai' => $jamMulai,
                     'jamSelesai' => $jamSelesai,
-                    'status' => 'BREAK',
+                    'status' => 'KOSONG',
                     'isTimeActive' => $isTimeActive,
                     'isTimePassed' => $isTimePassed,
                     'presensiSiswa' => null,
                     'ruang' => '-',
                 ];
-            }
-
-            if ($session) {
-                $attendance = \App\Models\StudentAttendance::where('id_kbm_session', $session->id)
-                    ->where('id_siswa', $user->id_siswa)
-                    ->first();
-
-                return [
-                    'id' => $session->id,
-                    'mapel' => $session->subject->nama_mapel ?? 'Unknown',
-                    'guru' => $session->guruAktual->nama_guru ?? 'Unknown',
-                    'jamKe' => $session->jam_ke,
-                    'jamMulai' => $jamMulai,
-                    'jamSelesai' => $jamSelesai,
-                    'status' => $session->status_sesi,
-                    'isTimeActive' => $isTimeActive,
-                    'isTimePassed' => $isTimePassed,
-                    'presensiSiswa' => $attendance ? $attendance->status : null,
-                    'ruang' => 'Ruang Kelas',
-                ];
-            }
-
-            // Jika kosong/tidak ada kelas di jam ke tersebut
-            return [
-                'id' => 'empty-' . $jp->id,
-                'mapel' => 'Tidak Ada Kelas',
-                'guru' => '-',
-                'jamKe' => $jp->jam_ke,
-                'jamMulai' => $jamMulai,
-                'jamSelesai' => $jamSelesai,
-                'status' => 'KOSONG',
-                'isTimeActive' => $isTimeActive,
-                'isTimePassed' => $isTimePassed,
-                'presensiSiswa' => null,
-                'ruang' => '-',
-            ];
-        })->values();
+            })->values();
+        }
 
         // Cek apakah ada Ujian Live aktif untuk sesi kelas hari ini
         $activeLiveExam = null;
@@ -121,6 +151,57 @@ class SiswaController extends Controller
                 ->first();
         }
 
+        // Cek tugas aktif untuk siswa ini
+        $activeAssignments = collect();
+        if ($siswa && $siswa->id_kelas) {
+            $cpTpService = app(\App\Services\CpTpLearningService::class);
+            $activeAssignments = \App\Models\Assignment::with([
+                'subject',
+                'teacher',
+                'tp:id_tp,kode_tp',
+                'submissions' => fn ($q) => $q->where('id_siswa', $siswa->id_siswa),
+            ])
+                ->where('id_kelas', $siswa->id_kelas)
+                ->where('status', 'AKTIF')
+                ->where(function ($q) {
+                    $q->where('has_deadline', false)
+                        ->orWhere('allow_late_submit', true)
+                        ->orWhere('deadline', '>=', now());
+                })
+                ->orderByDesc('updated_at')
+                ->limit(10)
+                ->get()
+                ->map(function ($a) use ($siswa, $cpTpService) {
+                    $sub = $a->submissions->first();
+                    $prereq = $cpTpService->checkPrerequisite($a, (int) $siswa->id_siswa, (int) $siswa->id_kelas);
+                    $hasDeadline = $a->has_deadline !== false;
+                    $isOverdue = $hasDeadline && $a->deadline && now()->gt($a->deadline);
+
+                    return [
+                        'id_tugas' => $a->id_tugas,
+                        'judul' => $a->judul,
+                        'tipe' => $a->tipe,
+                        'jenis_kegiatan' => $a->jenis_kegiatan ?? 'TUGAS',
+                        'fungsi_asesmen' => $a->fungsi_asesmen ?? 'SUMATIF',
+                        'deadline_mode' => $a->deadline_mode ?? ($hasDeadline ? 'TANGGAL' : 'TANPA_BATAS'),
+                        'has_deadline' => $hasDeadline,
+                        'allow_late_submit' => $a->allow_late_submit !== false,
+                        'deadline' => $a->deadline?->toIso8601String(),
+                        'deadline_display' => $hasDeadline && $a->deadline ? $a->deadline->format('d M Y H:i') : null,
+                        'is_overdue' => $isOverdue,
+                        'is_locked' => !$prereq['unlocked'],
+                        'lock_reason' => $prereq['reason'],
+                        'tp_kode' => $a->tp?->kode_tp,
+                        'urutan_tp' => $a->urutan_tp,
+                        'my_status' => $sub?->status,
+                        'my_nilai' => $sub?->nilai,
+                        'subject' => $a->subject,
+                        'teacher' => $a->teacher,
+                    ];
+                })
+                ->values();
+        }
+
         return Inertia::render('Siswa/Dashboard', [
             'siswa' => $siswa,
             'kelas' => $siswa->clas->nama_kelas ?? 'Unknown',
@@ -131,6 +212,7 @@ class SiswaController extends Controller
                 'tujuan' => $activeLiveExam->tujuan,
                 'durasi' => $activeLiveExam->durasi,
             ] : null,
+            'activeAssignments' => $activeAssignments,
         ]);
     }
 
@@ -352,6 +434,10 @@ class SiswaController extends Controller
         $user = Auth::user();
         $siswa = Student::with('clas')->find($user->id_siswa);
 
+        $defaultKkm = \App\Models\AppSetting::current()->default_kkm ?? 75;
+        $midConfig = \App\Models\SchoolGradingConfig::where('tipe_rapor', 'TENGAH_SEMESTER')->where('is_active', true)->first();
+        $endConfig = \App\Models\SchoolGradingConfig::where('tipe_rapor', 'AKHIR_SEMESTER')->where('is_active', true)->first();
+
         $nilaiList = [];
 
         if ($siswa && $siswa->id_kelas) {
@@ -386,16 +472,20 @@ class SiswaController extends Controller
                 $studentMidGrade = collect($midGrades['students'])->firstWhere('id_siswa', $siswa->id_siswa);
 
                 // TP progress breakdown
-                $tpProgressList = $gradingService->calculateStudentTpProgress($siswa->id_siswa, $cs->id_mapel);
+                $tpProgressData = $gradingService->calculateStudentTpProgress($siswa->id_siswa, $cs->id_mapel);
+                $tpProgressList = $tpProgressData['tps'] ?? [];
 
-                // Generate deskripsi capaian dinamis (fallback)
-                $desc = '';
-                $sortedTps = collect($tpProgressList)->sortByDesc('nilai');
-                if ($sortedTps->count() > 0) {
-                    $highest = $sortedTps->first();
-                    $lowest = $sortedTps->last();
-                    if ($highest['nilai'] !== null && $lowest['nilai'] !== null) {
-                        $desc = "Menunjukkan penguasaan yang sangat baik dalam " . $highest['deskripsi_tp'] . ". Namun, perlu pendampingan lebih lanjut pada " . $lowest['deskripsi_tp'] . ".";
+                // Generate deskripsi capaian dinamis berbahasa positif
+                $desc = $tpProgressData['deskripsi_draft'] ?? '';
+                if (!$desc && count($tpProgressList) > 0) {
+                    $sortedTps = collect($tpProgressList)->filter(fn ($t) => $t['nilai'] !== null)->sortByDesc('nilai');
+                    if ($sortedTps->count() > 0) {
+                        $highest = $sortedTps->first();
+                        $lowest = $sortedTps->last();
+                        $desc = "Menunjukkan penguasaan yang baik dalam " . $highest['deskripsi_tp'] . ".";
+                        if ($highest['id_tp'] !== $lowest['id_tp']) {
+                            $desc .= " Perlu penguatan lebih lanjut pada " . $lowest['deskripsi_tp'] . ".";
+                        }
                     }
                 }
 
@@ -403,7 +493,7 @@ class SiswaController extends Controller
                     'id' => $cs->id_class_subject,
                     'nama' => $cs->subject->nama_mapel ?? 'Unknown',
                     'guru' => $guru->nama_guru ?? 'Unknown',
-                    'kkm' => $cs->subject->kkm ?? 75,
+                    'kkm' => $cs->subject->kkm ?? $defaultKkm,
                     'mid' => [
                         'absensi' => $studentMidGrade ? $studentMidGrade['absensi'] : 100,
                         'formatif' => $studentMidGrade ? $studentMidGrade['formatif'] : null,
@@ -411,6 +501,7 @@ class SiswaController extends Controller
                         'nilai_rapor' => $studentMidGrade ? $studentMidGrade['nilai_rapor'] : null,
                     ],
                     'end' => [
+                        'absensi' => $studentEndGrade ? ($studentEndGrade['absensi'] ?? 100) : 100,
                         'formatif' => $studentEndGrade ? $studentEndGrade['formatif'] : null,
                         'sts' => $studentEndGrade ? $studentEndGrade['sts'] : null,
                         'sas' => $studentEndGrade ? $studentEndGrade['sas'] : null,
@@ -425,6 +516,8 @@ class SiswaController extends Controller
 
         return Inertia::render('Siswa/Nilai', [
             'nilaiList' => $nilaiList,
+            'midConfig' => $midConfig,
+            'endConfig' => $endConfig,
         ]);
     }
 
@@ -543,5 +636,239 @@ class SiswaController extends Controller
             'kelas' => $siswa->clas->nama_kelas ?? 'Unknown',
             'shift' => $siswa->clas->shift_operasional ?? 'PAGI',
         ]);
+    }
+
+    /**
+     * Halaman Input Absensi Harian Kelas (Khusus 1-2 Siswa yang Ditunjuk Wali Kelas)
+     */
+    public function absenHarianIndex()
+    {
+        $user = Auth::user();
+        $siswa = Student::with('clas.waliKelas')->find($user->id_siswa);
+
+        if (!$siswa || !$siswa->is_petugas_absen) {
+            abort(403, 'Akses ditolak. Hanya siswa yang ditunjuk Wali Kelas sebagai Petugas Absen Kelas yang dapat mengakses halaman ini.');
+        }
+
+        $today = now()->toDateString();
+
+        $classmates = Student::where('id_kelas', $siswa->id_kelas)
+            ->orderBy('nama_siswa')
+            ->get();
+
+        $dailyMap = \App\Models\StudentDailyAttendance::where('id_kelas', $siswa->id_kelas)
+            ->where('tanggal', $today)
+            ->get()
+            ->keyBy('id_siswa');
+
+        $students = $classmates->map(function ($s) use ($dailyMap) {
+            $rec = $dailyMap->get($s->id_siswa);
+            $lockedByPiket = $rec && $rec->is_terlambat;
+            $lockedByWalas = $rec && $rec->is_locked_walas;
+
+            return [
+                'id_siswa' => $s->id_siswa,
+                'nis' => $s->nis,
+                'nama_siswa' => $s->nama_siswa,
+                'status' => $rec ? $rec->status : 'HADIR',
+                'is_terlambat' => $rec ? (bool) $rec->is_terlambat : false,
+                'waktu_datang' => $rec?->waktu_datang,
+                'keterangan' => $rec?->keterangan ?? '',
+                'recorded_by_role' => $rec?->recorded_by_role,
+                'is_locked' => $lockedByWalas || $lockedByPiket,
+                'lock_reason' => $lockedByPiket
+                    ? 'Dicatat Terlambat oleh Petugas Piket (' . substr($rec->waktu_datang ?? '', 0, 5) . ')'
+                    : ($lockedByWalas ? 'Sudah dikoreksi oleh Wali Kelas' : null),
+            ];
+        })->values();
+
+        $dailyLink = \App\Models\ClassDailyLink::getOrCreateForDate((int) $siswa->id_kelas, $today, $user->id);
+
+        return Inertia::render('Siswa/AbsenHarian', [
+            'kelas' => $siswa->clas?->nama_kelas ?? '-',
+            'waliKelas' => $siswa->clas?->waliKelas?->nama_guru ?? '-',
+            'tanggal' => $today,
+            'students' => $students,
+            'alreadySubmitted' => $dailyMap->isNotEmpty(),
+            'dailyLink' => [
+                'share_token' => $dailyLink->share_token,
+                'share_url' => url('/pantau-kelas/' . $dailyLink->share_token),
+                'foto_kegiatan_pagi' => $dailyLink->foto_kegiatan_pagi ?? [],
+                'catatan_pagi' => $dailyLink->catatan_pagi ?? '',
+                'is_active' => (bool) $dailyLink->is_active,
+            ],
+        ]);
+    }
+
+    /**
+     * Petugas Absen Kelas menyimpan Absensi Harian (Hanya S / I / A; default HADIR)
+     */
+    public function simpanAbsenHarian(Request $request)
+    {
+        $user = Auth::user();
+        $siswa = Student::find($user->id_siswa);
+
+        if (!$siswa || !$siswa->is_petugas_absen) {
+            abort(403, 'Akses ditolak. Anda bukan Petugas Absen Kelas.');
+        }
+
+        $validated = $request->validate([
+            'records' => 'required|array',
+            'records.*.id_siswa' => 'required|integer|exists:students,id_siswa',
+            'records.*.status' => 'required|in:HADIR,SAKIT,IZIN,ALPA',
+            'records.*.keterangan' => 'nullable|string|max:255',
+        ]);
+
+        $today = now()->toDateString();
+        $validStudentIds = Student::where('id_kelas', $siswa->id_kelas)->pluck('id_siswa')->flip();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $siswa, $today, $validStudentIds, $user) {
+            $activeSessionIds = \App\Models\KbmSession::where('tanggal', $today)
+                ->where('id_kelas', $siswa->id_kelas)
+                ->where('status_sesi', 'AKTIF')
+                ->pluck('id');
+
+            foreach ($validated['records'] as $row) {
+                $idSiswa = (int) $row['id_siswa'];
+                if (!$validStudentIds->has($idSiswa)) {
+                    continue;
+                }
+
+                $existing = \App\Models\StudentDailyAttendance::where('id_siswa', $idSiswa)
+                    ->where('tanggal', $today)
+                    ->first();
+
+                // Jangan timpa koreksi Wali Kelas atau status Terlambat dari Petugas Piket
+                if ($existing && ($existing->is_locked_walas || $existing->is_terlambat)) {
+                    continue;
+                }
+
+                $newStatus = $row['status'];
+
+                \App\Models\StudentDailyAttendance::updateOrCreate(
+                    ['id_siswa' => $idSiswa, 'tanggal' => $today],
+                    [
+                        'id_kelas' => $siswa->id_kelas,
+                        'status' => $newStatus,
+                        'is_terlambat' => false,
+                        'keterangan' => $newStatus === 'HADIR' ? null : ($row['keterangan'] ?? null),
+                        'recorded_by_role' => 'PETUGAS_SISWA',
+                        'recorded_by_user_id' => $user->id,
+                        'is_locked_walas' => false,
+                    ]
+                );
+
+                if ($activeSessionIds->isNotEmpty()) {
+                    \App\Models\StudentAttendance::whereIn('id_kbm_session', $activeSessionIds)
+                        ->where('id_siswa', $idSiswa)
+                        ->where('metode', 'SYSTEM')
+                        ->update(['status' => $newStatus]);
+                }
+            }
+        });
+
+        return redirect()->back()->with('success', 'Absensi harian kelas hari ini berhasil disimpan!');
+    }
+
+    /**
+     * Petugas Absen Kelas mengunggah foto kegiatan pagi siswa di kelas + catatan singkat
+     */
+    public function uploadFotoPagiKelas(Request $request)
+    {
+        $user = Auth::user();
+        $siswa = Student::find($user->id_siswa);
+
+        if (!$siswa || !$siswa->is_petugas_absen) {
+            abort(403, 'Akses ditolak. Anda bukan Petugas Absen Kelas.');
+        }
+
+        $request->validate([
+            'catatan_pagi' => 'nullable|string|max:255',
+            'foto' => 'nullable|image|max:5120',
+            'foto_base64' => 'nullable|string',
+        ]);
+
+        $today = now()->toDateString();
+        $link = \App\Models\ClassDailyLink::getOrCreateForDate((int) $siswa->id_kelas, $today, $user->id);
+        $photos = is_array($link->foto_kegiatan_pagi) ? $link->foto_kegiatan_pagi : [];
+
+        $newPhotoPath = $this->saveClassActivityPhoto($request, (int) $siswa->id_kelas, $today);
+        if ($newPhotoPath) {
+            if (count($photos) >= 3) {
+                $removed = array_shift($photos);
+                if ($removed && file_exists(public_path(ltrim($removed, '/')))) {
+                    @unlink(public_path(ltrim($removed, '/')));
+                }
+            }
+            $photos[] = $newPhotoPath;
+        }
+
+        $link->update([
+            'foto_kegiatan_pagi' => array_values($photos),
+            'catatan_pagi' => $request->filled('catatan_pagi') ? $request->catatan_pagi : $link->catatan_pagi,
+        ]);
+
+        return redirect()->back()->with('success', 'Foto & keterangan kegiatan kelas pagi ini berhasil diperbarui!');
+    }
+
+    public function hapusFotoPagiKelas(Request $request)
+    {
+        $user = Auth::user();
+        $siswa = Student::find($user->id_siswa);
+
+        if (!$siswa || !$siswa->is_petugas_absen) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $request->validate(['photo_path' => 'required|string']);
+
+        $today = now()->toDateString();
+        $link = \App\Models\ClassDailyLink::getOrCreateForDate((int) $siswa->id_kelas, $today, $user->id);
+        $photos = collect($link->foto_kegiatan_pagi ?? [])
+            ->reject(fn ($p) => $p === $request->photo_path)
+            ->values()
+            ->all();
+
+        if (str_starts_with($request->photo_path, '/uploads/kegiatan_kelas/') && file_exists(public_path(ltrim($request->photo_path, '/')))) {
+            @unlink(public_path(ltrim($request->photo_path, '/')));
+        }
+
+        $link->update(['foto_kegiatan_pagi' => $photos]);
+
+        return redirect()->back()->with('success', 'Foto kegiatan kelas berhasil dihapus.');
+    }
+
+    private function saveClassActivityPhoto(Request $request, int $idKelas, string $tanggal): ?string
+    {
+        $dir = public_path('uploads/kegiatan_kelas');
+        if (!file_exists($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        if ($request->hasFile('foto')) {
+            $file = $request->file('foto');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $name = "pagi_{$idKelas}_{$tanggal}_" . uniqid() . ".{$ext}";
+            $file->move($dir, $name);
+            return '/uploads/kegiatan_kelas/' . $name;
+        }
+
+        if ($request->filled('foto_base64')) {
+            $raw = $request->input('foto_base64');
+            if (preg_match('/^data:image\/(\w+);base64,/', $raw, $m)) {
+                $ext = strtolower($m[1]) === 'png' ? 'png' : 'jpg';
+                $raw = substr($raw, strpos($raw, ',') + 1);
+            } else {
+                $ext = 'jpg';
+            }
+            $decoded = base64_decode(str_replace(' ', '+', $raw));
+            if ($decoded !== false) {
+                $name = "pagi_{$idKelas}_{$tanggal}_" . uniqid() . ".{$ext}";
+                file_put_contents($dir . '/' . $name, $decoded);
+                return '/uploads/kegiatan_kelas/' . $name;
+            }
+        }
+
+        return null;
     }
 }

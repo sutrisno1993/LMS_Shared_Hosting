@@ -23,7 +23,7 @@
         class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2"
         :class="activeShift === shift 
           ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20' 
-          : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'"
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
       >
         <span>{{ shift === 'PAGI' ? '🌅' : '☀️' }}</span>
         Shift {{ shift === 'PAGI' ? 'Pagi' : 'Siang' }}
@@ -35,12 +35,12 @@
       <div 
         v-for="day in daysOfWeek" 
         :key="day"
-        class="rounded-2xl border border-white/8 flex flex-col min-h-[400px] overflow-hidden"
+        class="rounded-2xl border border-slate-200 flex flex-col min-h-[400px] overflow-hidden"
         style="background: var(--card)"
       >
         <!-- Day Header -->
-        <div class="px-4 py-3 border-b border-white/8 bg-white/2 flex items-center justify-between">
-          <span class="font-bold text-sm tracking-wider text-white uppercase">{{ day }}</span>
+        <div class="px-4 py-3 border-b border-slate-200 bg-slate-100 flex items-center justify-between">
+          <span class="font-bold text-sm tracking-wider text-slate-900 uppercase">{{ day }}</span>
           <span v-if="!hasLessons(activeShift, day)" class="text-xs text-green-400 font-semibold">Free</span>
         </div>
 
@@ -70,7 +70,7 @@
                 <span class="text-[9px] font-bold text-slate-500 uppercase">
                   {{ slot.is_kbm ? `JP ${slot.jam_ke}` : slot.keterangan }}
                 </span>
-                <span class="text-[9px] font-mono text-slate-400">
+                <span class="text-[9px] font-mono text-slate-600">
                   ⏰ {{ formatTime(slot.waktu_mulai) }} - {{ formatTime(slot.waktu_selesai) }}
                 </span>
               </div>
@@ -84,10 +84,10 @@
                 <!-- If KBM -->
                 <template v-else>
                   <div v-if="getLesson(activeShift, day, slot.jam_ke)" class="space-y-1">
-                    <div class="text-xs font-black text-white leading-tight">
+                    <div class="text-xs font-black text-slate-900 leading-tight">
                       {{ getLesson(activeShift, day, slot.jam_ke).class_subject?.subject?.nama_mapel }}
                     </div>
-                    <div class="text-[10px] text-slate-400 flex items-center gap-1">
+                    <div class="text-[10px] text-slate-600 flex items-center gap-1">
                       <span>🏫 Kelas:</span>
                       <span class="font-bold text-indigo-400">{{ getLesson(activeShift, day, slot.jam_ke).class_subject?.clas?.nama_kelas }}</span>
                     </div>
@@ -176,7 +176,7 @@ const getSlotClass = (shift, hari, slot) => {
   if (lesson) {
     return 'border-indigo-500/30 bg-indigo-500/5 hover:border-indigo-500/50';
   }
-  return 'border-white/5 bg-white/1 opacity-60';
+  return 'border-slate-200 bg-slate-100 opacity-60';
 };
 </script>
 

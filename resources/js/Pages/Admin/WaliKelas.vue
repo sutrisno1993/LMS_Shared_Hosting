@@ -12,7 +12,7 @@
       <button 
         @click="resetAll"
         :disabled="isResettingAll"
-        class="px-4 py-2 bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500 hover:text-white transition-all rounded-xl text-sm font-bold flex items-center gap-2 disabled:opacity-50"
+        class="px-4 py-2 bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500 hover:text-slate-900 transition-all rounded-xl text-sm font-bold flex items-center gap-2 disabled:opacity-50"
       >
         <span>⚠️</span> {{ isResettingAll ? 'Mereset...' : 'Reset Seluruh Wali Kelas' }}
       </button>
@@ -22,7 +22,7 @@
       <div 
         v-for="cls in classes" 
         :key="cls.id_kelas"
-        class="rounded-2xl border border-white/8 overflow-hidden relative group hover:border-indigo-500/50 transition-colors"
+        class="rounded-2xl border border-slate-200 overflow-hidden relative group hover:border-indigo-500/50 transition-colors"
         style="background: var(--card)"
       >
         <div class="p-5 flex flex-col h-full">
@@ -37,16 +37,16 @@
           <h3 class="text-2xl font-black tracking-tight mb-6">{{ cls.nama_kelas }}</h3>
           
           <!-- CCTV Config Info -->
-          <div class="mb-5 bg-black/10 rounded-xl p-3 border border-white/5 flex items-center justify-between">
+          <div class="mb-5 bg-black/10 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
             <div>
               <div class="text-[9px] uppercase font-bold text-slate-500 tracking-wider">CCTV Kelas</div>
-              <div class="text-xs font-bold mt-0.5" :class="cls.cctv_type && cls.cctv_type !== 'NONE' ? 'text-indigo-400' : 'text-slate-400'">
+              <div class="text-xs font-bold mt-0.5" :class="cls.cctv_type && cls.cctv_type !== 'NONE' ? 'text-indigo-400' : 'text-slate-600'">
                 {{ cls.cctv_type && cls.cctv_type !== 'NONE' ? `Aktif (${cls.cctv_type})` : 'Nonaktif' }}
               </div>
             </div>
             <button 
               @click="openCctvConfig(cls)"
-              class="px-2.5 py-1.5 bg-indigo-600/10 hover:bg-indigo-600 hover:text-white text-indigo-400 border border-indigo-500/20 rounded-lg text-[10px] font-bold transition-all"
+              class="px-2.5 py-1.5 bg-indigo-600/10 hover:bg-indigo-600 hover:text-slate-900 text-indigo-400 border border-indigo-500/20 rounded-lg text-[10px] font-bold transition-all"
             >
               🎥 Atur
             </button>
@@ -68,8 +68,8 @@
               <select 
                 v-model="cls.id_guru_wali" 
                 @change="updateWaliKelas(cls)"
-                class="w-full bg-black/20 border border-white/10 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium text-white appearance-none focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all hover:bg-black/40"
-                :class="{'text-slate-400': !cls.id_guru_wali}"
+                class="w-full bg-black/20 border border-slate-200 rounded-lg pl-3 pr-8 py-2.5 text-sm font-medium text-slate-900 appearance-none focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all hover:bg-black/40"
+                :class="{'text-slate-600': !cls.id_guru_wali}"
               >
                 <option :value="null">-- Belum Ditugaskan --</option>
                 <option 
@@ -96,17 +96,17 @@
 
     <!-- CCTV CONFIG MODAL -->
     <div v-if="selectedClassForCctv" class="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="bg-[#1E293B] rounded-2xl border border-white/10 w-full max-w-md overflow-hidden shadow-2xl relative">
-        <div class="px-6 py-4 border-b border-white/10 bg-indigo-600/20 flex justify-between items-center">
-          <h3 class="text-lg font-black text-white">Pengaturan CCTV - {{ selectedClassForCctv.nama_kelas }}</h3>
-          <button @click="closeCctvConfig" class="text-white/50 hover:text-white transition-colors">✕</button>
+      <div class="bg-[#f1f5f9] rounded-2xl border border-slate-200 w-full max-w-md overflow-hidden shadow-2xl relative">
+        <div class="px-6 py-4 border-b border-slate-200 bg-indigo-600/20 flex justify-between items-center">
+          <h3 class="text-lg font-black text-slate-900">Pengaturan CCTV - {{ selectedClassForCctv.nama_kelas }}</h3>
+          <button @click="closeCctvConfig" class="text-slate-900/50 hover:text-slate-900 transition-colors">✕</button>
         </div>
         <form @submit.prevent="saveCctvConfig" class="p-6 space-y-4">
           <div>
-            <label class="block text-xs uppercase font-bold text-slate-400 mb-2">Tipe Koneksi CCTV</label>
+            <label class="block text-xs uppercase font-bold text-slate-600 mb-2">Tipe Koneksi CCTV</label>
             <select 
               v-model="cctvForm.cctv_type"
-              class="w-full bg-[#111827] border border-white/10 rounded-lg px-3 py-2.5 text-sm font-medium text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+              class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
             >
               <option value="NONE">Tidak Ada / Nonaktif</option>
               <option value="STREAM">Direct HLS Stream (.m3u8)</option>
@@ -115,14 +115,14 @@
           </div>
 
           <div v-if="cctvForm.cctv_type !== 'NONE'">
-            <label class="block text-xs uppercase font-bold text-slate-400 mb-2">
+            <label class="block text-xs uppercase font-bold text-slate-600 mb-2">
               {{ cctvForm.cctv_type === 'IFRAME' ? 'Link Iframe Embed (Ezviz)' : 'URL Stream (.m3u8 / RTSP Gateway)' }}
             </label>
             <input 
               type="text" 
               v-model="cctvForm.cctv_url"
               placeholder="https://..."
-              class="w-full bg-[#111827] border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+              class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
               required
             />
             <p class="text-[10px] text-slate-500 mt-1">
@@ -134,20 +134,20 @@
           </div>
 
           <div v-if="cctvForm.cctv_type !== 'NONE'">
-            <label class="block text-xs uppercase font-bold text-slate-400 mb-2">Kode Verifikasi CCTV (Opsional)</label>
+            <label class="block text-xs uppercase font-bold text-slate-600 mb-2">Kode Verifikasi CCTV (Opsional)</label>
             <input 
               type="text" 
               v-model="cctvForm.cctv_verification_code"
               placeholder="Masukkan kode verifikasi (biasanya di label CCTV)"
-              class="w-full bg-[#111827] border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+              class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
             />
           </div>
 
-          <div class="pt-4 border-t border-white/5 flex justify-end gap-2">
+          <div class="pt-4 border-t border-slate-200 flex justify-end gap-2">
             <button 
               type="button" 
               @click="closeCctvConfig" 
-              class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-bold text-white transition-colors"
+              class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-bold text-slate-900 transition-colors"
             >
               Batal
             </button>

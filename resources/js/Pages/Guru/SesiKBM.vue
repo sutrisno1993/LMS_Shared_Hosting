@@ -5,6 +5,7 @@
     :title="`Sesi KBM Aktif`"
     :subtitle="`${session?.mapel} — ${session?.kelas}`"
     :navigation="navigation"
+    :lockSidebar="sessionStatus === 'AKTIF'"
   >
     <template #topbar-actions>
       <span class="text-xs font-mono" :class="sessionStatus === 'AKTIF' ? 'text-green-400' : sessionStatus === 'SELESAI' ? 'text-blue-400' : sessionStatus === 'SCANNING' ? 'text-indigo-400' : 'text-yellow-400'">
@@ -50,12 +51,12 @@
         </div>
 
         <!-- Selfie Check-in Container (hanya jika SCANNING) -->
-        <div v-if="sessionStatus === 'SCANNING'" class="rounded-2xl border border-white/8 p-6 text-center shadow-lg" style="background: var(--card)">
-          <div class="text-sm font-bold mb-1 text-white">Verifikasi Selfie Check-in</div>
+        <div v-if="sessionStatus === 'SCANNING'" class="rounded-2xl border border-slate-200 p-6 text-center shadow-lg" style="background: var(--card)">
+          <div class="text-sm font-bold mb-1 text-slate-900">Verifikasi Selfie Check-in</div>
           <div class="text-xs text-amber-400 font-bold mb-4 animate-pulse">⚠️ PENTING: Wajib memutar HP ke posisi horizontal (landscape) agar seluruh siswa masuk dalam foto.</div>
 
           <!-- Video Stream or Capture Preview -->
-          <div class="relative w-full max-w-sm mx-auto aspect-[4/3] rounded-2xl bg-black/50 overflow-hidden border border-white/8 shadow-inner flex items-center justify-center">
+          <div class="relative w-full max-w-sm mx-auto aspect-[4/3] rounded-2xl bg-black/50 overflow-hidden border border-slate-200 shadow-inner flex items-center justify-center">
             <!-- Captured Image preview -->
             <img 
               v-if="capturedImage"
@@ -67,7 +68,7 @@
             <!-- Placeholder / Camera Off -->
             <div v-else class="text-slate-500 text-xs p-4 flex flex-col items-center gap-3 w-full">
               <span class="text-4xl animate-bounce">📷</span>
-              <span class="font-semibold text-slate-400">Silakan ambil foto selfie bersama murid</span>
+              <span class="font-semibold text-slate-600">Silakan ambil foto selfie bersama murid</span>
               
               <div class="flex flex-col gap-2 w-full max-w-[240px]">
                 <!-- Input file/kamera bawaan HP (Utama) -->
@@ -109,7 +110,7 @@
             <!-- Action buttons after capture -->
             <div v-if="capturedImage" class="flex gap-2">
               <label 
-                class="flex-1 py-3 bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 font-bold rounded-xl text-xs transition-colors cursor-pointer text-center flex items-center justify-center gap-1.5"
+                class="flex-1 py-3 bg-slate-100 hover:bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200 font-bold rounded-xl text-xs transition-colors cursor-pointer text-center flex items-center justify-center gap-1.5"
               >
                 🔄 Foto Ulang
                 <input 
@@ -126,49 +127,143 @@
                 :disabled="isUploadingSelfie"
                 class="flex-1 py-3 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl text-xs transition-all shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
-                <span v-if="isUploadingSelfie" class="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-white animate-spin"></span>
+                <span v-if="isUploadingSelfie" class="w-3.5 h-3.5 rounded-full border-2 border-slate-200 border-t-white animate-spin"></span>
                 🚀 Unggah & Aktifkan KBM
               </button>
             </div>
           </div>
 
           <!-- Dev mode bypass button -->
-          <div v-if="$page.props.app?.is_local_env && !capturedImage" class="mt-5 pt-4 border-t border-white/5 max-w-sm mx-auto">
+          <div v-if="$page.props.app?.is_local_env && !capturedImage" class="mt-5 pt-4 border-t border-slate-200 max-w-sm mx-auto">
             <button 
               type="button"
               @click="bypassScan"
               :disabled="isBypassing"
               class="w-full py-2.5 bg-amber-600 hover:bg-amber-500 disabled:bg-slate-700 text-white rounded-xl text-xs font-bold transition-all shadow-md hover:-translate-y-0.5 disabled:-translate-y-0 flex items-center justify-center gap-1.5"
             >
-              <span v-if="isBypassing" class="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-white animate-spin"></span>
+              <span v-if="isBypassing" class="w-3.5 h-3.5 rounded-full border-2 border-slate-200 border-t-white animate-spin"></span>
               ⚡ Simulasi Selfie (Bypass/Isi Otomatis)
             </button>
           </div>
         </div>
 
-        <!-- Jurnal Pembelajaran (Hanya tampil jika AKTIF) -->
-        <div v-if="sessionStatus === 'AKTIF'" class="rounded-2xl border border-white/8 p-5 space-y-4" style="background: var(--card)">
+        <!-- Jurnal Pembelajaran & Tautan Perangkat CP-TP (Hanya tampil jika AKTIF) -->
+        <div v-if="sessionStatus === 'AKTIF'" class="rounded-2xl border border-slate-200 p-5 space-y-4" style="background: var(--card)">
           <div>
-            <h3 class="text-sm font-bold text-white">Jurnal Pembelajaran Harian</h3>
-            <p class="text-[10px] text-slate-500 mt-0.5">Catat ringkasan materi pembelajaran pertemuan tatap muka hari ini.</p>
+            <h3 class="text-sm font-bold text-slate-900">Jurnal Pembelajaran &amp; Fokus Perangkat CP–TP</h3>
+            <p class="text-[10px] text-slate-500 mt-0.5">Pilih CP / Materi / TP / Tugas yang sudah disusun pada Perangkat Pembelajaran tanpa perlu membuat tugas duplikat.</p>
           </div>
+
+          <div v-if="perangkatOptions?.cps?.length" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-100 border border-slate-200">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Capaian Pembelajaran (CP)</label>
+              <select v-model="selectedCpId" @change="onSelectSessionCp" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500">
+                <option value="">— Pilih CP (Opsional) —</option>
+                <option v-for="cp in perangkatOptions.cps" :key="cp.id_cp" :value="cp.id_cp">
+                  {{ cp.kode_cp }} — {{ cp.judul_cp }}
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Materi CP Hari Ini</label>
+              <select v-model="selectedCpMaterialId" @change="onSelectSessionMaterial" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500">
+                <option value="">— Pilih Materi CP —</option>
+                <option v-for="m in availableSessionMaterials" :key="m.id_cp_material" :value="m.id_cp_material">
+                  📖 {{ m.judul_materi }}
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tujuan Pembelajaran (TP)</label>
+              <select v-model="selectedTpId" @change="onSelectSessionTp" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500">
+                <option value="">— Pilih TP —</option>
+                <option v-for="tp in availableSessionTps" :key="tp.id_tp" :value="tp.id_tp">
+                  {{ tp.kode_tp }} — {{ tp.deskripsi_tp }}
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tugas / Penilaian Terkait</label>
+              <select v-model="selectedTugasFokusId" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500">
+                <option value="">— Tidak Ada / Pilih Tugas —</option>
+                <option v-for="t in availableSessionTasks" :key="t.id_tugas" :value="t.id_tugas">
+                  {{ t.urutan_tp ? `#${t.urutan_tp} ` : '' }}{{ t.judul }} [{{ t.status }}]
+                </option>
+              </select>
+              <label v-if="selectedFokusTaskIsDraft" class="mt-1.5 flex items-center gap-1.5 text-[11px] text-indigo-500 font-semibold cursor-pointer">
+                <input type="checkbox" v-model="publishFokusTugas" class="rounded" />
+                Publikasikan tugas ini ke kelas sekarang
+              </label>
+            </div>
+          </div>
+
           <div class="space-y-1.5">
             <label class="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Ringkasan Materi / Catatan KBM</label>
             <textarea
               v-model="materiLog"
-              rows="4"
+              rows="3"
               placeholder="Contoh: Belajar dasar routing statik dan konfigurasi IP Address di router Cisco..."
-              class="w-full bg-white/5 border border-white/8 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-600 outline-none focus:border-indigo-500/50 resize-none transition-colors"
+              class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-600 outline-none focus:border-indigo-500/50 resize-none transition-colors"
             ></textarea>
+          </div>
+          <div v-if="isSimpleSession" class="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl">
+            💡 Klik <strong>Simpan Presensi &amp; Jurnal</strong> di panel kanan agar sesi ini tetap tercatat otomatis meskipun Anda lupa menekan tombol Selesai.
+          </div>
+        </div>
+
+        <!-- Dokumentasi Selfie Opsional (Saat Sesi Sudah AKTIF) -->
+        <div v-if="sessionStatus === 'AKTIF'" class="rounded-2xl border border-slate-200 p-5 space-y-3" style="background: var(--card)">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">📸 Dokumentasi Selfie Kelas (Opsional)</h3>
+              <p class="text-[10px] text-slate-500 mt-0.5">Unggah foto dokumentasi mengajar bersama siswa di kelas bila diperlukan.</p>
+            </div>
+            <button
+              type="button"
+              @click="showOptionalSelfie = !showOptionalSelfie"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all"
+              :class="session?.foto_selfie ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20' : 'bg-indigo-500/10 text-indigo-300 border-indigo-500/20 hover:bg-indigo-500 hover:text-slate-900'"
+            >
+              {{ showOptionalSelfie ? 'Tutup Kamera' : (session?.foto_selfie ? '✅ Lihat / Ganti Foto' : '📷 Tambah Foto') }}
+            </button>
+          </div>
+
+          <div v-if="session?.foto_selfie && !showOptionalSelfie" class="flex items-center gap-3 p-2.5 rounded-xl bg-black/20 border border-slate-200">
+            <img :src="session.foto_selfie" alt="Selfie Kelas" class="w-16 h-12 object-cover rounded-lg border border-slate-200" />
+            <div class="text-xs text-emerald-400 font-semibold">✓ Foto dokumentasi sudah tersimpan</div>
+          </div>
+
+          <div v-if="showOptionalSelfie" class="pt-2 space-y-3">
+            <div v-if="capturedImage" class="relative w-full max-w-xs mx-auto aspect-[4/3] rounded-xl overflow-hidden border border-slate-200">
+              <img :src="capturedImage" class="w-full h-full object-cover" alt="Preview Selfie" />
+            </div>
+            <div class="flex flex-wrap gap-2 justify-center">
+              <label class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold rounded-xl text-xs cursor-pointer">
+                📸 Pilih / Ambil Foto
+                <input type="file" accept="image/*" capture="user" class="hidden" @change="handleFileInput" />
+              </label>
+              <button
+                v-if="capturedImage"
+                type="button"
+                @click="submitSelfie"
+                :disabled="isUploadingSelfie"
+                class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs disabled:opacity-50"
+              >
+                {{ isUploadingSelfie ? 'Mengunggah...' : '💾 Simpan Foto Dokumentasi' }}
+              </button>
+            </div>
           </div>
         </div>
 
         <!-- Session Info -->
-        <div class="rounded-2xl border border-white/8 p-5" style="background: var(--card)">
+        <div class="rounded-2xl border border-slate-200 p-5" style="background: var(--card)">
           <div class="text-sm font-bold mb-4">Informasi Sesi</div>
           <div class="grid grid-cols-2 gap-3">
             <div v-for="info in sessionInfo" :key="info.label"
-                 class="bg-white/4 rounded-xl p-3">
+                 class="bg-slate-100 rounded-xl p-3">
               <div class="text-[10px] text-slate-600 uppercase tracking-wide">{{ info.label }}</div>
               <div class="text-sm font-semibold mt-1" :class="info.color || 'text-white'">{{ info.value }}</div>
             </div>
@@ -180,13 +275,13 @@
           <div class="flex items-center gap-3 mb-4">
             <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xl">🚀</div>
             <div>
-              <h3 class="font-bold text-white text-sm">Luncurkan Ujian Live</h3>
+              <h3 class="font-bold text-slate-900 text-sm">Luncurkan Ujian Live</h3>
               <p class="text-[10px] text-indigo-300">Pilih paket soal, atur pra-ujian, lalu kirim ke HP siswa.</p>
             </div>
           </div>
 
           <div v-if="questionBanks && questionBanks.length > 0" class="space-y-3">
-            <select v-model="selectedBankId" required @change="onBankChange" class="w-full bg-black/50 border border-indigo-500/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-indigo-400">
+            <select v-model="selectedBankId" required @change="onBankChange" class="w-full bg-black/50 border border-indigo-500/30 rounded-xl px-3 py-2.5 text-xs text-slate-900 outline-none focus:border-indigo-400">
               <option value="" disabled>Pilih Paket Soal...</option>
               <option v-for="bank in questionBanks" :key="bank.id_bank" :value="bank.id_bank">{{ bank.judul }} ({{ bank.questions_count ?? '?' }} butir)</option>
             </select>
@@ -195,27 +290,259 @@
             </button>
           </div>
 
-          <div v-else class="text-xs text-slate-400 bg-white/5 p-3 rounded-xl border border-white/10 text-center">
+          <div v-else class="text-xs text-slate-600 bg-slate-100 p-3 rounded-xl border border-slate-200 text-center">
             Anda belum memiliki bank soal untuk mapel ini. 
             <a href="/guru/bank-soal/create" class="text-indigo-400 hover:underline block mt-1">Buat Paket Soal</a>
           </div>
         </div>
 
+        <!-- ===================== MODUL TUGASKAN & NILAI LANGSUNG (CP–TP) ===================== -->
+        <div v-if="sessionStatus === 'AKTIF'" class="rounded-2xl border border-slate-200 p-5 space-y-4" style="background: var(--card)">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">📋 Tugaskan &amp; Nilai Tugas (CP–TP)</h3>
+              <p class="text-[11px] text-slate-500">Tugas baru muncul di Dashboard Siswa setelah Anda klik <strong>Tugaskan</strong>, dan kiriman siswa bisa langsung dinilai di sini.</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button
+                type="button"
+                @click="kbmTaskTab = 'assign'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer"
+                :class="kbmTaskTab === 'assign' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-100 text-slate-700 border-slate-200'"
+              >
+                🚀 Tugaskan Slot
+              </button>
+              <button
+                type="button"
+                @click="kbmTaskTab = 'create'"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer"
+                :class="kbmTaskTab === 'create' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 text-slate-700 border-slate-200'"
+              >
+                + Buat Tugas TP
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB A: TUGASKAN SLOT DARI PERANGKAT PEMBELAJARAN -->
+          <form v-if="kbmTaskTab === 'assign'" @submit.prevent="submitAssignSlotFromKbm" class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 space-y-3">
+            <div v-if="allSessionSlots.length === 0" class="text-xs text-slate-500">
+              Belum ada slot kegiatan di Perangkat Pembelajaran untuk mapel ini. Gunakan tab <strong>+ Buat Tugas TP</strong> bila TP sudah tersedia.
+            </div>
+            <template v-else>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Pilih Slot Perangkat CP–TP</label>
+                <select v-model="assignSlotForm.id_slot" required class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 font-semibold">
+                  <option value="" disabled>— Pilih Slot Kegiatan —</option>
+                  <option v-for="sl in allSessionSlots" :key="sl.id_slot" :value="sl.id_slot">
+                    [{{ sl.tp_kode }} • #{{ sl.urutan }}] {{ sl.judul }} ({{ sl.fungsi_asesmen === 'SUMATIF' ? 'Sumatif TP' : 'Formatif 0%' }})
+                  </option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tenggat Waktu</label>
+                  <select v-model="assignSlotForm.deadline_mode" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 font-semibold">
+                    <option value="HARI_INI">⚡ Selesai Hari Ini (23:59)</option>
+                    <option value="TANGGAL">📅 Tanggal Tertentu (Proyek/PR)</option>
+                    <option value="TANPA_BATAS">🔓 Tanpa Batas Waktu (Fleksibel)</option>
+                  </select>
+                </div>
+                <div v-if="assignSlotForm.deadline_mode === 'TANGGAL'">
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Batas Tanggal &amp; Jam</label>
+                  <input v-model="assignSlotForm.deadline" type="datetime-local" required class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900" />
+                </div>
+              </div>
+
+              <label v-if="assignSlotForm.deadline_mode !== 'TANPA_BATAS'" class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                <input type="checkbox" v-model="assignSlotForm.allow_late_submit" class="rounded" />
+                <span>Lewat tenggat tetap bisa kumpul (ditandai <strong>Terlambat</strong> agar urutan tugas tidak macet)</span>
+              </label>
+
+              <button type="submit" :disabled="assignSlotForm.processing || !assignSlotForm.id_slot" class="w-full py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 cursor-pointer">
+                🚀 Tugaskan ke Kelas Sekarang
+              </button>
+            </template>
+          </form>
+
+          <!-- TAB B: BUAT TUGAS BARU LANGSUNG KE TP (OPSI A) -->
+          <form v-else @submit.prevent="submitCreateTaskFromKbm" class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 space-y-2.5">
+            <div v-if="allSessionTps.length === 0" class="text-xs text-slate-500">
+              Belum ada TP untuk mapel ini. Tambahkan CP &amp; TP terlebih dahulu di menu <strong>Perangkat Pembelajaran</strong> setelah sesi selesai.
+            </div>
+            <template v-else>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tujuan Pembelajaran (TP) *</label>
+                <select v-model="createTaskForm.id_tp" required class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 font-semibold">
+                  <option value="" disabled>— Pilih TP —</option>
+                  <option v-for="tp in allSessionTps" :key="tp.id_tp" :value="tp.id_tp">
+                    {{ tp.kode_tp }} — {{ tp.deskripsi_tp }}
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Judul Tugas / Proyek / Ulangan Harian *</label>
+                <input v-model="createTaskForm.judul" required placeholder="Contoh: Praktik Konfigurasi IP / Tugas Proyek 1" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Fungsi Asesmen</label>
+                  <select v-model="createTaskForm.fungsi_asesmen" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-2 text-xs text-slate-900 font-semibold">
+                    <option value="SUMATIF">Sumatif TP (Masuk Rapor)</option>
+                    <option value="FORMATIF">Latihan Formatif (0%)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Jenis</label>
+                  <select v-model="createTaskForm.jenis_kegiatan" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-2 text-xs text-slate-900">
+                    <option value="TUGAS">Tugas</option>
+                    <option value="PROJECT">Proyek</option>
+                    <option value="ULANGAN_HARIAN">Ulangan Harian</option>
+                    <option value="PRAKTIK">Praktik</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Bukti</label>
+                  <select v-model="createTaskForm.bentuk_bukti" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-2 text-xs text-slate-900">
+                    <option value="UPLOAD_FILE">Upload File</option>
+                    <option value="TEKS_TAUTAN">Teks / Tautan</option>
+                    <option value="INPUT_GURU">Input Nilai Guru</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Tenggat Waktu</label>
+                  <select v-model="createTaskForm.deadline_mode" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 font-semibold">
+                    <option value="HARI_INI">⚡ Selesai Hari Ini (23:59)</option>
+                    <option value="TANGGAL">📅 Tanggal Tertentu (Proyek/PR)</option>
+                    <option value="TANPA_BATAS">🔓 Tanpa Batas Waktu (Fleksibel)</option>
+                  </select>
+                </div>
+                <div v-if="createTaskForm.deadline_mode === 'TANGGAL'">
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Batas Tanggal &amp; Jam</label>
+                  <input v-model="createTaskForm.deadline" type="datetime-local" required class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900" />
+                </div>
+              </div>
+
+              <textarea v-model="createTaskForm.instruksi" rows="2" placeholder="Instruksi pengerjaan (opsional)..." class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"></textarea>
+
+              <label v-if="createTaskForm.deadline_mode !== 'TANPA_BATAS'" class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                <input type="checkbox" v-model="createTaskForm.allow_late_submit" class="rounded" />
+                <span>Lewat tenggat tetap bisa kumpul (ditandai Terlambat)</span>
+              </label>
+
+              <button type="submit" :disabled="createTaskForm.processing" class="w-full py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 cursor-pointer">
+                🚀 Buat pada TP &amp; Tugaskan Sekarang
+              </button>
+            </template>
+          </form>
+
+          <!-- DAFTAR TUGAS AKTIF KELAS INI + PENILAIAN LANGSUNG -->
+          <div v-if="activeClassTasks.length > 0" class="space-y-2 pt-2 border-t border-slate-200">
+            <div class="text-[11px] font-extrabold text-slate-600 uppercase">Tugas Aktif Kelas Ini ({{ activeClassTasks.length }})</div>
+            <div
+              v-for="t in activeClassTasks"
+              :key="t.id_tugas"
+              class="p-3 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-2.5"
+            >
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span v-if="t.tp_kode" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-500">{{ t.tp_kode }}</span>
+                  <span class="text-xs font-bold text-slate-900 truncate">{{ t.judul }}</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-0.5">
+                  {{ t.deadline_mode === 'HARI_INI' ? '⚡ Hari Ini' : (t.deadline_mode === 'TANGGAL' ? `📅 ${t.deadline_display}` : '🔓 Tanpa Batas') }}
+                  • Kumpul: <strong>{{ t.submitted_count }}</strong> • Dinilai: <strong>{{ t.graded_count }}</strong>
+                </div>
+              </div>
+              <button
+                type="button"
+                @click="openKbmGradingModal(t)"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0 cursor-pointer"
+              >
+                📝 Nilai
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================== MODAL PENILAIAN LANGSUNG DI SESI KBM ===================== -->
+        <Teleport to="body">
+          <div v-if="kbmGradeModal.open" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/70 backdrop-blur-sm">
+            <div class="w-full max-w-3xl rounded-2xl border border-slate-200 overflow-hidden shadow-2xl flex flex-col max-h-[88vh]" style="background: var(--card)">
+              <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold text-indigo-500 uppercase">Penilaian Langsung Sesi KBM</div>
+                  <h3 class="font-bold text-slate-900 text-sm">{{ kbmGradeModal.task?.judul }}</h3>
+                </div>
+                <button type="button" @click="closeKbmGradingModal" class="text-slate-500 hover:text-slate-900 font-bold text-lg cursor-pointer">✕</button>
+              </div>
+
+              <div v-if="kbmGradeModal.loading" class="p-10 text-center text-xs text-slate-500">Memuat kiriman siswa...</div>
+              <div v-else class="p-4 overflow-y-auto flex-1 space-y-2.5">
+                <div v-for="st in kbmGradeModal.students" :key="st.id_siswa" class="p-3 rounded-xl bg-slate-100 border border-slate-200 space-y-2">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <div class="text-xs font-bold text-slate-900">{{ st.nama_siswa }} <span class="font-mono text-slate-500">({{ st.nis }})</span></div>
+                      <div class="text-[10px] text-slate-500">
+                        <span v-if="st.submission">
+                          Status: <strong>{{ st.submission.status }}</strong>
+                          <span v-if="st.submission.is_late" class="text-amber-500 font-bold"> • ⏰ Terlambat</span>
+                          <a v-if="st.submission.has_file" :href="st.submission.file_path" target="_blank" class="ml-2 text-indigo-500 font-bold hover:underline">📎 Buka Berkas</a>
+                        </span>
+                        <span v-else>Belum mengumpulkan</span>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                      <input
+                        v-model.number="st.draftNilai"
+                        type="number"
+                        min="0"
+                        max="100"
+                        placeholder="0-100"
+                        class="w-20 bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-900 text-center"
+                      />
+                      <input
+                        v-model="st.draftFeedback"
+                        type="text"
+                        placeholder="Feedback..."
+                        class="w-36 sm:w-48 bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-900"
+                      />
+                      <button
+                        type="button"
+                        @click="saveKbmQuickGrade(st)"
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                      >
+                        💾
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Teleport>
+
         <!-- ===================== MODAL PRA-UJIAN ===================== -->
         <Teleport to="body">
           <div v-if="showPreExamModal" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);">
-            <div class="w-full max-w-lg rounded-2xl border border-white/10 p-6 space-y-5 overflow-y-auto max-h-[90vh]" style="background: #0f1623;">
+            <div class="w-full max-w-lg rounded-2xl border border-slate-200 p-6 space-y-5 overflow-y-auto max-h-[90vh]" style="background: #f8fafc;">
               <!-- Header -->
               <div class="flex items-center justify-between">
-                <h2 class="text-base font-black text-white">⚙️ Pengaturan Ujian Live</h2>
-                <button @click="showPreExamModal = false" class="text-slate-500 hover:text-white text-xl leading-none">✕</button>
+                <h2 class="text-base font-black text-slate-900">⚙️ Pengaturan Ujian Live</h2>
+                <button @click="showPreExamModal = false" class="text-slate-500 hover:text-slate-900 text-xl leading-none">✕</button>
               </div>
 
               <form @submit.prevent="launchExam" class="space-y-4">
 
                 <!-- Durasi -->
                 <div>
-                  <label class="block text-xs font-bold text-slate-400 mb-1">⏱ Durasi Ujian (Menit)</label>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">⏱ Durasi Ujian (Menit)</label>
                   <div class="flex items-center gap-2">
                     <input type="range" v-model="examSettings.durasi" min="5" max="120" step="5" class="flex-1 accent-indigo-500">
                     <span class="text-indigo-400 font-black text-sm w-12 text-center">{{ examSettings.durasi }}'</span>
@@ -223,17 +550,17 @@
                   <p class="text-[10px] text-slate-500 mt-1">Siswa tidak bisa menjawab setelah waktu habis.</p>
                 </div>
 
-                <hr class="border-white/5">
+                <hr class="border-slate-200">
 
                 <!-- Limit Soal -->
                 <div>
                   <label class="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" v-model="examSettings.useLimitSoal" class="w-4 h-4 rounded accent-indigo-500">
-                    <span class="text-xs font-bold text-slate-300">Batasi jumlah soal yang ditampilkan</span>
+                    <span class="text-xs font-bold text-slate-700">Batasi jumlah soal yang ditampilkan</span>
                   </label>
                   <div v-if="examSettings.useLimitSoal" class="mt-2 flex items-center gap-3">
                     <input type="number" v-model="examSettings.limit_soal" :max="selectedBankQuestionCount" min="1"
-                      class="w-24 bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-indigo-500">
+                      class="w-24 bg-black/50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500">
                     <span class="text-xs text-slate-500">dari {{ selectedBankQuestionCount }} soal tersedia</span>
                   </div>
                 </div>
@@ -242,25 +569,25 @@
                 <div>
                   <label class="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" v-model="examSettings.acak_soal" class="w-4 h-4 rounded accent-indigo-500">
-                    <span class="text-xs font-bold text-slate-300">Acak urutan soal untuk setiap siswa</span>
+                    <span class="text-xs font-bold text-slate-700">Acak urutan soal untuk setiap siswa</span>
                   </label>
                   <p class="text-[10px] text-slate-500 mt-0.5 ml-6">Setiap siswa akan menerima urutan soal yang berbeda.</p>
                 </div>
 
-                <hr class="border-white/5">
+                <hr class="border-slate-200">
 
                 <!-- Jenis Asesmen -->
                 <div>
-                  <label class="block text-xs font-bold text-slate-400 mb-2">🎯 Jenis Asesmen</label>
+                  <label class="block text-xs font-bold text-slate-600 mb-2">🎯 Jenis Asesmen</label>
                   <div class="grid grid-cols-2 gap-2">
                     <button type="button" @click="examSettings.tujuan = 'DIAGNOSTIK'"
-                      :class="examSettings.tujuan === 'DIAGNOSTIK' ? 'border-sky-500 bg-sky-500/15 text-sky-300' : 'border-white/10 bg-white/5 text-slate-400'"
+                      :class="examSettings.tujuan === 'DIAGNOSTIK' ? 'border-sky-500 bg-sky-500/15 text-sky-300' : 'border-slate-200 bg-slate-100 text-slate-600'"
                       class="py-3 px-4 rounded-xl border text-xs font-bold transition-all text-left">
                       🔬 Asesmen Diagnostik
                       <div class="text-[10px] font-normal opacity-70 mt-0.5">Ada laporan, tidak masuk nilai</div>
                     </button>
                     <button type="button" @click="examSettings.tujuan = 'SUMATIF'; loadTpList()"
-                      :class="examSettings.tujuan === 'SUMATIF' ? 'border-green-500 bg-green-500/15 text-green-300' : 'border-white/10 bg-white/5 text-slate-400'"
+                      :class="examSettings.tujuan === 'SUMATIF' ? 'border-green-500 bg-green-500/15 text-green-300' : 'border-slate-200 bg-slate-100 text-slate-600'"
                       class="py-3 px-4 rounded-xl border text-xs font-bold transition-all text-left">
                       📊 Asesmen Sumatif
                       <div class="text-[10px] font-normal opacity-70 mt-0.5">Masuk ke nilai resmi Bab</div>
@@ -279,8 +606,8 @@
 
                   <!-- Pilih Bab (TP) -->
                   <div>
-                    <label class="block text-xs font-semibold text-slate-400 mb-1">Bab / Tujuan Pembelajaran (TP)</label>
-                    <select v-model="examSettings.id_tp" @change="onTpChange" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-green-500">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Bab / Tujuan Pembelajaran (TP)</label>
+                    <select v-model="examSettings.id_tp" @change="onTpChange" class="w-full bg-black/50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-green-500">
                       <option value="" disabled>Pilih Bab...</option>
                       <option v-for="tp in tpList" :key="tp.id_tp" :value="tp.id_tp">{{ tp.kode_tp }} — {{ tp.deskripsi_tp }}</option>
                     </select>
@@ -288,14 +615,14 @@
 
                   <!-- Pilih Topik Penilaian -->
                   <div v-if="examSettings.id_tp">
-                    <label class="block text-xs font-semibold text-slate-400 mb-1">Topik / Judul Penilaian</label>
-                    <select v-model="examSettings.id_topic" class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-green-500 mb-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Topik / Judul Penilaian</label>
+                    <select v-model="examSettings.id_topic" class="w-full bg-black/50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-green-500 mb-2">
                       <option value="">— Pilih Topik Lama —</option>
                       <option v-for="t in selectedTpTopics" :key="t.id_topic" :value="t.id_topic">{{ t.nama_topik }}</option>
                     </select>
                     <div v-if="!examSettings.id_topic" class="flex gap-2 items-center">
                       <input type="text" v-model="examSettings.nama_topik_baru" placeholder="Atau ketik nama topik baru (misal: UH 2)..."
-                        class="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-green-500">
+                        class="flex-1 bg-black/50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-green-500">
                     </div>
                     <p class="text-[10px] text-slate-500 mt-1">Jika Topik belum ada, ketik nama baru. Sistem akan membuatnya otomatis.</p>
                   </div>
@@ -303,7 +630,7 @@
 
                 <!-- Actions -->
                 <div class="flex gap-3 pt-2">
-                  <button type="button" @click="showPreExamModal = false" class="flex-1 py-2.5 rounded-xl text-xs font-bold border border-white/10 text-slate-400 hover:text-white hover:border-white/20 transition-colors">
+                  <button type="button" @click="showPreExamModal = false" class="flex-1 py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-200 transition-colors">
                     Batal
                   </button>
                   <button type="submit" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-lg shadow-indigo-500/20">
@@ -317,13 +644,28 @@
 
       </div>
 
+      <!-- ===================== MODUL TUGAS / ASSIGNMENT ===================== -->
+      <div v-if="sessionStatus === 'AKTIF'" class="rounded-2xl border border-amber-500/30 p-5 bg-amber-500/5 shadow-[0_0_20px_rgba(245,158,11,0.1)]">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-xl">📋</div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">Kelola Tugas & Project</h3>
+            <p class="text-[10px] text-amber-300">Buat tugas harian/project, lihat pengumpulan, berikan nilai.</p>
+          </div>
+        </div>
+        <Link :href="`/guru/sesi-kbm/${props.sessionId}/tugas`"
+                     class="w-full py-2.5 rounded-xl font-bold text-xs text-white transition-all bg-amber-600 hover:bg-amber-500 shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer select-none">
+          📋 Kelola Tugas Sesi Ini
+        </Link>
+      </div>
+
       <!-- ===================== PANEL KANAN: ABSENSI SISWA ===================== -->
       <div class="space-y-5">
 
         <!-- Attendance summary -->
         <div class="grid grid-cols-4 gap-3">
           <div v-for="s in attendanceSummary" :key="s.label"
-               class="rounded-xl border border-white/8 p-3.5 text-center"
+               class="rounded-xl border border-slate-200 p-3.5 text-center"
                style="background: var(--card)">
             <div class="text-xl font-black" :style="`color:${s.color}`">{{ s.count }}</div>
             <div class="text-[10px] text-slate-600 mt-0.5">{{ s.label }}</div>
@@ -331,8 +673,8 @@
         </div>
 
         <!-- Student list -->
-        <div class="rounded-2xl border border-white/8 overflow-hidden" style="background: var(--card)">
-          <div class="flex items-center justify-between px-5 py-4 border-b border-white/8">
+        <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
             <div>
               <div class="font-bold text-sm">Daftar Kehadiran Siswa</div>
               <div class="text-xs text-slate-500">{{ session?.kelas }} — {{ students.length }} siswa</div>
@@ -343,7 +685,7 @@
               🔒 Tunggu Selfie Check-in
             </div>
             <div v-else-if="sessionStatus === 'SELESAI'"
-                 class="text-[10px] text-slate-400 bg-white/5 border border-white/10 px-2.5 py-1.5 rounded-lg">
+                 class="text-[10px] text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-lg">
               🔒 Sesi Selesai (Read-only)
             </div>
             <div v-else class="text-[10px] text-green-400 bg-green-500/10 border border-green-500/20 px-2.5 py-1.5 rounded-lg font-semibold">
@@ -352,33 +694,33 @@
           </div>
 
           <!-- Filter tabs -->
-          <div class="flex border-b border-white/8">
+          <div class="flex border-b border-slate-200">
             <button v-for="tab in ['Semua', 'Hadir', 'Izin', 'Sakit', 'Alpa']" :key="tab"
                     @click="activeTab = tab"
                     :class="[
                       'flex-1 py-2.5 text-xs font-semibold transition-colors',
                       activeTab === tab
                         ? 'text-indigo-400 border-b-2 border-indigo-500'
-                        : 'text-slate-600 hover:text-slate-400'
+                        : 'text-slate-600 hover:text-slate-600'
                     ]">
               {{ tab }}
             </button>
           </div>
 
           <!-- Search -->
-          <div class="px-4 py-3 border-b border-white/5">
+          <div class="px-4 py-3 border-b border-slate-200">
             <input
               v-model="searchQuery"
               type="text"
               placeholder="🔍 Cari nama siswa..."
-              class="w-full bg-white/5 border border-white/8 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-600 outline-none focus:border-indigo-500/50"
+              class="w-full bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 placeholder-slate-600 outline-none focus:border-indigo-500/50"
             />
           </div>
 
           <!-- Students -->
           <div class="overflow-y-auto" style="max-height: 400px;">
             <div v-for="siswa in filteredStudents" :key="siswa.id"
-                 class="flex items-center justify-between px-4 py-3.5 border-b border-white/4 hover:bg-white/2 transition-colors">
+                 class="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 hover:bg-slate-100 transition-colors">
 
               <div class="flex items-center gap-3 min-w-0">
                 <!-- Avatar -->
@@ -392,10 +734,18 @@
                   {{ siswa.nama.split(' ').map(w=>w[0]).slice(0,2).join('') }}
                 </div>
 
-                <!-- Name + NIS -->
+                <!-- Name + NIS + Info Absen Harian -->
                 <div class="min-w-0">
                   <div class="text-xs font-semibold truncate">{{ siswa.nama }}</div>
-                  <div class="text-[10px] text-slate-600">{{ siswa.nis }}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <span class="text-[10px] text-slate-500 font-mono">{{ siswa.nis }}</span>
+                    <span v-if="siswa.daily_terlambat && siswa.daily_status === 'HADIR'" class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[9px] font-bold">
+                      ⏰ Piket: Telat
+                    </span>
+                    <span v-else-if="siswa.daily_status && siswa.daily_status !== 'HADIR'" class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[9px] font-bold">
+                      📋 Harian: {{ siswa.daily_status === 'ALPA' ? 'ALFA' : siswa.daily_status }}
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -434,7 +784,7 @@
           <button
             @click="saveAttendance"
             :disabled="isSaving"
-            class="w-full py-3.5 rounded-xl font-bold text-sm text-white transition-all hover:-translate-y-0.5 flex items-center justify-center gap-2"
+            class="w-full py-3.5 rounded-xl font-bold text-sm text-slate-900 transition-all hover:-translate-y-0.5 flex items-center justify-center gap-2"
             style="background: linear-gradient(135deg, #22C55E, #16A34A); box-shadow: 0 8px 20px rgba(34,197,94,0.3);">
             {{ isSaving ? '⏳ Menyimpan...' : '💾 Simpan Presensi & Jurnal' }}
           </button>
@@ -452,22 +802,189 @@
 </template>
 
 <script setup>
-import { Head, router, usePage } from '@inertiajs/vue3';
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({ 
   sessionId: [String, Number], 
   session: Object, 
   students: Array,
-  questionBanks: Array
+  questionBanks: Array,
+  perangkatOptions: Object,
 });
 
 // ---- Session state ----
+const page = usePage();
+const isSimpleSession = computed(() => props.session?.mode_sesi === 'SIMPLE' || page.props.app?.settings?.operation_mode === 'SIMPLE');
+const showOptionalSelfie = ref(false);
 const sessionStatus = ref(props.session?.status_sesi || 'PENDING'); 
 const isRefreshing = ref(false);
 const isSaving = ref(false);
 const materiLog = ref(props.session?.materi_log || '');
+
+const selectedCpId = ref(props.session?.id_cp || '');
+const selectedCpMaterialId = ref(props.session?.id_cp_material || '');
+const selectedTpId = ref(props.session?.id_tp || '');
+const selectedTugasFokusId = ref(props.session?.id_tugas_fokus || '');
+const publishFokusTugas = ref(false);
+
+const activeSessionCp = computed(() => props.perangkatOptions?.cps?.find(c => c.id_cp == selectedCpId.value) || null);
+const availableSessionMaterials = computed(() => activeSessionCp.value?.materials || []);
+const availableSessionTps = computed(() => activeSessionCp.value?.tps || []);
+const availableSessionTasks = computed(() => {
+  const all = props.perangkatOptions?.tasks || [];
+  if (selectedTpId.value) {
+    return all.filter(t => t.id_tp == selectedTpId.value || !t.id_tp);
+  }
+  return all;
+});
+const selectedFokusTaskIsDraft = computed(() => {
+  const t = availableSessionTasks.value.find(x => x.id_tugas == selectedTugasFokusId.value);
+  return t?.status === 'DRAFT';
+});
+
+const onSelectSessionCp = () => {
+  selectedCpMaterialId.value = '';
+  selectedTpId.value = '';
+};
+
+const onSelectSessionMaterial = () => {
+  const mat = availableSessionMaterials.value.find(m => m.id_cp_material == selectedCpMaterialId.value);
+  if (mat && !materiLog.value.trim()) {
+    materiLog.value = mat.judul_materi;
+  }
+};
+
+const onSelectSessionTp = () => {
+  const tp = availableSessionTps.value.find(t => t.id_tp == selectedTpId.value);
+  if (tp && !materiLog.value.trim()) {
+    materiLog.value = `${tp.kode_tp}: ${tp.deskripsi_tp}`.slice(0, 240);
+  }
+};
+
+// ---- Modul Tugaskan & Nilai Langsung (Opsi A — Terintegrasi CP-TP) ----
+const kbmTaskTab = ref('assign');
+
+const allSessionTps = computed(() => {
+  const list = [];
+  (props.perangkatOptions?.cps || []).forEach(cp => {
+    (cp.tps || []).forEach(tp => list.push(tp));
+  });
+  return list;
+});
+
+const allSessionSlots = computed(() => {
+  const list = [];
+  allSessionTps.value.forEach(tp => {
+    (tp.slots || []).forEach(sl => {
+      list.push({
+        ...sl,
+        tp_kode: tp.kode_tp,
+      });
+    });
+  });
+  return list;
+});
+
+const activeClassTasks = computed(() => {
+  return (props.perangkatOptions?.tasks || []).filter(t => t.status === 'AKTIF' || t.status === 'SELESAI');
+});
+
+const assignSlotForm = useForm({
+  id_slot: '',
+  deadline_mode: 'HARI_INI',
+  deadline: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16),
+  allow_late_submit: true,
+});
+
+const createTaskForm = useForm({
+  id_tp: '',
+  judul: '',
+  instruksi: '',
+  fungsi_asesmen: 'SUMATIF',
+  jenis_kegiatan: 'TUGAS',
+  bentuk_bukti: 'UPLOAD_FILE',
+  wajib_urut: true,
+  deadline_mode: 'HARI_INI',
+  deadline: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16),
+  allow_late_submit: true,
+});
+
+const submitAssignSlotFromKbm = () => {
+  assignSlotForm.post(`/guru/sesi-kbm/${props.sessionId}/tugaskan-slot`, {
+    preserveScroll: true,
+    onSuccess: () => {
+      assignSlotForm.id_slot = '';
+    },
+  });
+};
+
+const submitCreateTaskFromKbm = () => {
+  createTaskForm.post(`/guru/sesi-kbm/${props.sessionId}/buat-tugas-tp`, {
+    preserveScroll: true,
+    onSuccess: () => {
+      createTaskForm.judul = '';
+      createTaskForm.instruksi = '';
+    },
+  });
+};
+
+const kbmGradeModal = reactive({
+  open: false,
+  loading: false,
+  task: null,
+  students: [],
+});
+
+const openKbmGradingModal = async (task) => {
+  kbmGradeModal.task = task;
+  kbmGradeModal.open = true;
+  kbmGradeModal.loading = true;
+  try {
+    const res = await fetch(`/guru/perangkat-pembelajaran/tugas/${task.id_tugas}/submissions`, {
+      headers: { Accept: 'application/json' },
+    });
+    const data = await res.json();
+    kbmGradeModal.students = (data.students || []).map(st => ({
+      ...st,
+      draftNilai: st.submission?.nilai ?? '',
+      draftFeedback: st.submission?.feedback ?? '',
+    }));
+  } finally {
+    kbmGradeModal.loading = false;
+  }
+};
+
+const closeKbmGradingModal = () => {
+  kbmGradeModal.open = false;
+  router.reload({ preserveScroll: true });
+};
+
+const saveKbmQuickGrade = async (st) => {
+  const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const res = await fetch(`/guru/perangkat-pembelajaran/tugas/${kbmGradeModal.task.id_tugas}/grade`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-TOKEN': token,
+    },
+    body: JSON.stringify({
+      id_siswa: st.id_siswa,
+      action: 'GRADE',
+      nilai: st.draftNilai === '' ? null : Number(st.draftNilai),
+      feedback: st.draftFeedback,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok) {
+    window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Nilai berhasil disimpan!', type: 'success' } }));
+    await openKbmGradingModal(kbmGradeModal.task);
+  } else {
+    window.dispatchEvent(new CustomEvent('toast', { detail: { message: data.message || 'Gagal menyimpan nilai.', type: 'error' } }));
+  }
+};
 
 const selectedBankId = ref('');
 const showPreExamModal = ref(false);
@@ -833,7 +1350,12 @@ const saveAttendance = () => {
   isSaving.value = true;
   router.post(`/guru/sesi-kbm/${props.sessionId}/presensi`, {
     students: students.value,
-    materi_log: materiLog.value
+    materi_log: materiLog.value,
+    id_cp: selectedCpId.value || null,
+    id_cp_material: selectedCpMaterialId.value || null,
+    id_tp: selectedTpId.value || null,
+    id_tugas_fokus: selectedTugasFokusId.value || null,
+    publish_fokus_tugas: publishFokusTugas.value,
   }, {
     preserveState: true,
     preserveScroll: true,
@@ -845,10 +1367,14 @@ const saveAttendance = () => {
 
 const akhiriKbm = () => {
   if (confirm('Apakah Anda yakin ingin menyelesaikan sesi KBM ini? Data presensi dan jurnal yang belum disimpan otomatis tersimpan.')) {
-    // Simpan dahulu untuk memastikan data terbaru terkirim
     router.post(`/guru/sesi-kbm/${props.sessionId}/presensi`, {
       students: students.value,
-      materi_log: materiLog.value
+      materi_log: materiLog.value,
+      id_cp: selectedCpId.value || null,
+      id_cp_material: selectedCpMaterialId.value || null,
+      id_tp: selectedTpId.value || null,
+      id_tugas_fokus: selectedTugasFokusId.value || null,
+      publish_fokus_tugas: publishFokusTugas.value,
     }, {
       onSuccess: () => {
         router.post(`/guru/sesi-kbm/${props.sessionId}/selesai`);

@@ -7,12 +7,12 @@
     :navigation="navigation"
   >
     <!-- FILTER BAR -->
-    <div class="bg-[#1E293B] border border-white/10 rounded-2xl p-5 mb-6 shadow-xl">
+    <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl p-5 mb-6 shadow-xl">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         <!-- Kelas Filter -->
         <div>
           <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Pilih Kelas</label>
-          <select v-model="filterForm.id_kelas" @change="applyFilter" class="w-full bg-[#111827] border border-white/10 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
+          <select v-model="filterForm.id_kelas" @change="applyFilter" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500">
             <option :value="null">Semua Kelas</option>
             <option v-for="cls in classes" :key="cls.id_kelas" :value="cls.id_kelas">
               {{ cls.nama_kelas }}
@@ -23,7 +23,7 @@
         <!-- Kategori Filter -->
         <div>
           <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Kategori Masalah</label>
-          <select v-model="filterForm.kategori_kasus" @change="applyFilter" class="w-full bg-[#111827] border border-white/10 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
+          <select v-model="filterForm.kategori_kasus" @change="applyFilter" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500">
             <option :value="null">Semua Kategori</option>
             <option value="ABSENSI">Absensi (Kehadiran)</option>
             <option value="AKADEMIK">Akademik (Tugas/Nilai)</option>
@@ -34,7 +34,7 @@
         <!-- Tipe Tindakan Filter -->
         <div>
           <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Tipe Penanganan</label>
-          <select v-model="filterForm.tipe_tindakan" @change="applyFilter" class="w-full bg-[#111827] border border-white/10 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-indigo-500">
+          <select v-model="filterForm.tipe_tindakan" @change="applyFilter" class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500">
             <option :value="null">Semua Tindakan</option>
             <option value="PEMBINAAN_PRIBADI">Pembinaan Pribadi</option>
             <option value="PEMBINAAN_PERSONAL">Pembinaan Personal</option>
@@ -49,7 +49,7 @@
 
         <!-- Action Buttons -->
         <div class="flex gap-2">
-          <button @click="resetFilter" class="flex-1 px-3 py-2 border border-white/10 hover:bg-white/5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-colors">
+          <button @click="resetFilter" class="flex-1 px-3 py-2 border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors">
             Reset
           </button>
           <button @click="downloadExcel" class="flex-1 bg-emerald-600 hover:bg-emerald-500 px-3 py-2 rounded-lg text-xs font-bold text-white transition-colors shadow-lg shadow-emerald-500/20">
@@ -60,16 +60,16 @@
     </div>
 
     <!-- MAIN TABLE -->
-    <div class="bg-[#1E293B] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
-      <div class="px-5 py-4 border-b border-white/10 bg-black/20 flex justify-between items-center">
-        <h3 class="font-bold text-sm text-white">Daftar Laporan Kasus Siswa</h3>
-        <span class="text-xs text-slate-400">Total: {{ cases.length }} Kasus</span>
+    <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-200 bg-black/20 flex justify-between items-center">
+        <h3 class="font-bold text-sm text-slate-900">Daftar Laporan Kasus Siswa</h3>
+        <span class="text-xs text-slate-600">Total: {{ cases.length }} Kasus</span>
       </div>
 
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-black/40 border-b border-white/10 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            <tr class="bg-black/40 border-b border-slate-200 text-[10px] font-bold text-slate-600 uppercase tracking-wider">
               <th class="px-5 py-4 text-center w-12">No</th>
               <th class="px-5 py-4">Siswa</th>
               <th class="px-5 py-4">Kelas & Wali</th>
@@ -85,12 +85,12 @@
                 Tidak ada laporan kasus siswa yang cocok dengan filter saat ini.
               </td>
             </tr>
-            <tr v-for="(row, idx) in cases" :key="row.id" class="border-b border-white/5 hover:bg-white/5 transition-colors group">
+            <tr v-for="(row, idx) in cases" :key="row.id" class="border-b border-slate-200 hover:bg-slate-100 transition-colors group">
               <td class="px-5 py-4 text-xs text-slate-500 text-center">{{ idx + 1 }}</td>
               
               <!-- Siswa -->
               <td class="px-5 py-4">
-                <div class="text-sm font-semibold text-white">{{ row.nama_siswa }}</div>
+                <div class="text-sm font-semibold text-slate-900">{{ row.nama_siswa }}</div>
                 <div class="text-[10px] text-slate-500 mt-0.5">{{ row.nis }}</div>
               </td>
               
@@ -99,15 +99,15 @@
                 <span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">
                   {{ row.nama_kelas }}
                 </span>
-                <div class="text-[11px] text-slate-400 mt-1.5">Wali: {{ row.nama_wali }}</div>
+                <div class="text-[11px] text-slate-600 mt-1.5">Wali: {{ row.nama_wali }}</div>
               </td>
               
               <!-- Kasus -->
               <td class="px-5 py-4">
-                <span class="inline-block bg-slate-500/20 text-slate-400 border border-slate-500/30 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider mb-1.5">
+                <span class="inline-block bg-slate-500/20 text-slate-600 border border-slate-500/30 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider mb-1.5">
                   {{ row.kategori_kasus }}
                 </span>
-                <div class="text-xs text-slate-300 leading-relaxed max-w-[200px]">{{ row.kasus_detail }}</div>
+                <div class="text-xs text-slate-700 leading-relaxed max-w-[200px]">{{ row.kasus_detail }}</div>
               </td>
               
               <!-- Tindakan -->
@@ -116,7 +116,7 @@
                   {{ getActionLabel(row.tipe_tindakan) }}
                 </span>
                 <div class="text-[10px] text-slate-500 font-bold mb-0.5">{{ formatDate(row.tanggal_tindakan) }}</div>
-                <div class="text-xs text-slate-400 italic max-w-[200px]">"{{ row.keterangan }}"</div>
+                <div class="text-xs text-slate-600 italic max-w-[200px]">"{{ row.keterangan }}"</div>
               </td>
               
               <!-- Tindak Lanjut -->
@@ -127,7 +127,7 @@
               <!-- Foto Bukti -->
               <td class="px-5 py-4 text-center">
                 <div v-if="row.foto_bukti">
-                  <button @click="zoomImage(row.foto_bukti)" class="inline-block overflow-hidden rounded-lg border border-white/10 hover:border-indigo-500 transition-all shadow-md">
+                  <button @click="zoomImage(row.foto_bukti)" class="inline-block overflow-hidden rounded-lg border border-slate-200 hover:border-indigo-500 transition-all shadow-md">
                     <img :src="row.foto_bukti" class="object-cover w-16 h-12 hover:scale-105 transition-transform" />
                   </button>
                 </div>
@@ -141,9 +141,9 @@
 
     <!-- ZOOM IMAGE MODAL -->
     <div v-if="zoomedImageUrl" @click="zoomedImageUrl = null" class="fixed inset-0 z-[120] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out">
-      <div class="relative max-w-4xl max-h-[85vh] overflow-hidden rounded-2xl border border-white/10 shadow-2xl bg-[#111827]">
+      <div class="relative max-w-4xl max-h-[85vh] overflow-hidden rounded-2xl border border-slate-200 shadow-2xl bg-[#ffffff]">
         <img :src="zoomedImageUrl" class="object-contain w-full h-full max-h-[80vh]" />
-        <button @click="zoomedImageUrl = null" class="absolute top-4 right-4 bg-black/60 hover:bg-black/90 w-8 h-8 rounded-full flex items-center justify-center text-white text-lg transition-colors">
+        <button @click="zoomedImageUrl = null" class="absolute top-4 right-4 bg-black/60 hover:bg-black/90 w-8 h-8 rounded-full flex items-center justify-center text-slate-900 text-lg transition-colors">
           ✕
         </button>
       </div>

@@ -27,6 +27,8 @@ class User extends Authenticatable
         'role',
         'id_guru',
         'id_siswa',
+        'can_monitor_curriculum',
+        'monitoring_class_ids',
     ];
 
     /**
@@ -49,6 +51,30 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'can_monitor_curriculum' => 'boolean',
+            'monitoring_class_ids' => 'array',
         ];
+    }
+
+    public function canMonitorCurriculum(): bool
+    {
+        if ($this->role === 'STUDENT') {
+            return false;
+        }
+        return (bool) $this->can_monitor_curriculum;
+    }
+
+    /**
+     * Null = akses seluruh kelas aktif; array = dibatasi hanya pada ID kelas dalam daftar.
+     */
+    public function allowedMonitoringClassIds(): ?array
+    {
+        if (!$this->canMonitorCurriculum()) {
+            return [];
+        }
+        if (is_array($this->monitoring_class_ids) && count($this->monitoring_class_ids) > 0) {
+            return array_values(array_map('intval', $this->monitoring_class_ids));
+        }
+        return null;
     }
 }

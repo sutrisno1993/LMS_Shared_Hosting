@@ -8,7 +8,15 @@ class Clas extends Model
 {
     protected $table = 'classes';
     protected $primaryKey = 'id_kelas';
-    protected $fillable = ['nama_kelas', 'shift_operasional', 'tingkat', 'jurusan', 'id_guru_wali', 'cctv_type', 'cctv_url', 'cctv_verification_code'];
+    protected $fillable = [
+        'nama_kelas', 'shift_operasional', 'tingkat', 'jurusan',
+        'id_guru_wali', 'cctv_type', 'cctv_url', 'cctv_verification_code',
+        'source', 'external_ref', 'is_active',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
 
     public function waliKelas()
     {
@@ -20,10 +28,13 @@ class Clas extends Model
         return $this->hasMany(Student::class, 'id_kelas', 'id_kelas');
     }
 
-    // Alias agar bisa dipanggil dengan ->siswa juga
     public function siswa()
     {
         return $this->hasMany(Student::class, 'id_kelas', 'id_kelas');
     }
-}
 
+    public function classSubjects()
+    {
+        return $this->hasMany(ClassSubject::class, 'id_kelas', 'id_kelas');
+    }
+}

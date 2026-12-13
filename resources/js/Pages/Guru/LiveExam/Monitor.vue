@@ -9,11 +9,11 @@
       
       <!-- Main Monitor -->
       <div class="col-span-2 space-y-6">
-        <div class="rounded-2xl border border-white/10 p-6" style="background: var(--card)">
-          <div class="flex items-center justify-between mb-6 pb-4 border-b border-white/5">
+        <div class="rounded-2xl border border-slate-200 p-6" style="background: var(--card)">
+          <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-200">
             <div>
               <div class="flex items-center gap-2 mb-1">
-                <h2 class="text-xl font-black text-white">{{ exam.question_bank.judul }}</h2>
+                <h2 class="text-xl font-black text-slate-900">{{ exam.question_bank.judul }}</h2>
                 <!-- Badge Jenis Asesmen -->
                 <span v-if="exam.tujuan === 'DIAGNOSTIK'"
                   class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
@@ -24,11 +24,11 @@
                   📊 Asesmen Sumatif
                 </span>
               </div>
-              <p class="text-sm text-slate-400">
+              <p class="text-sm text-slate-600">
                 Kelas: {{ exam.kbm_session.clas?.nama_kelas }} ·
                 {{ totalQuestions }} soal ·
                 Durasi {{ exam.durasi }} menit ·
-                Sisa waktu: <span class="font-bold text-white">{{ timerDisplay }}</span>
+                Sisa waktu: <span class="font-bold text-slate-900">{{ timerDisplay }}</span>
               </p>
             </div>
             <div class="px-4 py-2 bg-red-500/20 text-red-400 border border-red-500/30 rounded-xl flex items-center gap-2 text-sm font-bold animate-pulse">
@@ -41,12 +41,12 @@
           <div class="space-y-4">
             <div v-for="siswa in studentsProgress" :key="siswa.id_siswa" class="flex items-center gap-4">
               <div class="w-1/3 min-w-0">
-                <div class="text-sm font-bold text-white truncate">{{ siswa.nama }}</div>
+                <div class="text-sm font-bold text-slate-900 truncate">{{ siswa.nama }}</div>
                 <div class="text-xs text-slate-500">Terjawab: {{ siswa.answered }}/{{ siswa.total }}</div>
               </div>
               
               <div class="flex-1">
-                <div class="h-2 rounded-full bg-white/5 overflow-hidden">
+                <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
                   <div class="h-full bg-indigo-500 transition-all duration-500"
                        :style="`width: ${siswa.total ? (siswa.answered / siswa.total) * 100 : 0}%`"></div>
                 </div>
@@ -67,16 +67,16 @@
       <div class="space-y-5">
 
         <!-- Statistik -->
-        <div class="rounded-2xl border border-white/10 p-5 flex flex-col items-center text-center" style="background: var(--card)">
+        <div class="rounded-2xl border border-slate-200 p-5 flex flex-col items-center text-center" style="background: var(--card)">
           <div class="w-20 h-20 rounded-full border-4 border-indigo-500/30 flex items-center justify-center mb-3">
-            <span class="text-2xl font-black text-white">{{ stats.finished }}</span>
+            <span class="text-2xl font-black text-slate-900">{{ stats.finished }}</span>
             <span class="text-sm text-slate-500 ml-1">/{{ studentsProgress.length }}</span>
           </div>
-          <h3 class="text-sm font-bold text-white mb-0.5">Siswa Selesai</h3>
-          <p class="text-xs text-slate-400 mb-4">Jawaban tersimpan otomatis setiap klik.</p>
+          <h3 class="text-sm font-bold text-slate-900 mb-0.5">Siswa Selesai</h3>
+          <p class="text-xs text-slate-600 mb-4">Jawaban tersimpan otomatis setiap klik.</p>
 
           <form @submit.prevent="closeExam" class="w-full">
-            <button type="submit" class="w-full px-5 py-3 rounded-xl text-sm font-bold text-white transition-colors border shadow-lg"
+            <button type="submit" class="w-full px-5 py-3 rounded-xl text-sm font-bold text-slate-900 transition-colors border shadow-lg"
               :class="exam.tujuan === 'DIAGNOSTIK'
                 ? 'bg-sky-700 hover:bg-sky-600 border-sky-500/50 shadow-sky-500/20'
                 : 'bg-red-600 hover:bg-red-500 border-red-500/50 shadow-red-500/20'">
@@ -89,13 +89,13 @@
         <!-- Info Jenis Asesmen -->
         <div v-if="exam.tujuan === 'DIAGNOSTIK'" class="p-4 rounded-xl border border-sky-500/20 bg-sky-500/5 text-xs text-sky-400 space-y-1">
           <div class="font-bold">🔬 Asesmen Diagnostik</div>
-          <div class="text-slate-400">Hasil tidak akan masuk ke nilai rapor. Laporan diagnostik tersedia setelah ujian ditutup.</div>
+          <div class="text-slate-600">Hasil tidak akan masuk ke nilai rapor. Laporan diagnostik tersedia setelah ujian ditutup.</div>
         </div>
         <div v-else class="p-4 rounded-xl border border-green-500/20 bg-green-500/5 text-xs text-green-400 space-y-1">
           <div class="font-bold">📊 Asesmen Sumatif</div>
-          <div class="text-slate-400">
+          <div class="text-slate-600">
             Nilai akan masuk ke:
-            <span class="font-bold text-white block mt-1">
+            <span class="font-bold text-slate-900 block mt-1">
               {{ exam.learning_objective?.deskripsi_tp ?? '—' }}
             </span>
             <span class="text-slate-500">{{ exam.learning_topic?.nama_topik ?? 'Topik belum ditentukan' }}</span>

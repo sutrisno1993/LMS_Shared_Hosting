@@ -9,27 +9,27 @@
     <form @submit.prevent="submit" class="max-w-4xl mx-auto space-y-6">
       
       <!-- Metadata Bank Soal -->
-      <div class="rounded-2xl border border-white/10 p-6 space-y-5 shadow-lg" style="background: var(--card)">
-        <h2 class="text-base font-bold text-white border-b border-white/10 pb-3">Informasi Paket Soal</h2>
+      <div class="rounded-2xl border border-slate-200 p-6 space-y-5 shadow-lg" style="background: var(--card)">
+        <h2 class="text-base font-bold text-slate-900 border-b border-slate-200 pb-3">Informasi Paket Soal</h2>
         
         <div class="grid grid-cols-2 gap-5">
           <div class="space-y-2">
-            <label class="text-xs font-semibold text-slate-400">Mata Pelajaran</label>
-            <select v-model="form.id_mapel" required class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+            <label class="text-xs font-semibold text-slate-600">Mata Pelajaran</label>
+            <select v-model="form.id_mapel" required class="w-full bg-black/50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
               <option value="" disabled>Pilih Mapel...</option>
               <option v-for="m in mapelList" :key="m.id_mapel" :value="m.id_mapel">{{ m.nama_mapel }}</option>
             </select>
           </div>
           
           <div class="space-y-2">
-            <label class="text-xs font-semibold text-slate-400">Judul Kuis / Asesmen</label>
-            <input v-model="form.judul" type="text" required placeholder="Cth: Kuis Harian Jaringan Komputer" class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+            <label class="text-xs font-semibold text-slate-600">Judul Kuis / Asesmen</label>
+            <input v-model="form.judul" type="text" required placeholder="Cth: Kuis Harian Jaringan Komputer" class="w-full bg-black/50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
           </div>
         </div>
 
         <div class="space-y-2">
-          <label class="text-xs font-semibold text-slate-400">Deskripsi (Opsional)</label>
-          <textarea v-model="form.deskripsi" rows="2" placeholder="Catatan singkat untuk siswa..." class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"></textarea>
+          <label class="text-xs font-semibold text-slate-600">Deskripsi (Opsional)</label>
+          <textarea v-model="form.deskripsi" rows="2" placeholder="Catatan singkat untuk siswa..." class="w-full bg-black/50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"></textarea>
         </div>
       </div>
 
@@ -37,7 +37,7 @@
       <div class="rounded-2xl border border-dashed border-indigo-500/30 p-5 bg-indigo-500/5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <h3 class="text-sm font-bold text-indigo-400">Punya File Soal Word?</h3>
-          <p class="text-xs text-slate-400">Salin (Copy) semua teks soal dari Microsoft Word dan tempel di sini untuk membuat kuis secara instan.</p>
+          <p class="text-xs text-slate-600">Salin (Copy) semua teks soal dari Microsoft Word dan tempel di sini untuk membuat kuis secara instan.</p>
         </div>
         <button 
           type="button" 
@@ -50,7 +50,7 @@
 
       <!-- Daftar Soal -->
       <div class="space-y-6">
-        <div v-for="(q, index) in form.questions" :key="index" class="rounded-2xl border border-white/10 p-6 relative group" style="background: var(--card)">
+        <div v-for="(q, index) in form.questions" :key="index" class="rounded-2xl border border-slate-200 p-6 relative group" style="background: var(--card)">
           
           <div class="absolute -left-3 -top-3 w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-lg shadow-indigo-500/50">
             {{ index + 1 }}
@@ -64,14 +64,14 @@
             <!-- Input Pertanyaan & Gambar Soal -->
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <label class="text-xs font-semibold text-slate-400">Pertanyaan</label>
+                <label class="text-xs font-semibold text-slate-600">Pertanyaan</label>
                 <span class="text-[10px] text-slate-500 font-medium">Bisa Paste (Ctrl+V) Gambar di kolom pertanyaan</span>
               </div>
               
-              <textarea v-model="q.pertanyaan" required rows="3" placeholder="Ketik pertanyaan di sini (Anda juga bisa menempel/Paste Ctrl+V gambar secara langsung)..." class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500" @paste="e => handlePasteImage(e, q, 'gambar_pertanyaan')"></textarea>
+              <textarea v-model="q.pertanyaan" required rows="3" placeholder="Ketik pertanyaan di sini (Anda juga bisa menempel/Paste Ctrl+V gambar secara langsung)..." class="w-full bg-black/50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500" @paste="e => handlePasteImage(e, q, 'gambar_pertanyaan')"></textarea>
               
               <!-- Pratinjau Gambar Soal -->
-              <div v-if="q.gambar_pertanyaan" class="relative inline-block mt-2 rounded-xl overflow-hidden border border-white/10 bg-black/40 p-2">
+              <div v-if="q.gambar_pertanyaan" class="relative inline-block mt-2 rounded-xl overflow-hidden border border-slate-200 bg-black/40 p-2">
                 <img :src="q.gambar_pertanyaan" class="max-h-36 rounded-lg object-contain max-w-full">
                 <button type="button" @click="removeImage(q, 'gambar_pertanyaan')" class="absolute top-3 right-3 w-6 h-6 rounded-full bg-red-600/90 text-white flex items-center justify-center font-bold text-xs hover:bg-red-700 transition-colors shadow">
                   ✕
@@ -81,24 +81,24 @@
 
             <!-- Opsi Jawaban & Gambar Opsi -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div v-for="opt in ['A','B','C','D','E']" :key="opt" class="flex flex-col gap-2 p-3.5 rounded-xl border border-white/5 bg-black/20" :class="{'border-green-500/20 bg-green-500/5': q.jawaban_benar === opt}">
+              <div v-for="opt in ['A','B','C','D','E']" :key="opt" class="flex flex-col gap-2 p-3.5 rounded-xl border border-slate-200 bg-black/20" :class="{'border-green-500/20 bg-green-500/5': q.jawaban_benar === opt}">
                 <div class="flex items-center gap-3">
-                  <input type="radio" :name="`correct_${index}`" :value="opt" v-model="q.jawaban_benar" required class="w-4 h-4 text-indigo-600 bg-black/50 border-white/20 focus:ring-indigo-500">
+                  <input type="radio" :name="`correct_${index}`" :value="opt" v-model="q.jawaban_benar" required class="w-4 h-4 text-indigo-600 bg-black/50 border-slate-200 focus:ring-indigo-500">
                   <div class="flex-1 flex items-center gap-2">
-                    <span class="text-xs font-bold w-4 text-slate-400">{{ opt }}.</span>
+                    <span class="text-xs font-bold w-4 text-slate-600">{{ opt }}.</span>
                     <input 
                       v-model="q[`opsi_${opt.toLowerCase()}`]" 
                       type="text" 
                       required 
                       :placeholder="`Pilihan ${opt} (Bisa Paste Ctrl+V Gambar)`" 
-                      class="flex-1 bg-black/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 border-0"
+                      class="flex-1 bg-black/50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 border-0"
                       @paste="e => handlePasteImage(e, q, `gambar_opsi_${opt.toLowerCase()}`)"
                     >
                   </div>
                 </div>
 
                 <!-- Pratinjau Gambar Opsi -->
-                <div v-if="q[`gambar_opsi_${opt.toLowerCase()}`]" class="relative inline-block self-start ml-7 rounded-lg overflow-hidden border border-white/5 bg-black/40 p-1.5">
+                <div v-if="q[`gambar_opsi_${opt.toLowerCase()}`]" class="relative inline-block self-start ml-7 rounded-lg overflow-hidden border border-slate-200 bg-black/40 p-1.5">
                   <img :src="q[`gambar_opsi_${opt.toLowerCase()}`]" class="max-h-20 rounded object-contain">
                   <button type="button" @click="removeImage(q, `gambar_opsi_${opt.toLowerCase()}`)" class="absolute top-2 right-2 w-5 h-5 rounded-full bg-red-600/90 text-white flex items-center justify-center font-bold text-[10px] hover:bg-red-700 transition-colors shadow">
                     ✕
@@ -116,7 +116,7 @@
           <span>➕</span> Tambah Soal
         </button>
 
-        <button type="submit" :disabled="form.processing" class="flex items-center gap-2 px-8 py-3 rounded-xl text-sm font-bold text-white transition-all hover:-translate-y-0.5 shadow-lg shadow-green-500/20 disabled:opacity-50" style="background: linear-gradient(135deg, #10B981, #059669);">
+        <button type="submit" :disabled="form.processing" class="flex items-center gap-2 px-8 py-3 rounded-xl text-sm font-bold text-slate-900 transition-all hover:-translate-y-0.5 shadow-lg shadow-green-500/20 disabled:opacity-50" style="background: linear-gradient(135deg, #10B981, #059669);">
           <span>💾</span> Simpan Bank Soal
         </button>
       </div>
@@ -129,46 +129,46 @@
     <div class="fixed inset-0 bg-black/85 backdrop-blur-md" @click="showImportModal = false"></div>
 
     <!-- Modal Content -->
-    <div class="relative w-full max-w-4xl rounded-2xl border border-white/12 shadow-2xl flex flex-col md:flex-row overflow-hidden z-10" style="background: #111827">
+    <div class="relative w-full max-w-4xl rounded-2xl border border-slate-200 shadow-2xl flex flex-col md:flex-row overflow-hidden z-10" style="background: #ffffff">
       
       <!-- KIRI: Aturan & Panduan Ketat -->
-      <div class="md:w-5/12 bg-black/30 p-6 border-b md:border-b-0 md:border-r border-white/8 space-y-4 max-h-[90vh] overflow-y-auto">
-        <h3 class="text-sm font-black text-white flex items-center gap-1.5 border-b border-white/8 pb-2">
+      <div class="md:w-5/12 bg-black/30 p-6 border-b md:border-b-0 md:border-r border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+        <h3 class="text-sm font-black text-slate-900 flex items-center gap-1.5 border-b border-slate-200 pb-2">
           <span>⚠️</span> ATURAN KETAT PENULISAN SOAL
         </h3>
         
         <div class="space-y-3.5 text-xs">
-          <p class="text-slate-400 leading-relaxed">
+          <p class="text-slate-600 leading-relaxed">
             Format teks yang ditempelkan harus mengikuti struktur berikut agar terbaca sempurna oleh sistem:
           </p>
 
           <div class="space-y-3">
             <div class="bg-indigo-500/10 border border-indigo-500/20 rounded-xl p-3 space-y-1">
               <div class="font-bold text-indigo-300">1. Awal Pertanyaan Soal:</div>
-              <p class="text-slate-400 leading-relaxed">Diawali nomor soal diikuti titik dan spasi.</p>
+              <p class="text-slate-600 leading-relaxed">Diawali nomor soal diikuti titik dan spasi.</p>
               <div class="font-mono text-[10px] text-slate-500">Cth: "1. Perangkat yang..."</div>
             </div>
 
             <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 space-y-1">
               <div class="font-bold text-emerald-300">2. Pilihan Ganda (A - E):</div>
-              <p class="text-slate-400 leading-relaxed">Wajib berurutan diawali huruf kapital, titik, dan spasi. Taruh baris per baris di bawah soal.</p>
+              <p class="text-slate-600 leading-relaxed">Wajib berurutan diawali huruf kapital, titik, dan spasi. Taruh baris per baris di bawah soal.</p>
               <div class="font-mono text-[10px] text-slate-500">Cth: "A. Modem"</div>
             </div>
 
             <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 space-y-1">
               <div class="font-bold text-amber-300">3. Kunci Jawaban:</div>
-              <p class="text-slate-400 leading-relaxed">Ditulis menggunakan kata kunci "Jawaban:" di bawah pilihan E.</p>
+              <p class="text-slate-600 leading-relaxed">Ditulis menggunakan kata kunci "Jawaban:" di bawah pilihan E.</p>
               <div class="font-mono text-[10px] text-slate-500">Cth: "Jawaban: B. Local Area Network"</div>
             </div>
 
             <div class="bg-purple-500/10 border border-purple-500/20 rounded-xl p-3 space-y-1">
               <div class="font-bold text-purple-300">4. Pembatas Antar Soal:</div>
-              <p class="text-slate-400 leading-relaxed">Pisahkan setiap soal baru dengan **satu baris kosong (Enter 2x)**.</p>
+              <p class="text-slate-600 leading-relaxed">Pisahkan setiap soal baru dengan **satu baris kosong (Enter 2x)**.</p>
             </div>
           </div>
 
           <!-- Contoh Template Visual -->
-          <div class="bg-white/5 rounded-xl p-3 border border-white/5 space-y-1.5 font-mono text-[10px] text-slate-400">
+          <div class="bg-slate-100 rounded-xl p-3 border border-slate-200 space-y-1.5 font-mono text-[10px] text-slate-600">
             <div class="text-[9px] font-bold text-slate-500 uppercase">Contoh Soal Word / Teks:</div>
             <div>1. Kepanjangan dari LAN adalah ....</div>
             <div>A. Local Access Network</div>
@@ -181,11 +181,11 @@
 
       <!-- KANAN: Textarea & Aksi -->
       <div class="md:w-7/12 p-6 flex flex-col justify-between space-y-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between border-b border-white/8 pb-2">
-          <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
             <span>📋</span> Tempel Teks Soal Di Sini
           </h3>
-          <button @click="showImportModal = false" type="button" class="text-slate-400 hover:text-white transition-colors text-lg font-bold">×</button>
+          <button @click="showImportModal = false" type="button" class="text-slate-600 hover:text-slate-900 transition-colors text-lg font-bold">×</button>
         </div>
 
         <div class="flex-1 flex flex-col space-y-2">
@@ -193,7 +193,7 @@
             v-model="rawImportText"
             placeholder="Contoh:&#10;1. Apa kepanjangan LAN?&#10;A. Local Area Network&#10;B. Local Access Network&#10;Jawaban: A. Local Area Network"
             rows="12"
-            class="w-full flex-1 bg-black/40 border border-white/10 rounded-xl p-4 text-xs font-mono text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 h-64 md:h-80"
+            class="w-full flex-1 bg-black/40 border border-slate-200 rounded-xl p-4 text-xs font-mono text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 h-64 md:h-80"
           ></textarea>
           
           <div v-if="importError" class="text-xs text-red-400 font-bold bg-red-500/10 border border-red-500/20 p-2.5 rounded-lg">
@@ -212,7 +212,7 @@
           <button 
             type="button"
             @click="showImportModal = false"
-            class="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer text-center border-0"
+            class="px-5 py-2.5 bg-slate-100 hover:bg-slate-100 text-slate-600 hover:text-slate-900 rounded-xl text-xs font-bold transition-colors cursor-pointer text-center border-0"
           >
             Batal
           </button>

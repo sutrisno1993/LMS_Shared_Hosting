@@ -12,10 +12,10 @@
         <div>
           <div class="flex items-center gap-2 mb-1">
             <span class="text-xl">🔬</span>
-            <h2 class="text-base font-black text-white">{{ exam.question_bank?.judul }}</h2>
+            <h2 class="text-base font-black text-slate-900">{{ exam.question_bank?.judul }}</h2>
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">DIAGNOSTIK</span>
           </div>
-          <p class="text-xs text-slate-400">
+          <p class="text-xs text-slate-600">
             {{ exam.kbm_session?.subject?.nama_mapel ?? '—' }} ·
             Kelas {{ exam.kbm_session?.clas?.nama_kelas ?? '—' }} ·
             Durasi {{ exam.durasi }} menit · {{ totalQuestions }} soal
@@ -38,25 +38,25 @@
 
       <!-- Ringkasan Distribusi -->
       <div class="grid grid-cols-3 gap-4">
-        <div class="rounded-2xl border border-white/10 p-4 text-center" style="background: var(--card)">
+        <div class="rounded-2xl border border-slate-200 p-4 text-center" style="background: var(--card)">
           <div class="text-2xl font-black text-green-400">{{ countTuntas }}</div>
-          <div class="text-[11px] text-slate-400 mt-1">Tuntas (≥ 75)</div>
+          <div class="text-[11px] text-slate-600 mt-1">Tuntas (≥ 75)</div>
         </div>
-        <div class="rounded-2xl border border-white/10 p-4 text-center" style="background: var(--card)">
+        <div class="rounded-2xl border border-slate-200 p-4 text-center" style="background: var(--card)">
           <div class="text-2xl font-black text-red-400">{{ countBelumTuntas }}</div>
-          <div class="text-[11px] text-slate-400 mt-1">Belum Tuntas (&lt; 75)</div>
+          <div class="text-[11px] text-slate-600 mt-1">Belum Tuntas (&lt; 75)</div>
         </div>
-        <div class="rounded-2xl border border-white/10 p-4 text-center" style="background: var(--card)">
+        <div class="rounded-2xl border border-slate-200 p-4 text-center" style="background: var(--card)">
           <div class="text-2xl font-black text-slate-500">{{ countBelumMengerjakan }}</div>
-          <div class="text-[11px] text-slate-400 mt-1">Tidak Mengerjakan</div>
+          <div class="text-[11px] text-slate-600 mt-1">Tidak Mengerjakan</div>
         </div>
       </div>
 
       <!-- Tabel Nilai Siswa -->
-      <div class="rounded-2xl border border-white/10 overflow-hidden" style="background: var(--card)">
-        <div class="flex items-center justify-between px-5 py-4 border-b border-white/8">
+      <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
           <div>
-            <div class="font-bold text-sm text-white">Nilai Per Siswa</div>
+            <div class="font-bold text-sm text-slate-900">Nilai Per Siswa</div>
             <div class="text-xs text-slate-500">{{ studentsResult.length }} siswa</div>
           </div>
           <!-- Filter -->
@@ -64,27 +64,27 @@
             <button
               v-for="f in filters" :key="f.value"
               @click="activeFilter = f.value"
-              :class="activeFilter === f.value ? 'bg-sky-500/20 text-sky-300 border-sky-500/40' : 'bg-white/5 text-slate-500 border-white/10'"
+              :class="activeFilter === f.value ? 'bg-sky-500/20 text-sky-300 border-sky-500/40' : 'bg-slate-100 text-slate-500 border-slate-200'"
               class="px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-colors">
               {{ f.label }}
             </button>
           </div>
         </div>
 
-        <div class="divide-y divide-white/5">
+        <div class="divide-y divide-slate-200">
           <div v-for="(siswa, idx) in filteredStudents" :key="siswa.id_siswa"
-               class="flex items-center gap-4 px-5 py-3.5 hover:bg-white/3 transition-colors">
+               class="flex items-center gap-4 px-5 py-3.5 hover:bg-slate-100 transition-colors">
             <!-- No -->
             <div class="w-6 text-center text-xs text-slate-600 font-bold">{{ idx + 1 }}</div>
             <!-- Nama -->
-            <div class="flex-1 text-sm font-medium text-white">{{ siswa.nama }}</div>
+            <div class="flex-1 text-sm font-medium text-slate-900">{{ siswa.nama }}</div>
             <!-- Jawaban -->
-            <div class="text-xs text-slate-400">{{ siswa.answered }}/{{ totalQuestions }} dijawab</div>
+            <div class="text-xs text-slate-600">{{ siswa.answered }}/{{ totalQuestions }} dijawab</div>
             <!-- Score Bar -->
             <div class="w-32">
-              <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                 <div class="h-full rounded-full transition-all duration-500"
-                     :class="siswa.score >= 75 ? 'bg-green-500' : siswa.score > 0 ? 'bg-red-500' : 'bg-white/20'"
+                     :class="siswa.score >= 75 ? 'bg-green-500' : siswa.score > 0 ? 'bg-red-500' : 'bg-slate-200'"
                      :style="`width: ${siswa.score}%`"></div>
               </div>
             </div>
@@ -98,7 +98,7 @@
             </div>
             <!-- Status Pill -->
             <div class="w-20 text-right">
-              <span v-if="siswa.answered === 0" class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-slate-500 border border-white/10">Absen</span>
+              <span v-if="siswa.answered === 0" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">Absen</span>
               <span v-else-if="siswa.score >= 75" class="text-[10px] px-2 py-0.5 rounded-full bg-green-500/15 text-green-400 border border-green-500/30">Tuntas</span>
               <span v-else class="text-[10px] px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">Perlu Bimbingan</span>
             </div>
@@ -111,17 +111,17 @@
       </div>
 
       <!-- Analisis Per Soal -->
-      <div class="rounded-2xl border border-white/10 overflow-hidden" style="background: var(--card)">
-        <div class="px-5 py-4 border-b border-white/8">
-          <div class="font-bold text-sm text-white">Analisis Per Butir Soal</div>
+      <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
+        <div class="px-5 py-4 border-b border-slate-200">
+          <div class="font-bold text-sm text-slate-900">Analisis Per Butir Soal</div>
           <div class="text-xs text-slate-500">Persentase siswa yang menjawab benar</div>
         </div>
-        <div class="divide-y divide-white/5">
+        <div class="divide-y divide-slate-200">
           <div v-for="(q, idx) in questionAnalysis" :key="q.id_question" class="flex items-center gap-4 px-5 py-3.5">
             <div class="w-6 text-center text-xs text-slate-600 font-bold">{{ idx + 1 }}</div>
-            <div class="flex-1 text-xs text-slate-300 line-clamp-1">{{ q.pertanyaan }}</div>
+            <div class="flex-1 text-xs text-slate-700 line-clamp-1">{{ q.pertanyaan }}</div>
             <div class="w-40">
-              <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                 <div class="h-full rounded-full transition-all"
                      :class="q.correctPct >= 70 ? 'bg-green-500' : q.correctPct >= 40 ? 'bg-amber-500' : 'bg-red-500'"
                      :style="`width: ${q.correctPct}%`"></div>

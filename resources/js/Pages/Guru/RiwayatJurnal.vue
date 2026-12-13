@@ -11,7 +11,7 @@
       <div 
         v-for="session in sessions" 
         :key="session.id"
-        class="rounded-2xl border border-white/8 overflow-hidden transition-all duration-200 hover:border-white/15"
+        class="rounded-2xl border border-slate-200 overflow-hidden transition-all duration-200 hover:border-slate-200"
         style="background: var(--card)"
       >
         <div class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -22,22 +22,22 @@
               <span class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400">
                 Jam ke-{{ session.jam_ke }}
               </span>
-              <span class="text-xs font-bold px-2 py-0.5 rounded bg-white/5 text-slate-300">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                 🏫 {{ session.kelas }}
               </span>
               <span class="text-[10px] text-slate-500 font-mono">
                 📅 {{ formatDate(session.tanggal) }}
               </span>
             </div>
-            <h3 class="text-base font-black text-white leading-tight">
+            <h3 class="text-base font-black text-slate-900 leading-tight">
               {{ session.mapel }}
             </h3>
           </div>
 
           <!-- MIDDLE: Ringkasan Materi (Jurnal) -->
-          <div class="flex-1 md:max-w-xl bg-white/2 rounded-xl p-3 border border-white/4">
+          <div class="flex-1 md:max-w-xl bg-slate-100 rounded-xl p-3 border border-slate-200">
             <span class="block text-[9px] uppercase font-bold text-slate-500 tracking-wider mb-1">Materi Log / Jurnal</span>
-            <p class="text-xs text-slate-300 italic line-clamp-3">
+            <p class="text-xs text-slate-700 italic line-clamp-3">
               "{{ session.materi_log || '-' }}"
             </p>
           </div>
@@ -46,7 +46,7 @@
           <div class="flex items-center gap-4 justify-between md:justify-end min-w-[150px]">
             <div class="text-right space-y-1">
               <div class="text-[10px] text-slate-500 uppercase font-semibold">Kehadiran Siswa:</div>
-              <div class="text-sm font-bold text-white">
+              <div class="text-sm font-bold text-slate-900">
                 <span class="text-green-400">{{ session.stats.hadir }}</span> / {{ session.stats.total }} Hadir
               </div>
               <div class="flex gap-1.5 text-[9px] font-mono text-slate-500 justify-end">
@@ -61,9 +61,9 @@
       </div>
 
       <!-- Empty state -->
-      <div v-if="sessions.length === 0" class="rounded-2xl border border-white/8 p-12 text-center text-slate-500" style="background: var(--card)">
+      <div v-if="sessions.length === 0" class="rounded-2xl border border-slate-200 p-12 text-center text-slate-500" style="background: var(--card)">
         <div class="text-4xl mb-3">📜</div>
-        <div class="font-bold text-white">Tidak Ada Riwayat Mengajar</div>
+        <div class="font-bold text-slate-900">Tidak Ada Riwayat Mengajar</div>
         <div class="text-xs mt-1 text-slate-600">Anda belum pernah menyelesaikan sesi KBM apa pun.</div>
       </div>
     </div>

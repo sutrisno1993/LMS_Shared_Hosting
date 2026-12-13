@@ -52,9 +52,10 @@ class AuthController extends Controller
         $user = \App\Models\User::where('id_guru', $teacher->id_guru)->first();
         if (!$user) {
             // Jika guru sudah ada di database tapi belum ditautkan ke user, kita buatkan otomatis
+            $teacherDomain = \App\Models\AppSetting::current()->teacher_email_domain ?? 'guru.lms.com';
             $user = \App\Models\User::create([
                 'name' => $teacher->nama_guru,
-                'email' => $teacher->no_wa . '@guru.lms.com',
+                'email' => $teacher->no_wa . '@' . $teacherDomain,
                 'password' => \Illuminate\Support\Facades\Hash::make('password123'),
                 'role' => 'TEACHER',
                 'id_guru' => $teacher->id_guru,
@@ -78,26 +79,37 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
-        $student = \App\Models\Student::where('nisn', $request->nisn)
-            ->orWhere('nis', $request->nisn)
-            ->first();
+        $student = \App\Models\Student::where(function ($q) use ($request) {
+            $q->where('nisn', $request->nisn)
+              ->orWhere('nis', $request->nisn);
+        })->first();
             
         if (!$student) {
+            $inactiveStudent = \App\Models\Student::withoutGlobalScope('active')
+                ->where(function ($q) use ($request) {
+                    $q->where('nisn', $request->nisn)
+                      ->orWhere('nis', $request->nisn);
+                })->first();
+            $errMsg = $inactiveStudent
+                ? 'Akun siswa sudah tidak aktif (status: ' . str_replace('_', ' ', $inactiveStudent->status_siswa) . ').'
+                : 'NISN atau NIS tidak ditemukan.';
+
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'NISN atau NIS tidak ditemukan.'
+                    'message' => $errMsg
                 ], 442);
             }
-            return back()->withErrors(['nisn' => 'NISN atau NIS tidak ditemukan.'])->onlyInput('nisn');
+            return back()->withErrors(['nisn' => $errMsg])->onlyInput('nisn');
         }
 
         $user = \App\Models\User::where('id_siswa', $student->id_siswa)->first();
         if (!$user) {
             // Jika siswa sudah ada di database tapi belum ditautkan ke user, kita buatkan otomatis
+            $studentDomain = \App\Models\AppSetting::current()->student_email_domain ?? 'smk11maret.sch.id';
             $user = \App\Models\User::create([
                 'name' => $student->nama_siswa,
-                'email' => ($student->nisn ?? $student->nis) . '@smk11maret.sch.id',
+                'email' => ($student->nisn ?? $student->nis) . '@' . $studentDomain,
                 'password' => \Illuminate\Support\Facades\Hash::make('password123'),
                 'role' => 'STUDENT',
                 'id_siswa' => $student->id_siswa,

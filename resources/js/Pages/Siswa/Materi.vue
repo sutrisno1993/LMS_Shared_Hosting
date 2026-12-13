@@ -10,7 +10,7 @@
       <!-- Dropdown Pilih Mapel -->
       <div class="flex items-center gap-2 mr-4">
         <label class="text-xs text-slate-500 font-semibold uppercase">Mata Pelajaran:</label>
-        <select v-model="selectedMapelForm" class="bg-[#111827] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white outline-none focus:border-indigo-500">
+        <select v-model="selectedMapelForm" class="bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-indigo-500">
           <option v-for="cs in classSubjects" :key="cs.id_class_subject" :value="cs.id_mapel">
             {{ cs.subject?.nama_mapel }}
           </option>
@@ -23,32 +23,32 @@
       <!-- LEFT 2 COLS: BABS, SUB-MATERI & AKTIVITAS -->
       <div class="lg:col-span-2 space-y-6">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold text-white">Daftar Bab & Modul Belajar</h3>
-          <span class="text-xs text-slate-400">Pilih mapel di bar atas untuk mengganti materi.</span>
+          <h3 class="text-base font-bold text-slate-900">Daftar Bab & Modul Belajar</h3>
+          <span class="text-xs text-slate-600">Pilih mapel di bar atas untuk mengganti materi.</span>
         </div>
 
         <div class="space-y-4">
-          <div v-for="bab in babs" :key="bab.id_bab" class="rounded-2xl border border-white/8 bg-[#1A2035] p-5 space-y-4">
+          <div v-for="bab in babs" :key="bab.id_bab" class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 space-y-4">
             <!-- Bab Header -->
-            <div class="border-b border-white/5 pb-3">
+            <div class="border-b border-slate-200 pb-3">
               <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
                 Bab {{ bab.urutan }} (Semester {{ bab.semester === 'GANJIL' ? '1' : '2' }})
               </span>
-              <h4 class="font-bold text-white text-base mt-2">{{ bab.nama_bab }}</h4>
-              <p class="text-xs text-slate-400 mt-1 leading-relaxed">{{ bab.deskripsi || 'Tidak ada deskripsi bab.' }}</p>
+              <h4 class="font-bold text-slate-900 text-base mt-2">{{ bab.nama_bab }}</h4>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">{{ bab.deskripsi || 'Tidak ada deskripsi bab.' }}</p>
             </div>
 
             <!-- Sub Materis / Handout list -->
-            <div class="space-y-3 pl-4 border-l border-white/10">
+            <div class="space-y-3 pl-4 border-l border-slate-200">
               <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Bahan Pembahasan & Sub-Materi</div>
               
-              <div v-for="sub in bab.sub_materis" :key="sub.id_sub_materi" class="bg-white/2 rounded-xl p-4 border border-white/5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/3 pb-2">
+              <div v-for="sub in bab.sub_materis" :key="sub.id_sub_materi" class="bg-slate-100 rounded-xl p-4 border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                   <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded text-[8px] font-bold tracking-wider bg-white/10 text-slate-300">
+                    <span class="px-2 py-0.5 rounded text-[8px] font-bold tracking-wider bg-slate-100 text-slate-700">
                       {{ sub.tipe }}
                     </span>
-                    <h5 class="text-xs font-bold text-slate-200">{{ sub.judul }}</h5>
+                    <h5 class="text-xs font-bold text-slate-800">{{ sub.judul }}</h5>
                   </div>
                   
                   <div class="flex items-center gap-2">
@@ -76,16 +76,16 @@
                 <div class="space-y-2">
                   <span class="block text-[8px] font-bold text-slate-500 uppercase tracking-widest">Aktivitas yang Harus Diikuti:</span>
                   
-                  <div v-for="akt in sub.aktivitas_pembelajarans" :key="akt.id_aktivitas" class="bg-black/15 border border-white/5 rounded-xl p-3 flex items-start justify-between gap-3">
+                  <div v-for="akt in sub.aktivitas_pembelajarans" :key="akt.id_aktivitas" class="bg-black/15 border border-slate-200 rounded-xl p-3 flex items-start justify-between gap-3">
                     <div class="space-y-1">
                       <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="px-1.5 py-0.2 bg-green-500/10 text-green-400 border border-green-500/20 text-[8px] font-bold rounded">
                           {{ akt.tipe_aktivitas }}
                         </span>
-                        <span class="text-xs font-bold text-slate-300">{{ akt.nama_aktivitas }}</span>
+                        <span class="text-xs font-bold text-slate-700">{{ akt.nama_aktivitas }}</span>
                         <span v-if="akt.status_wajib" class="text-[8px] text-rose-400 font-extrabold uppercase border border-rose-400/20 bg-rose-400/5 px-1 py-0.2 rounded">Wajib</span>
                       </div>
-                      <p class="text-[11px] text-slate-400 leading-normal">{{ akt.deskripsi }}</p>
+                      <p class="text-[11px] text-slate-600 leading-normal">{{ akt.deskripsi }}</p>
                     </div>
                   </div>
 
@@ -101,7 +101,7 @@
             </div>
           </div>
 
-          <div v-if="!babs || babs.length === 0" class="py-12 border border-dashed border-white/10 rounded-2xl text-center text-xs text-slate-500 bg-[#1A2035]">
+          <div v-if="!babs || babs.length === 0" class="py-12 border border-dashed border-slate-200 rounded-2xl text-center text-xs text-slate-500 bg-[#ffffff]">
             Belum ada materi pembelajaran yang dipetakan oleh guru untuk mapel ini.
           </div>
         </div>
@@ -110,13 +110,13 @@
       <!-- RIGHT 1 COL: TP PROGRESS (KKM TRACKING) -->
       <div class="space-y-6">
         <div>
-          <h3 class="text-base font-bold text-white">Status Ketercapaian TP</h3>
-          <p class="text-xs text-slate-400">Laporan pemenuhan Kriteria Ketuntasan Minimal (KKM) mata pelajaran</p>
+          <h3 class="text-base font-bold text-slate-900">Status Ketercapaian TP</h3>
+          <p class="text-xs text-slate-600">Laporan pemenuhan Kriteria Ketuntasan Minimal (KKM) mata pelajaran</p>
         </div>
 
-        <div class="rounded-2xl border border-white/8 bg-[#1A2035] p-5 space-y-4">
-          <div class="flex items-center justify-between border-b border-white/5 pb-3">
-            <span class="text-xs font-bold text-slate-300">Target Belajar Mapel Ini</span>
+        <div class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <span class="text-xs font-bold text-slate-700">Target Belajar Mapel Ini</span>
             <span class="text-xs font-bold text-indigo-400">KKM: {{ kkm }}</span>
           </div>
 
@@ -124,11 +124,11 @@
             <div 
               v-for="tp in tpProgress" 
               :key="tp.id_tp"
-              class="rounded-xl border p-3.5 space-y-2 bg-white/2"
-              :class="tp.status === 'TERCAPAI' ? 'border-emerald-500/20' : 'border-white/5'"
+              class="rounded-xl border p-3.5 space-y-2 bg-slate-100"
+              :class="tp.status === 'TERCAPAI' ? 'border-emerald-500/20' : 'border-slate-200'"
             >
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold font-mono text-slate-300">{{ tp.kode_tp }}</span>
+                <span class="text-xs font-bold font-mono text-slate-700">{{ tp.kode_tp }}</span>
                 
                 <span 
                   v-if="tp.status === 'TERCAPAI'"
@@ -144,12 +144,12 @@
                 </span>
                 <span 
                   v-else
-                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-slate-500/10 text-slate-400 border border-white/5"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-slate-500/10 text-slate-600 border border-slate-200"
                 >
                   ⚪ Belum Dinilai
                 </span>
               </div>
-              <p class="text-xs text-slate-300 leading-normal">{{ tp.deskripsi_tp }}</p>
+              <p class="text-xs text-slate-700 leading-normal">{{ tp.deskripsi_tp }}</p>
             </div>
 
             <div v-if="!tpProgress || tpProgress.length === 0" class="text-center py-6 text-xs text-slate-500">
@@ -163,15 +163,15 @@
 
     <!-- TEXT CONTENT READER MODAL -->
     <div v-if="showReaderModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-[#1F2937] border border-white/10 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-white/3">
-          <h3 class="font-bold text-white text-sm">📖 Baca Materi: {{ activeSub?.judul }}</h3>
-          <button @click="showReaderModal = false" class="text-slate-400 hover:text-white transition-colors">✕</button>
+      <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-100">
+          <h3 class="font-bold text-slate-900 text-sm">📖 Baca Materi: {{ activeSub?.judul }}</h3>
+          <button @click="showReaderModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
-        <div class="p-6 max-h-[400px] overflow-y-auto custom-scrollbar text-sm text-slate-200 space-y-4 whitespace-pre-line leading-relaxed">
+        <div class="p-6 max-h-[400px] overflow-y-auto custom-scrollbar text-sm text-slate-800 space-y-4 whitespace-pre-line leading-relaxed">
           {{ activeSub?.konten }}
         </div>
-        <div class="px-6 py-4 border-t border-white/5 bg-white/3 flex justify-end shrink-0">
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-100 flex justify-end shrink-0">
           <button @click="showReaderModal = false" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">
             Selesai Membaca
           </button>

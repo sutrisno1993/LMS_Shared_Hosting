@@ -6,8 +6,8 @@
   >
     <div class="mb-6 flex justify-between items-center">
       <div>
-        <h2 class="text-2xl font-black text-white tracking-tight">Manajemen Guru Piket</h2>
-        <p class="text-slate-400 text-sm mt-1">Atur penugasan shift piket per hari.</p>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Manajemen Guru Piket</h2>
+        <p class="text-slate-600 text-sm mt-1">Atur penugasan shift piket per hari.</p>
       </div>
       <button 
         @click="updateSemuaPiket"
@@ -18,21 +18,21 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div v-for="hari in hariList" :key="hari" class="bg-[#18181B] border border-white/10 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+      <div v-for="hari in hariList" :key="hari" class="bg-[#ffffff] border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
         <!-- Card Header -->
-        <div class="px-5 py-4 border-b border-white/10 bg-white/5 flex items-center gap-3">
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-100 flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-black">
             {{ hari.substring(0,3) }}
           </div>
-          <h3 class="text-lg font-bold text-white tracking-wide">{{ hari }}</h3>
+          <h3 class="text-lg font-bold text-slate-900 tracking-wide">{{ hari }}</h3>
         </div>
         
         <!-- Card Body -->
         <div class="p-5 flex-1 flex flex-col gap-4">
           <!-- Piket Pagi -->
           <div>
-            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Shift Pagi</label>
-            <select v-model="assignments.PAGI[hari]" class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all appearance-none">
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Shift Pagi</label>
+            <select v-model="assignments.PAGI[hari]" class="w-full bg-slate-100 border border-slate-200 text-slate-900 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all appearance-none">
               <option :value="null">-- Kosong --</option>
               <option v-for="guru in teachers" :key="guru.id_guru" :value="guru.id_guru">
                 {{ guru.nama_guru }}
@@ -41,8 +41,8 @@
           </div>
           <!-- Piket Siang -->
           <div>
-            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Shift Siang</label>
-            <select v-model="assignments.SIANG[hari]" class="w-full bg-white/5 border border-white/10 text-white rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all appearance-none">
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Shift Siang</label>
+            <select v-model="assignments.SIANG[hari]" class="w-full bg-slate-100 border border-slate-200 text-slate-900 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all appearance-none">
               <option :value="null">-- Kosong --</option>
               <option v-for="guru in teachers" :key="guru.id_guru" :value="guru.id_guru">
                 {{ guru.nama_guru }}

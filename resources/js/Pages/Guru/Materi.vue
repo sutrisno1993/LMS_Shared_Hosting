@@ -18,8 +18,8 @@
     <div class="space-y-6 max-w-5xl mx-auto">
       
       <!-- List Materi Table/Grid -->
-      <div class="rounded-2xl border border-white/8 overflow-hidden" style="background: var(--card)">
-        <div class="px-5 py-4 border-b border-white/8 flex items-center justify-between">
+      <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
           <h3 class="font-bold text-sm">Daftar Materi Yang Diunggah</h3>
           <div class="text-xs text-slate-500 font-mono">{{ materials.length }} berkas</div>
         </div>
@@ -28,7 +28,7 @@
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="border-b border-white/8 text-[11px] text-slate-600 uppercase tracking-widest font-bold">
+              <tr class="border-b border-slate-200 text-[11px] text-slate-600 uppercase tracking-widest font-bold">
                 <th class="px-6 py-4">Judul & Mapel</th>
                 <th class="px-6 py-4">Kelas</th>
                 <th class="px-6 py-4">File</th>
@@ -37,11 +37,11 @@
                 <th class="px-6 py-4 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/5 text-xs">
-              <tr v-for="item in materials" :key="item.id_materi" class="hover:bg-white/2 transition-colors">
+            <tbody class="divide-y divide-slate-200 text-xs">
+              <tr v-for="item in materials" :key="item.id_materi" class="hover:bg-slate-100 transition-colors">
                 <td class="px-6 py-4">
-                  <div class="font-bold text-white text-sm">{{ item.judul }}</div>
-                  <div class="text-[10px] text-slate-400 mt-0.5">{{ item.subject?.nama_mapel || '-' }}</div>
+                  <div class="font-bold text-slate-900 text-sm">{{ item.judul }}</div>
+                  <div class="text-[10px] text-slate-600 mt-0.5">{{ item.subject?.nama_mapel || '-' }}</div>
                   <div v-if="item.deskripsi" class="text-[10px] text-slate-600 mt-1 italic max-w-xs truncate">{{ item.deskripsi }}</div>
                 </td>
                 <td class="px-6 py-4">
@@ -52,22 +52,22 @@
                 <td class="px-6 py-4">
                   <div class="flex items-center gap-2 max-w-xs">
                     <span class="text-lg">📄</span>
-                    <span class="truncate font-mono text-[11px] text-slate-400" :title="item.file_name">
+                    <span class="truncate font-mono text-[11px] text-slate-600" :title="item.file_name">
                       {{ item.file_name }}
                     </span>
                   </div>
                 </td>
-                <td class="px-6 py-4 font-mono text-slate-400">
+                <td class="px-6 py-4 font-mono text-slate-600">
                   {{ formatBytes(item.file_size) }}
                 </td>
-                <td class="px-6 py-4 text-slate-400">
+                <td class="px-6 py-4 text-slate-600">
                   {{ formatDate(item.created_at) }}
                 </td>
                 <td class="px-6 py-4 text-right">
                   <div class="flex items-center justify-end gap-2">
                     <a 
                       :href="`/guru/materi/${item.id_materi}/download`" 
-                      class="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors"
+                      class="p-2 bg-slate-100 hover:bg-slate-100 rounded-lg text-slate-600 hover:text-slate-900 transition-colors"
                       title="Unduh Berkas"
                     >
                       ⬇️
@@ -99,19 +99,19 @@
       <!-- Upload Modal (Glassmorphism Overlay) -->
       <div v-if="showUploadModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
         <div 
-          class="w-full max-w-lg rounded-2xl border border-white/10 p-6 space-y-5 shadow-2xl relative"
+          class="w-full max-w-lg rounded-2xl border border-slate-200 p-6 space-y-5 shadow-2xl relative"
           style="background: var(--card)"
         >
           <!-- Close button -->
           <button 
             @click="showUploadModal = false" 
-            class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg font-bold"
+            class="absolute top-4 right-4 text-slate-600 hover:text-slate-900 text-lg font-bold"
           >
             ✕
           </button>
 
           <div>
-            <h3 class="text-base font-bold text-white">Unggah Materi Baru</h3>
+            <h3 class="text-base font-bold text-slate-900">Unggah Materi Baru</h3>
             <p class="text-xs text-slate-500 mt-0.5">Berkas akan langsung dibagikan ke siswa di kelas pilihan.</p>
           </div>
 
@@ -119,35 +119,35 @@
             
             <!-- Judul -->
             <div class="space-y-1.5">
-              <label class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Judul Materi</label>
+              <label class="text-[10px] text-slate-600 uppercase tracking-widest font-semibold">Judul Materi</label>
               <input 
                 v-model="form.judul" 
                 type="text" 
                 required 
                 placeholder="Contoh: Modul 1 Jaringan Dasar"
-                class="w-full bg-white/5 border border-white/8 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-600 outline-none focus:border-indigo-500/50"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-600 outline-none focus:border-indigo-500/50"
               />
             </div>
 
             <!-- Deskripsi -->
             <div class="space-y-1.5">
-              <label class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Deskripsi / Catatan Tambahan (Opsional)</label>
+              <label class="text-[10px] text-slate-600 uppercase tracking-widest font-semibold">Deskripsi / Catatan Tambahan (Opsional)</label>
               <textarea 
                 v-model="form.deskripsi" 
                 rows="3"
                 placeholder="Contoh: Baca halaman 5-20 dan buat rangkuman materi..."
-                class="w-full bg-white/5 border border-white/8 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-600 outline-none focus:border-indigo-500/50 resize-none"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-600 outline-none focus:border-indigo-500/50 resize-none"
               ></textarea>
             </div>
 
             <div class="grid grid-cols-2 gap-4">
               <!-- Kelas -->
               <div class="space-y-1.5">
-                <label class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Kelas Tujuan</label>
+                <label class="text-[10px] text-slate-600 uppercase tracking-widest font-semibold">Kelas Tujuan</label>
                 <select 
                   v-model="form.id_kelas" 
                   required 
-                  class="w-full bg-white/5 border border-white/8 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-600 outline-none focus:border-indigo-500/50"
+                  class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-600 outline-none focus:border-indigo-500/50"
                 >
                   <option value="" disabled>Pilih Kelas...</option>
                   <option v-for="c in kelasList" :key="c.id_kelas" :value="c.id_kelas">{{ c.nama_kelas }}</option>
@@ -156,11 +156,11 @@
 
               <!-- Mapel -->
               <div class="space-y-1.5">
-                <label class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Mata Pelajaran</label>
+                <label class="text-[10px] text-slate-600 uppercase tracking-widest font-semibold">Mata Pelajaran</label>
                 <select 
                   v-model="form.id_mapel" 
                   required 
-                  class="w-full bg-white/5 border border-white/8 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-600 outline-none focus:border-indigo-500/50"
+                  class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder-slate-600 outline-none focus:border-indigo-500/50"
                 >
                   <option value="" disabled>Pilih Mapel...</option>
                   <option v-for="m in mapelList" :key="m.id_mapel" :value="m.id_mapel">{{ m.nama_mapel }}</option>
@@ -170,9 +170,9 @@
 
             <!-- File Upload Input -->
             <div class="space-y-1.5">
-              <label class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Berkas Bahan Ajar (Maks 20MB)</label>
+              <label class="text-[10px] text-slate-600 uppercase tracking-widest font-semibold">Berkas Bahan Ajar (Maks 20MB)</label>
               <div 
-                class="border-2 border-dashed border-white/8 hover:border-indigo-500/50 rounded-2xl p-6 text-center transition-colors relative cursor-pointer"
+                class="border-2 border-dashed border-slate-200 hover:border-indigo-500/50 rounded-2xl p-6 text-center transition-colors relative cursor-pointer"
                 @click="$refs.fileInput.click()"
               >
                 <input 
@@ -184,12 +184,12 @@
                 />
                 <div v-if="!selectedFile" class="space-y-2">
                   <div class="text-3xl">📁</div>
-                  <div class="text-xs font-bold text-slate-300">Pilih berkas dari komputer Anda</div>
+                  <div class="text-xs font-bold text-slate-700">Pilih berkas dari komputer Anda</div>
                   <div class="text-[10px] text-slate-600">Mendukung PDF, PPT, Doc, Zip, Image, dll.</div>
                 </div>
                 <div v-else class="space-y-2">
                   <div class="text-3xl text-indigo-400">📄</div>
-                  <div class="text-xs font-bold text-white truncate max-w-xs mx-auto">{{ selectedFile.name }}</div>
+                  <div class="text-xs font-bold text-slate-900 truncate max-w-xs mx-auto">{{ selectedFile.name }}</div>
                   <div class="text-[10px] text-slate-500 font-mono">{{ formatBytes(selectedFile.size) }}</div>
                   <div class="text-[10px] text-indigo-400 underline">Ganti berkas</div>
                 </div>
@@ -201,7 +201,7 @@
               <button 
                 type="button" 
                 @click="showUploadModal = false" 
-                class="flex-1 py-3 rounded-xl border border-white/8 text-xs font-bold text-slate-400 hover:text-white hover:bg-white/5 transition-all"
+                class="flex-1 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all"
               >
                 Batal
               </button>

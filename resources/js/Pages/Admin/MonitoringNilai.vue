@@ -10,18 +10,18 @@
       
       <!-- Stats Header -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="p-6 rounded-2xl border border-white/10 relative overflow-hidden" style="background: var(--card)">
-          <div class="text-sm font-semibold text-slate-400 mb-2">Total Kelas Dipantau</div>
-          <div class="text-4xl font-bold text-white">{{ classesData.length }}</div>
+        <div class="p-6 rounded-2xl border border-slate-200 relative overflow-hidden" style="background: var(--card)">
+          <div class="text-sm font-semibold text-slate-600 mb-2">Total Kelas Dipantau</div>
+          <div class="text-4xl font-bold text-slate-900">{{ classesData.length }}</div>
           <div class="absolute -right-4 -bottom-4 text-8xl opacity-5">🏫</div>
         </div>
-        <div class="p-6 rounded-2xl border border-white/10 relative overflow-hidden" style="background: var(--card)">
-          <div class="text-sm font-semibold text-slate-400 mb-2">Total Siswa</div>
+        <div class="p-6 rounded-2xl border border-slate-200 relative overflow-hidden" style="background: var(--card)">
+          <div class="text-sm font-semibold text-slate-600 mb-2">Total Siswa</div>
           <div class="text-4xl font-bold text-indigo-400">{{ totalSemuaSiswa }}</div>
           <div class="absolute -right-4 -bottom-4 text-8xl opacity-5">👥</div>
         </div>
         <div class="p-6 rounded-2xl border border-red-500/20 bg-red-500/5 relative overflow-hidden">
-          <div class="text-sm font-semibold text-red-400 mb-2">Butuh Perbaikan (< KKM 75)</div>
+          <div class="text-sm font-semibold text-red-400 mb-2">Butuh Perbaikan (&lt; KKM {{ defaultKkm }})</div>
           <div class="text-4xl font-bold text-red-500">{{ totalSemuaKurang }}</div>
           <div class="absolute -right-4 -bottom-4 text-8xl opacity-5">⚠️</div>
         </div>
@@ -32,24 +32,24 @@
         <div 
           v-for="kelas in classesData" 
           :key="kelas.id_kelas"
-          class="rounded-2xl border border-white/10 overflow-hidden transition-all duration-300"
-          :class="activeClass === kelas.id_kelas ? 'ring-2 ring-indigo-500/50' : 'hover:border-white/20'"
+          class="rounded-2xl border border-slate-200 overflow-hidden transition-all duration-300"
+          :class="activeClass === kelas.id_kelas ? 'ring-2 ring-indigo-500/50' : 'hover:border-slate-200'"
           style="background: var(--card)"
         >
           <!-- Accordion Header -->
           <div 
             @click="toggleKelas(kelas.id_kelas)"
             class="p-5 flex items-center justify-between cursor-pointer group"
-            :class="activeClass === kelas.id_kelas ? 'bg-white/5' : ''"
+            :class="activeClass === kelas.id_kelas ? 'bg-slate-100' : ''"
           >
             <div class="flex items-center gap-4">
               <div class="w-12 h-12 rounded-xl bg-indigo-500/20 flex items-center justify-center text-xl text-indigo-400 font-bold group-hover:scale-110 transition-transform">
                 {{ kelas.nama_kelas.substring(0, 2) }}
               </div>
               <div>
-                <h3 class="text-lg font-bold text-white">{{ kelas.nama_kelas }}</h3>
-                <div class="text-sm text-slate-400 flex items-center gap-2">
-                  <span class="px-2 py-0.5 rounded bg-white/10 text-xs font-semibold">Wali: {{ kelas.nama_wali }}</span>
+                <h3 class="text-lg font-bold text-slate-900">{{ kelas.nama_kelas }}</h3>
+                <div class="text-sm text-slate-600 flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-slate-100 text-xs font-semibold">Wali: {{ kelas.nama_wali }}</span>
                   <span class="text-xs">{{ kelas.total_siswa }} Siswa</span>
                 </div>
               </div>
@@ -57,7 +57,7 @@
             
             <div class="flex items-center gap-6">
               <div class="text-right">
-                <div class="text-xs font-semibold text-slate-400 mb-1">Status</div>
+                <div class="text-xs font-semibold text-slate-600 mb-1">Status</div>
                 <div v-if="kelas.total_kurang > 0" class="px-3 py-1 rounded-full bg-red-500/20 text-red-400 text-xs font-bold animate-pulse">
                   {{ kelas.total_kurang }} Siswa Kurang
                 </div>
@@ -80,7 +80,7 @@
           </div>
 
           <!-- Accordion Body: Student List -->
-          <div v-show="activeClass === kelas.id_kelas" class="border-t border-white/5 p-5 bg-black/20">
+          <div v-show="activeClass === kelas.id_kelas" class="border-t border-slate-200 p-5 bg-black/20">
             <div v-if="kelas.students.length === 0" class="text-center py-8 text-slate-500">
               Belum ada data siswa di kelas ini.
             </div>
@@ -88,18 +88,18 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr>
-                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-white/5 w-16">No</th>
-                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-white/5">NIS</th>
-                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-white/5">Nama Siswa</th>
-                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-white/5 text-center">Rata-rata Nilai</th>
-                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-white/5 text-center">Status</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200 w-16">No</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200">NIS</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200">Nama Siswa</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200 text-center">Rata-rata Nilai</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200 text-center">Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(siswa, idx) in kelas.students" :key="siswa.id_siswa" class="hover:bg-white/5 transition-colors group">
-                    <td class="px-4 py-3 text-sm text-slate-400">{{ idx + 1 }}</td>
-                    <td class="px-4 py-3 text-sm font-mono text-slate-300">{{ siswa.nis }}</td>
-                    <td class="px-4 py-3 text-sm font-semibold text-white">{{ siswa.nama_siswa }}</td>
+                  <tr v-for="(siswa, idx) in kelas.students" :key="siswa.id_siswa" class="hover:bg-slate-100 transition-colors group">
+                    <td class="px-4 py-3 text-sm text-slate-600">{{ idx + 1 }}</td>
+                    <td class="px-4 py-3 text-sm font-mono text-slate-700">{{ siswa.nis }}</td>
+                    <td class="px-4 py-3 text-sm font-semibold text-slate-900">{{ siswa.nama_siswa }}</td>
                     <td class="px-4 py-3 text-center">
                       <span v-if="siswa.avg_score > 0" class="text-sm font-bold" :class="siswa.status === 'KURANG' ? 'text-red-400' : 'text-green-400'">
                         {{ siswa.avg_score }}
@@ -135,7 +135,8 @@ import { Head } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({
-  classesData: Array
+  classesData: Array,
+  defaultKkm: { type: Number, default: 75 },
 });
 
 const activeClass = ref(null);
@@ -157,7 +158,7 @@ const hubungiWali = (kelas) => {
   const siswaKurang = kelas.students.filter(s => s.status === 'KURANG');
   
   let msg = `Halo Bapak/Ibu ${kelas.nama_wali}, Wali Kelas ${kelas.nama_kelas}.\n\n`;
-  msg += `Kami dari Tim Kurikulum ingin menginformasikan bahwa berdasarkan pantauan sistem LMS, terdapat ${siswaKurang.length} siswa di kelas Bapak/Ibu yang memiliki *rata-rata nilai di bawah KKM (75)*.\n\n`;
+  msg += `Kami dari Tim Kurikulum ingin menginformasikan bahwa berdasarkan pantauan sistem LMS, terdapat ${siswaKurang.length} siswa di kelas Bapak/Ibu yang memiliki *rata-rata nilai di bawah KKM (${props.defaultKkm})*.\n\n`;
   msg += `Mohon bantuan Bapak/Ibu untuk segera menindaklanjuti siswa-siswa berikut:\n`;
   
   siswaKurang.forEach((s, idx) => {

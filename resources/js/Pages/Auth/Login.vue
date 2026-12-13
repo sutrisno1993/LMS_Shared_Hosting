@@ -2,7 +2,7 @@
   <Head title="Login" />
 
   <div class="min-h-screen flex items-center justify-center relative overflow-hidden"
-       style="background: linear-gradient(135deg, #0F0C29 0%, #302B63 50%, #24243e 100%)">
+       style="background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 50%, #f5f3ff 100%)">
 
     <!-- Animated background orbs -->
     <div class="absolute w-96 h-96 rounded-full opacity-30 blur-3xl animate-pulse"
@@ -26,7 +26,7 @@
                style="width:72px;height:72px;">
             🎓
           </div>
-          <h1 class="text-xl font-bold text-white">LMS SMK 11 Maret</h1>
+          <h1 class="text-xl font-bold text-slate-900">LMS SMK 11 Maret</h1>
           <p class="text-xs text-slate-500 mt-1">Learning Management System — TP 2026/2027</p>
         </div>
 
@@ -43,7 +43,7 @@
                 'flex flex-col items-center py-2.5 rounded-xl border text-xs font-medium transition-all duration-150',
                 form.role === role.value
                   ? 'bg-indigo-500/20 border-indigo-500/50 text-white'
-                  : 'bg-white/5 border-white/10 text-slate-400 hover:border-indigo-500/30 hover:text-slate-200'
+                  : 'bg-slate-100 border-slate-200 text-slate-600 hover:border-indigo-500/30 hover:text-slate-800'
               ]"
             >
               <span class="text-lg mb-1">{{ role.icon }}</span>
@@ -63,7 +63,7 @@
                 type="email"
                 required
                 placeholder="nama@smk11maret.sch.id"
-                class="w-full bg-white/5 border border-white/10 rounded-xl py-3.5 pl-10 pr-4 text-sm text-white placeholder-slate-600 outline-none focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl py-3.5 pl-10 pr-4 text-sm text-white placeholder-slate-600 outline-none focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20 transition-all"
               />
             </div>
             <p v-if="form.errors.email" class="text-red-400 text-xs mt-1">{{ form.errors.email }}</p>
@@ -78,10 +78,10 @@
                 :type="showPass ? 'text' : 'password'"
                 required
                 placeholder="••••••••"
-                class="w-full bg-white/5 border border-white/10 rounded-xl py-3.5 pl-10 pr-10 text-sm text-white placeholder-slate-600 outline-none focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl py-3.5 pl-10 pr-10 text-sm text-white placeholder-slate-600 outline-none focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20 transition-all"
               />
               <button type="button" @click="showPass = !showPass"
-                class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400 transition-colors text-sm">
+                class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-600 transition-colors text-sm">
                 {{ showPass ? '🙈' : '👁️' }}
               </button>
             </div>
@@ -95,7 +95,7 @@
           <button
             type="submit"
             :disabled="form.processing"
-            class="w-full relative overflow-hidden py-4 rounded-xl text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
+            class="w-full relative overflow-hidden py-4 rounded-xl text-sm font-semibold text-slate-900 transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
             style="background: linear-gradient(135deg, #4F46E5, #7C3AED); box-shadow: 0 8px 20px rgba(79,70,229,0.4);"
           >
             <span v-if="!form.processing">Masuk ke Dashboard →</span>
@@ -111,7 +111,7 @@
           </button>
         </form>
 
-        <div class="mt-6 border-t border-white/8 pt-5 flex items-center justify-center gap-2 text-xs text-slate-600">
+        <div class="mt-6 border-t border-slate-200 pt-5 flex items-center justify-center gap-2 text-xs text-slate-600">
           <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
           Secure Login — SMK 11 Maret &nbsp;|&nbsp; Laravel 12 + Inertia.js
         </div>

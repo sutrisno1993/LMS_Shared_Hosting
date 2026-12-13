@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AppSetting;
+use App\Models\KbmSession;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,31 +13,37 @@ use Carbon\Carbon;
 
 class EnsureDailyKbmGenerated
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
-        // Hanya cek jika request bukan untuk API atau aset statis, dan jika user sudah login
         if ($request->is('admin/*') || $request->is('guru/*') || $request->is('walikelas/*') || $request->is('siswa/*')) {
             $today = Carbon::today()->toDateString();
+
+            $operationMode = 'PRO';
+            try {
+                $operationMode = AppSetting::current()->operation_mode ?? 'PRO';
+            } catch (\Exception $e) {
+                $operationMode = 'PRO';
+            }
+
+            if ($operationMode === 'SIMPLE') {
+                // Mode Sederhana: TIDAK auto-generate jadwal & TIDAK ada auto-ALPA.
+                // Hanya tutup otomatis sesi AKTIF dari hari-hari sebelumnya (pergantian hari).
+                $this->closeYesterdaySimpleSessions($today);
+                return $next($request);
+            }
+
+            // Mode Pro / Expert: Auto-generate dari timetable + cek ALPA real-time
             $cacheKey = 'kbm_generated_' . $today;
 
             if (!Cache::has($cacheKey)) {
-                // Generate KBM untuk hari ini
-                // Gunakan date parameter sesuai dengan waktu mock yang aktif
                 Artisan::call('kbm:generate-today', [
                     '--date' => $today
                 ]);
 
-                // Simpan flag di cache sampai akhir hari (berdasarkan waktu mock/asli)
                 $endOfDay = Carbon::today()->endOfDay();
                 Cache::put($cacheKey, true, $endOfDay);
             }
 
-            // Jalankan pengecekan ALPA Guru secara real-time
             $this->checkTeacherAlpa($today);
         }
 
@@ -43,7 +51,39 @@ class EnsureDailyKbmGenerated
     }
 
     /**
-     * Periksa sesi KBM PENDING yang sudah lewat waktu selesainya, lalu tandai Guru sebagai ALPA
+     * Mode Sederhana: Pada pergantian hari, sesi yang lupa diklik 'Selesai' otomatis ditutup.
+     * Tetap dihitung sebagai mengajar (SELESAI + HADIR) jika absensi siswa sudah disimpan.
+     */
+    private function closeYesterdaySimpleSessions(string $today): void
+    {
+        $staleSessions = KbmSession::where('tanggal', '<', $today)
+            ->whereIn('status_sesi', ['AKTIF', 'SCANNING'])
+            ->get();
+
+        foreach ($staleSessions as $session) {
+            $attendanceSaved = $session->attendances()
+                ->where('metode', 'MANUAL_GURU')
+                ->exists();
+
+            if ($attendanceSaved) {
+                $session->update([
+                    'status_sesi' => 'SELESAI',
+                    'status_guru' => 'HADIR',
+                    'waktu_scan_keluar' => Carbon::parse($session->tanggal)->endOfDay(),
+                ]);
+            } else {
+                // Ditutup namun tidak dihitung jam mengajar karena absensi belum pernah disimpan
+                $session->update([
+                    'status_sesi' => 'KOSONG',
+                    'status_guru' => 'PENDING',
+                    'waktu_scan_keluar' => Carbon::parse($session->tanggal)->endOfDay(),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Mode Pro: Periksa sesi KBM PENDING yang sudah lewat waktu selesainya, lalu tandai Guru sebagai ALPA
      */
     private function checkTeacherAlpa($today)
     {
@@ -53,17 +93,15 @@ class EnsureDailyKbmGenerated
         $days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
         $hariEnum = strtoupper($days[$dayIndex]);
 
-        // 1. Sesi KBM hari-hari sebelumnya yang masih PENDING otomatis menjadi KOSONG & ALPA
-        \App\Models\KbmSession::where('tanggal', '<', $today)
+        KbmSession::where('tanggal', '<', $today)
             ->where('status_sesi', 'PENDING')
             ->update([
                 'status_sesi' => 'KOSONG',
                 'status_guru' => 'ALPA'
             ]);
 
-        // 2. Sesi KBM hari ini yang sudah lewat jam selesainya tapi masih belum selesai
         if ($hariEnum !== 'MINGGU') {
-            $sessionsToday = \App\Models\KbmSession::with(['clas'])
+            $sessionsToday = KbmSession::with(['clas'])
                 ->where('tanggal', $today)
                 ->whereIn('status_sesi', ['PENDING', 'SCANNING', 'AKTIF'])
                 ->get();
@@ -82,7 +120,6 @@ class EnsureDailyKbmGenerated
                                 $session->status_sesi = 'KOSONG';
                                 $session->status_guru = 'ALPA';
                             } else {
-                                // Jika sudah SCANNING/AKTIF tapi lupa ditutup sampai lewat jam sesi
                                 $session->status_sesi = 'SELESAI';
                             }
                             $session->save();

@@ -2,27 +2,229 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Inertia\Inertia;
+use App\Models\Clas;
+use App\Models\ClassSubject;
 use App\Models\GradeConfig;
+use App\Models\ReportCard;
+use App\Models\SchoolGradingConfig;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class AdminConfigController extends Controller
 {
     public function gradeConfigIndex()
     {
-        // Ambil konfigurasi global (ID=1). Jika belum ada, buat baru dengan default 40:40:20.
         $config = GradeConfig::firstOrCreate(
             ['id' => 1],
-            ['bobot_formatif' => 40, 'bobot_sumatif' => 40, 'bobot_absensi' => 20]
+            ['bobot_formatif' => 0, 'bobot_sumatif' => 100, 'bobot_absensi' => 0]
         );
 
+        $midConfig = SchoolGradingConfig::firstOrCreate(
+            ['tipe_rapor' => 'TENGAH_SEMESTER'],
+            [
+                'skema_penilaian' => 'MURNI_TP',
+                'bobot_sumatif_tp' => 100,
+                'bobot_absensi' => 0,
+                'bobot_formatif' => 0,
+                'bobot_sts' => 0,
+                'bobot_sas' => 0,
+                'bobot_tugas' => 0,
+                'kebijakan_remedial' => 'BATAS_KKTP',
+                'policy_version' => '2026.1-KM',
+                'is_active' => true,
+            ]
+        );
+
+        $endConfig = SchoolGradingConfig::firstOrCreate(
+            ['tipe_rapor' => 'AKHIR_SEMESTER'],
+            [
+                'skema_penilaian' => 'MURNI_TP',
+                'bobot_sumatif_tp' => 100,
+                'bobot_absensi' => 0,
+                'bobot_formatif' => 0,
+                'bobot_sts' => 0,
+                'bobot_sas' => 0,
+                'bobot_tugas' => 0,
+                'kebijakan_remedial' => 'BATAS_KKTP',
+                'policy_version' => '2026.1-KM',
+                'is_active' => true,
+            ]
+        );
+
+        $staffUsers = User::whereIn('role', ['ADMIN', 'TEACHER'])
+            ->orderBy('role')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'role', 'can_monitor_curriculum', 'monitoring_class_ids']);
+
+        $activeClasses = Clas::where('is_active', true)
+            ->orderBy('nama_kelas')
+            ->get(['id_kelas', 'nama_kelas']);
+
         return Inertia::render('Admin/GradeConfig', [
-            'gradeConfig' => $config
+            'gradeConfig' => $config,
+            'midConfig' => $midConfig,
+            'endConfig' => $endConfig,
+            'staffUsers' => $staffUsers,
+            'activeClasses' => $activeClasses,
         ]);
     }
 
     public function gradeConfigUpdate(Request $request)
     {
+        // Mode Kurikulum Merdeka Baru: MURNI_TP atau KOMBINASI_TP_SAS
+        if ($request->filled('skema_penilaian') && in_array($request->input('skema_penilaian'), ['MURNI_TP', 'KOMBINASI_TP_SAS'], true)) {
+            $skema = $request->input('skema_penilaian');
+            $validated = $request->validate([
+                'skema_penilaian' => 'required|in:MURNI_TP,KOMBINASI_TP_SAS',
+                'kebijakan_remedial' => 'required|in:BATAS_KKTP,NILAI_TERAKHIR,RATA_RATA',
+                'policy_version' => 'nullable|string|max:30',
+                'mid.bobot_sumatif_tp' => 'nullable|integer|min:0|max:100',
+                'mid.bobot_sts' => 'nullable|integer|min:0|max:100',
+                'end.bobot_sumatif_tp' => 'nullable|integer|min:0|max:100',
+                'end.bobot_sts' => 'nullable|integer|min:0|max:100',
+                'end.bobot_sas' => 'nullable|integer|min:0|max:100',
+            ]);
+
+            if ($skema === 'MURNI_TP') {
+                $midTp = 100;
+                $midSts = 0;
+                $endTp = 100;
+                $endSts = 0;
+                $endSas = 0;
+            } else {
+                $midTp = (int) ($validated['mid']['bobot_sumatif_tp'] ?? 70);
+                $midSts = (int) ($validated['mid']['bobot_sts'] ?? 30);
+                $endTp = (int) ($validated['end']['bobot_sumatif_tp'] ?? 70);
+                $endSts = (int) ($validated['end']['bobot_sts'] ?? 0);
+                $endSas = (int) ($validated['end']['bobot_sas'] ?? 30);
+
+                if (($midTp + $midSts) !== 100 || ($endTp + $endSts + $endSas) !== 100) {
+                    return redirect()->back()->with('error', 'Pada Mode Kombinasi, total bobot Rata-rata TP + STS/SAS masing-masing harus tepat 100%!');
+                }
+            }
+
+            $policyVer = !empty($validated['policy_version']) ? $validated['policy_version'] : '2026.1-KM';
+
+            DB::transaction(function () use ($skema, $validated, $midTp, $midSts, $endTp, $endSts, $endSas, $policyVer) {
+                SchoolGradingConfig::updateOrCreate(
+                    ['tipe_rapor' => 'TENGAH_SEMESTER'],
+                    [
+                        'skema_penilaian' => $skema,
+                        'bobot_sumatif_tp' => $midTp,
+                        'bobot_sts' => $midSts,
+                        'bobot_sas' => 0,
+                        'bobot_formatif' => 0,
+                        'bobot_absensi' => 0,
+                        'bobot_tugas' => 0,
+                        'kebijakan_remedial' => $validated['kebijakan_remedial'],
+                        'policy_version' => $policyVer,
+                        'is_active' => true,
+                    ]
+                );
+
+                SchoolGradingConfig::updateOrCreate(
+                    ['tipe_rapor' => 'AKHIR_SEMESTER'],
+                    [
+                        'skema_penilaian' => $skema,
+                        'bobot_sumatif_tp' => $endTp,
+                        'bobot_sts' => $endSts,
+                        'bobot_sas' => $endSas,
+                        'bobot_formatif' => 0,
+                        'bobot_absensi' => 0,
+                        'bobot_tugas' => 0,
+                        'kebijakan_remedial' => $validated['kebijakan_remedial'],
+                        'policy_version' => $policyVer,
+                        'is_active' => true,
+                    ]
+                );
+
+                GradeConfig::updateOrCreate(
+                    ['id' => 1],
+                    [
+                        'bobot_formatif' => 0,
+                        'bobot_sumatif' => 100,
+                        'bobot_absensi' => 0,
+                    ]
+                );
+            });
+
+            return redirect()->back()->with('success', 'Kebijakan Penilaian Kurikulum Merdeka berhasil disimpan!');
+        }
+
+        // Payload Legacy / Kompatibilitas Bobot Klasik
+        if ($request->has('mid') && $request->has('end')) {
+            $validated = $request->validate([
+                'mid.bobot_absensi' => 'required|integer|min:0|max:100',
+                'mid.bobot_formatif' => 'required|integer|min:0|max:100',
+                'mid.bobot_sts' => 'required|integer|min:0|max:100',
+                'mid.bobot_sas' => 'nullable|integer|min:0|max:100',
+                'mid.bobot_tugas' => 'nullable|integer|min:0|max:100',
+                'end.bobot_absensi' => 'required|integer|min:0|max:100',
+                'end.bobot_formatif' => 'required|integer|min:0|max:100',
+                'end.bobot_sts' => 'required|integer|min:0|max:100',
+                'end.bobot_sas' => 'required|integer|min:0|max:100',
+                'end.bobot_tugas' => 'nullable|integer|min:0|max:100',
+            ]);
+
+            $midTotal = (int) $validated['mid']['bobot_absensi']
+                + (int) $validated['mid']['bobot_formatif']
+                + (int) $validated['mid']['bobot_sts']
+                + (int) ($validated['mid']['bobot_sas'] ?? 0)
+                + (int) ($validated['mid']['bobot_tugas'] ?? 0);
+
+            $endTotal = (int) $validated['end']['bobot_absensi']
+                + (int) $validated['end']['bobot_formatif']
+                + (int) $validated['end']['bobot_sts']
+                + (int) $validated['end']['bobot_sas']
+                + (int) ($validated['end']['bobot_tugas'] ?? 0);
+
+            if ($midTotal !== 100 || $endTotal !== 100) {
+                return redirect()->back()->with('error', 'Total bobot Tengah Semester dan Akhir Semester masing-masing harus tepat 100%!');
+            }
+
+            DB::transaction(function () use ($validated) {
+                SchoolGradingConfig::updateOrCreate(
+                    ['tipe_rapor' => 'TENGAH_SEMESTER'],
+                    [
+                        'skema_penilaian' => 'LEGACY_BOBOT',
+                        'bobot_absensi' => $validated['mid']['bobot_absensi'],
+                        'bobot_formatif' => $validated['mid']['bobot_formatif'],
+                        'bobot_sts' => $validated['mid']['bobot_sts'],
+                        'bobot_sas' => $validated['mid']['bobot_sas'] ?? 0,
+                        'bobot_tugas' => $validated['mid']['bobot_tugas'] ?? 0,
+                        'is_active' => true,
+                    ]
+                );
+
+                SchoolGradingConfig::updateOrCreate(
+                    ['tipe_rapor' => 'AKHIR_SEMESTER'],
+                    [
+                        'skema_penilaian' => 'LEGACY_BOBOT',
+                        'bobot_absensi' => $validated['end']['bobot_absensi'],
+                        'bobot_formatif' => $validated['end']['bobot_formatif'],
+                        'bobot_sts' => $validated['end']['bobot_sts'],
+                        'bobot_sas' => $validated['end']['bobot_sas'],
+                        'bobot_tugas' => $validated['end']['bobot_tugas'] ?? 0,
+                        'is_active' => true,
+                    ]
+                );
+
+                GradeConfig::updateOrCreate(
+                    ['id' => 1],
+                    [
+                        'bobot_formatif' => $validated['end']['bobot_formatif'],
+                        'bobot_sumatif' => (int) $validated['end']['bobot_sts'] + (int) $validated['end']['bobot_sas'],
+                        'bobot_absensi' => $validated['end']['bobot_absensi'],
+                    ]
+                );
+            });
+
+            return redirect()->back()->with('success', 'Konfigurasi bobot Tengah Semester & Akhir Semester berhasil disimpan!');
+        }
+
         $request->validate([
             'bobot_formatif' => 'required|integer|min:0|max:100',
             'bobot_sumatif' => 'required|integer|min:0|max:100',
@@ -44,8 +246,88 @@ class AdminConfigController extends Controller
 
         return redirect()->back()->with('success', 'Konfigurasi Bobot Nilai berhasil disimpan.');
     }
-    
-    // Placeholder untuk Timeline dan Rapor agar tidak 404
+
+    /**
+     * Pengaturan otorisasi server-side kewenangan Admin Kurikulum & cakupan kelas monitoring.
+     */
+    public function updateCurriculumPermission(Request $request)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'can_monitor_curriculum' => 'required|boolean',
+            'monitoring_class_ids' => 'nullable|array',
+            'monitoring_class_ids.*' => 'integer|exists:classes,id_kelas',
+        ]);
+
+        $targetUser = User::whereIn('role', ['ADMIN', 'TEACHER'])->findOrFail($validated['user_id']);
+        $targetUser->update([
+            'can_monitor_curriculum' => (bool) $validated['can_monitor_curriculum'],
+            'monitoring_class_ids' => !empty($validated['monitoring_class_ids'])
+                ? array_values(array_map('intval', $validated['monitoring_class_ids']))
+                : null,
+        ]);
+
+        return back()->with('success', "Kewenangan monitoring kurikulum untuk {$targetUser->name} berhasil diperbarui.");
+    }
+
+    /**
+     * Pengesahan / Penguncian / Pembukaan Kunci Rapor Mapel oleh pihak berwenang (dengan alasan & validasi kelengkapan).
+     */
+    public function updateReportCardApproval(Request $request)
+    {
+        $actor = Auth::user();
+        if (!$actor->canMonitorCurriculum()) {
+            abort(403, 'Anda tidak memiliki kewenangan mengesahkan atau membuka kunci rapor.');
+        }
+
+        $validated = $request->validate([
+            'id_kelas' => 'required|integer|exists:classes,id_kelas',
+            'id_mapel' => 'required|integer|exists:subjects,id_mapel',
+            'action' => 'required|in:DISAHKAN,DIKUNCI,BUKA_KUNCI',
+            'unlock_reason' => 'required_if:action,BUKA_KUNCI|nullable|string|min:5|max:255',
+        ]);
+
+        $allowedIds = $actor->allowedMonitoringClassIds();
+        if (is_array($allowedIds) && !in_array((int) $validated['id_kelas'], $allowedIds, true)) {
+            abort(403, 'Kelas berada di luar cakupan kewenangan Anda.');
+        }
+
+        $cs = ClassSubject::where('id_kelas', $validated['id_kelas'])
+            ->where('id_mapel', $validated['id_mapel'])
+            ->firstOrFail();
+
+        $cards = ReportCard::where('id_class_subject', $cs->id_class_subject)->get();
+        if ($cards->isEmpty()) {
+            return back()->with('error', 'Guru mapel belum mengajukan draf rapor untuk kelas & mata pelajaran ini.');
+        }
+
+        if (in_array($validated['action'], ['DISAHKAN', 'DIKUNCI'], true)) {
+            $hasIncomplete = $cards->contains(fn ($c) => $c->status_kelengkapan !== 'LENGKAP');
+            if ($hasIncomplete) {
+                return back()->with('error', 'Rapor belum dapat disahkan/dikunci sebagai final karena masih ada bukti penilaian wajib TP yang berstatus Sementara.');
+            }
+        }
+
+        foreach ($cards as $card) {
+            if ($validated['action'] === 'BUKA_KUNCI') {
+                $card->update([
+                    'status_approval' => 'DRAFT',
+                    'locked_at' => null,
+                    'locked_by' => null,
+                    'unlock_reason' => $validated['unlock_reason'],
+                ]);
+            } else {
+                $card->update([
+                    'status_approval' => $validated['action'],
+                    'locked_at' => $validated['action'] === 'DIKUNCI' ? now() : $card->locked_at,
+                    'locked_by' => $validated['action'] === 'DIKUNCI' ? $actor->id : $card->locked_by,
+                ]);
+            }
+        }
+
+        return back()->with('success', "Status rapor berhasil diperbarui menjadi {$validated['action']}.");
+    }
+
     public function timeline()
     {
         return Inertia::render('Admin/Placeholder', [
@@ -53,7 +335,7 @@ class AdminConfigController extends Controller
             'description' => 'Fitur penjadwalan timeline (lock nilai, UTS/UAS) sedang dalam tahap pengembangan.'
         ]);
     }
-    
+
     public function rapor()
     {
         return Inertia::render('Admin/Placeholder', [

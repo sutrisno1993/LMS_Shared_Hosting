@@ -10,7 +10,7 @@
       <!-- Dropdown Pilih Mapel -->
       <div class="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-4">
         <label class="text-xs text-slate-500 font-semibold uppercase hidden sm:inline">Mapel:</label>
-        <select v-model="selectedMapel" class="bg-[#111827] border border-white/10 rounded-lg px-2 py-1.5 sm:px-3 text-xs sm:text-sm text-white outline-none focus:border-indigo-500 max-w-[150px] sm:max-w-[250px] md:max-w-none truncate">
+        <select v-model="selectedMapel" class="bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-1.5 sm:px-3 text-xs sm:text-sm text-slate-900 outline-none focus:border-indigo-500 max-w-[150px] sm:max-w-[250px] md:max-w-none truncate">
           <option v-for="mapel in uniqueMapels" :key="mapel.id_mapel" :value="mapel.id_mapel">
             {{ mapel.nama_mapel }}
           </option>
@@ -20,7 +20,7 @@
       <!-- Dropdown Pilih Kelas -->
       <div class="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-4">
         <label class="text-xs text-slate-500 font-semibold uppercase hidden sm:inline">Kelas:</label>
-        <select v-model="selectedKelasFilter" class="bg-[#111827] border border-white/10 rounded-lg px-2 py-1.5 sm:px-3 text-xs sm:text-sm text-white outline-none focus:border-indigo-500 max-w-[120px] sm:max-w-[200px] md:max-w-none truncate">
+        <select v-model="selectedKelasFilter" class="bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-1.5 sm:px-3 text-xs sm:text-sm text-slate-900 outline-none focus:border-indigo-500 max-w-[120px] sm:max-w-[200px] md:max-w-none truncate">
           <option value="">-- Semua Kelas --</option>
           <option v-for="cls in classesForSelectedMapel" :key="cls.id_kelas" :value="cls.id_kelas">
             {{ cls.nama_kelas }}
@@ -36,19 +36,19 @@
         <div class="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-5 shadow-lg shadow-indigo-500/10">
           <div class="flex items-center gap-3 mb-3">
             <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-lg">💡</div>
-            <h3 class="font-bold text-indigo-100 text-xs uppercase tracking-wider">Kurikulum Merdeka</h3>
+            <h3 class="font-bold text-indigo-100 text-xs uppercase tracking-wider">{{ currTerms.curriculum_badge }}</h3>
           </div>
           <div class="text-[11px] text-indigo-200/80 space-y-2 leading-relaxed">
-            <p>1. <strong>CP & ATP/TP:</strong> Kerangka akademik utama.</p>
-            <p>2. <strong>Bab / Modul:</strong> Pengelompokan materi ajar untuk murid.</p>
-            <p>3. <strong>Sub-Materi & Aktivitas:</strong> Konten harian dan kegiatan siswa.</p>
+            <p>1. <strong>{{ currTerms.elemen_label }}, {{ currTerms.atp_label }} &amp; {{ currTerms.tp_label }}:</strong> Kerangka akademik utama.</p>
+            <p>2. <strong>{{ currTerms.bab_label }}:</strong> Pengelompokan materi ajar untuk murid.</p>
+            <p>3. <strong>{{ currTerms.sub_materi_label }} &amp; {{ currTerms.aktivitas_label }}:</strong> Konten harian dan kegiatan siswa.</p>
             <p>4. <strong>Rencana Penilaian:</strong> Draf target asesmen bab.</p>
           </div>
         </div>
 
         <!-- Filter Semester -->
-        <div class="rounded-2xl border border-white/8 p-5 bg-white/2">
-          <div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Semester Aktif</div>
+        <div class="rounded-2xl border border-slate-200 p-5 bg-slate-100">
+          <div class="text-xs font-bold text-slate-600 uppercase tracking-widest mb-3">Semester Aktif</div>
           <div class="space-y-2">
             <button
               v-for="sem in ['GANJIL', 'GENAP']" :key="sem"
@@ -57,7 +57,7 @@
                 'w-full flex items-center justify-between p-3 rounded-xl border transition-all text-left text-xs font-bold tracking-wide',
                 activeSemester === sem
                   ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-300'
-                  : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'
+                  : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-100'
               ]">
               <span>SEMESTER {{ sem }}</span>
               <span v-if="activeSemester === sem" class="text-indigo-400">●</span>
@@ -70,30 +70,30 @@
       <div class="col-span-1 lg:col-span-3 space-y-6">
         
         <!-- TOP VIEW TABS -->
-        <div class="flex gap-2 border-b border-white/10 pb-px">
+        <div class="flex gap-2 border-b border-slate-200 pb-px">
           <button 
             @click="activeViewTab = 'curriculum'"
             :class="[
               'px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-all -mb-px',
-              activeViewTab === 'curriculum' ? 'border-indigo-500 text-indigo-300' : 'border-transparent text-slate-400 hover:text-white'
+              activeViewTab === 'curriculum' ? 'border-indigo-500 text-indigo-300' : 'border-transparent text-slate-600 hover:text-slate-900'
             ]"
           >
-            🗺️ CP, ATP & TP
+            🗺️ {{ currTerms.elemen_label }}, {{ currTerms.atp_label }} &amp; {{ currTerms.tp_label }}
           </button>
           <button 
             @click="activeViewTab = 'babs'"
             :class="[
               'px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-all -mb-px',
-              activeViewTab === 'babs' ? 'border-indigo-500 text-indigo-300' : 'border-transparent text-slate-400 hover:text-white'
+              activeViewTab === 'babs' ? 'border-indigo-500 text-indigo-300' : 'border-transparent text-slate-600 hover:text-slate-900'
             ]"
           >
-            📂 Bab & Sub Materi
+            📂 {{ currTerms.bab_label }} &amp; {{ currTerms.sub_materi_label }}
           </button>
           <button 
             @click="activeViewTab = 'planner'"
             :class="[
               'px-4 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition-all -mb-px',
-              activeViewTab === 'planner' ? 'border-indigo-500 text-indigo-300' : 'border-transparent text-slate-400 hover:text-white'
+              activeViewTab === 'planner' ? 'border-indigo-500 text-indigo-300' : 'border-transparent text-slate-600 hover:text-slate-900'
             ]"
           >
             📋 Rencana Penilaian
@@ -109,7 +109,7 @@
               <div class="font-bold text-yellow-400 flex items-center gap-1">
                 <span>⚠️</span> <span>Kelas Belum Memiliki Pemetaan:</span>
               </div>
-              <div class="text-slate-400">
+              <div class="text-slate-600">
                 Ada {{ unmappedClasses.length }} kelas yang Anda ajar untuk mapel ini tapi belum memiliki pemetaan materi:
                 <div class="mt-1 flex flex-wrap gap-1.5">
                   <span v-for="cls in unmappedClasses" :key="cls.id_kelas" class="px-2 py-0.5 bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 rounded font-semibold text-[10px]">
@@ -133,47 +133,47 @@
           </div>
 
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-200">Struktur Kurikulum Merdeka</h3>
+            <h3 class="text-sm font-bold text-slate-800">Struktur {{ currTerms.curriculum_badge }}</h3>
             <button @click="openCreateElementModal" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all">
-              + Tambah CP / Elemen
+              + Tambah {{ currTerms.elemen_label }}
             </button>
           </div>
 
           <div class="space-y-4">
-            <div v-for="el in filteredElements" :key="el.id_element" class="rounded-2xl border border-white/8 bg-[#1A2035] p-5 space-y-4">
-              <div class="flex justify-between items-start border-b border-white/5 pb-3">
+            <div v-for="el in filteredElements" :key="el.id_element" class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 space-y-4">
+              <div class="flex justify-between items-start border-b border-slate-200 pb-3">
                 <div>
                   <span class="text-[9px] font-bold text-indigo-400 uppercase tracking-widest">Capaian Pembelajaran (CP)</span>
-                  <h4 class="font-bold text-white text-base mt-1">{{ el.nama_elemen }}</h4>
-                  <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">{{ el.deskripsi_cp }}</p>
+                  <h4 class="font-bold text-slate-900 text-base mt-1">{{ el.nama_elemen }}</h4>
+                  <p class="text-xs text-slate-700 mt-1.5 leading-relaxed">{{ el.deskripsi_cp }}</p>
                 </div>
                 <div class="flex gap-2">
-                  <button @click="openEditElementModal(el)" class="px-2.5 py-1.5 bg-white/5 border border-white/10 text-xs font-bold text-slate-300 rounded-lg hover:bg-white/10 transition-colors">✏️ Edit</button>
+                  <button @click="openEditElementModal(el)" class="px-2.5 py-1.5 bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 rounded-lg hover:bg-slate-100 transition-colors">✏️ Edit</button>
                   <button @click="deleteElement(el.id_element)" class="px-2.5 py-1.5 bg-rose-500/10 border border-rose-500/20 text-xs font-bold text-rose-400 rounded-lg hover:bg-rose-500/20 transition-colors">🗑️ Hapus</button>
                 </div>
               </div>
 
               <!-- ATP & TP List under CP Element -->
-              <div class="space-y-3 pl-4 border-l border-white/10">
+              <div class="space-y-3 pl-4 border-l border-slate-200">
                 <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest">Alur & Tujuan Pembelajaran (ATP / TP)</span>
-                  <button @click="openCreateAtpModal(el)" class="text-xs font-bold text-indigo-400 hover:text-indigo-300">+ Tambah ATP</button>
+                  <span class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest">{{ currTerms.atp_label }} / {{ currTerms.tp_label }}</span>
+                  <button @click="openCreateAtpModal(el)" class="text-xs font-bold text-indigo-400 hover:text-indigo-300">+ Tambah {{ currTerms.atp_label }}</button>
                 </div>
 
-                <div v-for="atp in el.atps" :key="atp.id_atp" class="bg-white/2 rounded-xl p-4 border border-white/5 space-y-2">
+                <div v-for="atp in el.atps" :key="atp.id_atp" class="bg-slate-100 rounded-xl p-4 border border-slate-200 space-y-2">
                   <div class="flex justify-between items-center">
                     <span class="text-xs font-black text-indigo-400 font-mono">{{ atp.kode_atp }}</span>
                     <div class="flex gap-1.5">
-                      <button @click="openEditAtpModal(atp)" class="text-[10px] text-slate-400 hover:text-white">✏️</button>
+                      <button @click="openEditAtpModal(atp)" class="text-[10px] text-slate-600 hover:text-slate-900">✏️</button>
                       <button @click="deleteAtp(atp.id_atp)" class="text-[10px] text-rose-500 hover:text-rose-400">✕</button>
                     </div>
                   </div>
-                  <p class="text-xs text-slate-300 leading-relaxed font-semibold">{{ atp.deskripsi_atp }}</p>
+                  <p class="text-xs text-slate-700 leading-relaxed font-semibold">{{ atp.deskripsi_atp }}</p>
 
                   <!-- TPs list -->
                   <div class="mt-3 space-y-2 pl-3 border-l-2 border-indigo-500/30">
-                    <span class="block text-[8px] font-bold text-slate-500 uppercase tracking-widest">Tujuan Pembelajaran (TP):</span>
-                    <div v-for="tp in atp.learning_objectives" :key="tp.id_tp" class="flex items-start justify-between bg-black/10 p-2.5 rounded-lg border border-white/5">
+                    <span class="block text-[8px] font-bold text-slate-500 uppercase tracking-widest">{{ currTerms.tp_label }}:</span>
+                    <div v-for="tp in atp.learning_objectives" :key="tp.id_tp" class="flex items-start justify-between bg-black/10 p-2.5 rounded-lg border border-slate-200">
                       <div class="space-y-1">
                         <div class="flex items-center gap-2">
                           <span class="text-[10px] font-mono font-bold text-emerald-400">{{ tp.kode_tp }}</span>
@@ -181,9 +181,9 @@
                             {{ tp.semester }}
                           </span>
                         </div>
-                        <p class="text-xs text-slate-200">{{ tp.deskripsi_tp }}</p>
+                        <p class="text-xs text-slate-800">{{ tp.deskripsi_tp }}</p>
                         <div class="flex flex-wrap gap-1 mt-1">
-                          <span v-for="c in tp.classes" :key="c.id_kelas" class="px-1.5 py-0.5 rounded-[4px] text-[8px] font-bold tracking-wider bg-white/5 text-slate-400 border border-white/10 uppercase">
+                          <span v-for="c in tp.classes" :key="c.id_kelas" class="px-1.5 py-0.5 rounded-[4px] text-[8px] font-bold tracking-wider bg-slate-100 text-slate-600 border border-slate-200 uppercase">
                             {{ c.nama_kelas }}
                           </span>
                         </div>
@@ -197,10 +197,10 @@
                 </div>
               </div>
             </div>
-            <div v-if="filteredElements.length === 0" class="py-12 border border-dashed border-white/10 rounded-2xl text-center p-8 bg-white/2 space-y-4">
+            <div v-if="filteredElements.length === 0" class="py-12 border border-dashed border-slate-200 rounded-2xl text-center p-8 bg-slate-100 space-y-4">
               <div class="text-4xl">📭</div>
               <div class="space-y-1">
-                <h4 class="font-bold text-slate-300 text-sm">
+                <h4 class="font-bold text-slate-700 text-sm">
                   {{ selectedKelasFilter ? 'Belum Ada Pemetaan Untuk Kelas Ini' : 'Belum Ada Pemetaan Terdaftar' }}
                 </h4>
                 <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
@@ -212,7 +212,7 @@
 
               <!-- Tombol Cepat Salin Pemetaan dari Kelas Lain -->
               <div v-if="selectedKelasFilter && mappedClasses.length > 0" class="pt-4 space-y-2.5 max-w-sm mx-auto">
-                <div class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Salin Pemetaan Dari Kelas Lain:</div>
+                <div class="text-[9px] font-bold text-slate-600 uppercase tracking-widest">Salin Pemetaan Dari Kelas Lain:</div>
                 <div class="flex flex-col gap-2">
                   <button 
                     v-for="source in mappedClasses" :key="source.id_kelas"
@@ -231,21 +231,21 @@
         <!-- TAB 2: BABS VIEW (Bab & Sub Materi & Aktivitas) -->
         <div v-if="activeViewTab === 'babs'" class="space-y-6">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-200">Struktur Bab / Modul Belajar</h3>
+            <h3 class="text-sm font-bold text-slate-800">Struktur Bab / Modul Belajar</h3>
             <button @click="openCreateBabModal" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all">
               + Tambah Bab Baru
             </button>
           </div>
 
           <div class="space-y-4">
-            <div v-for="bab in filteredBabs" :key="bab.id_bab" class="rounded-2xl border border-white/8 bg-[#1A2035] p-5 space-y-4">
-              <div class="flex justify-between items-start border-b border-white/5 pb-3">
+            <div v-for="bab in filteredBabs" :key="bab.id_bab" class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 space-y-4">
+              <div class="flex justify-between items-start border-b border-slate-200 pb-3">
                 <div>
                   <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
                     Bab {{ bab.urutan }} (Sem {{ bab.semester === 'GANJIL' ? '1' : '2' }})
                   </span>
-                  <h4 class="font-bold text-white text-base mt-2">{{ bab.nama_bab }}</h4>
-                  <p class="text-xs text-slate-400 mt-1 leading-relaxed">{{ bab.deskripsi || 'Tidak ada deskripsi.' }}</p>
+                  <h4 class="font-bold text-slate-900 text-base mt-2">{{ bab.nama_bab }}</h4>
+                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">{{ bab.deskripsi || 'Tidak ada deskripsi.' }}</p>
                   
                   <div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
                     <span class="text-[8px] font-bold text-slate-500 uppercase tracking-widest">TP Terpetakan:</span>
@@ -255,28 +255,28 @@
                   </div>
                 </div>
                 <div class="flex gap-2">
-                  <button @click="openEditBabModal(bab)" class="px-2.5 py-1.5 bg-white/5 border border-white/10 text-xs font-bold text-slate-300 rounded-lg hover:bg-white/10 transition-colors">✏️ Edit</button>
+                  <button @click="openEditBabModal(bab)" class="px-2.5 py-1.5 bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 rounded-lg hover:bg-slate-100 transition-colors">✏️ Edit</button>
                   <button @click="deleteBab(bab.id_bab)" class="px-2.5 py-1.5 bg-rose-500/10 border border-rose-500/20 text-xs font-bold text-rose-400 rounded-lg hover:bg-rose-500/20 transition-colors">🗑️</button>
                 </div>
               </div>
 
               <!-- Sub Materis List -->
-              <div class="space-y-3 pl-4 border-l border-white/10">
+              <div class="space-y-3 pl-4 border-l border-slate-200">
                 <div class="flex items-center justify-between">
                   <span class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest">Materi & Bahan Ajar (Sub-Materi)</span>
                   <button @click="openCreateSubMateriModal(bab)" class="text-xs font-bold text-indigo-400 hover:text-indigo-300">+ Tambah Sub-Materi</button>
                 </div>
 
-                <div v-for="sub in bab.sub_materis" :key="sub.id_sub_materi" class="bg-white/2 rounded-xl p-4 border border-white/5 space-y-3">
-                  <div class="flex justify-between items-center border-b border-white/3 pb-2">
+                <div v-for="sub in bab.sub_materis" :key="sub.id_sub_materi" class="bg-slate-100 rounded-xl p-4 border border-slate-200 space-y-3">
+                  <div class="flex justify-between items-center border-b border-slate-200 pb-2">
                     <div class="flex items-center gap-2">
-                      <span class="px-2 py-0.5 rounded text-[8px] font-bold tracking-wider bg-white/10 text-slate-300">
+                      <span class="px-2 py-0.5 rounded text-[8px] font-bold tracking-wider bg-slate-100 text-slate-700">
                         {{ sub.tipe }}
                       </span>
-                      <h5 class="text-xs font-black text-slate-200">{{ sub.judul }}</h5>
+                      <h5 class="text-xs font-black text-slate-800">{{ sub.judul }}</h5>
                     </div>
                     <div class="flex gap-2">
-                      <button @click="openEditSubMateriModal(sub)" class="text-[10px] text-slate-400 hover:text-white">✏️</button>
+                      <button @click="openEditSubMateriModal(sub)" class="text-[10px] text-slate-600 hover:text-slate-900">✏️</button>
                       <button @click="deleteSubMateri(sub.id_sub_materi)" class="text-[10px] text-rose-500 hover:text-rose-400">✕</button>
                     </div>
                   </div>
@@ -288,16 +288,16 @@
                       <button @click="openCreateAktivitasModal(sub)" class="text-[8px] font-bold text-green-400 hover:text-green-300">+ Tambah Aktivitas</button>
                     </div>
 
-                    <div v-for="akt in sub.aktivitas_pembelajarans" :key="akt.id_aktivitas" class="flex items-start justify-between bg-black/10 p-2.5 rounded-lg border border-white/5">
+                    <div v-for="akt in sub.aktivitas_pembelajarans" :key="akt.id_aktivitas" class="flex items-start justify-between bg-black/10 p-2.5 rounded-lg border border-slate-200">
                       <div class="space-y-1">
                         <div class="flex items-center gap-2">
                           <span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">
                             {{ akt.tipe_aktivitas }}
                           </span>
-                          <span class="text-xs font-bold text-slate-300">{{ akt.nama_aktivitas }}</span>
+                          <span class="text-xs font-bold text-slate-700">{{ akt.nama_aktivitas }}</span>
                           <span v-if="akt.status_wajib" class="text-[8px] text-rose-400 font-extrabold border border-rose-400/20 bg-rose-400/5 px-1 py-0.2 rounded uppercase">Wajib</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 leading-normal">{{ akt.deskripsi || 'Tidak ada deskripsi.' }}</p>
+                        <p class="text-[11px] text-slate-600 leading-normal">{{ akt.deskripsi || 'Tidak ada deskripsi.' }}</p>
                       </div>
                       <button @click="deleteAktivitas(akt.id_aktivitas)" class="text-[9px] text-rose-500 hover:text-rose-400">✕</button>
                     </div>
@@ -314,7 +314,7 @@
               </div>
             </div>
 
-            <div v-if="filteredBabs.length === 0" class="py-12 border border-dashed border-white/10 rounded-2xl text-center text-xs text-slate-500">
+            <div v-if="filteredBabs.length === 0" class="py-12 border border-dashed border-slate-200 rounded-2xl text-center text-xs text-slate-500">
               Belum ada Bab / Modul terdaftar untuk mata pelajaran ini.
             </div>
           </div>
@@ -324,17 +324,17 @@
         <div v-if="activeViewTab === 'planner'" class="space-y-6">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-bold text-slate-200">Rencana Penilaian & Asesmen (Planner)</h3>
-              <p class="text-xs text-slate-400">Tentukan jumlah target penilaian per Bab untuk me-generate draf asesmen otomatis.</p>
+              <h3 class="text-sm font-bold text-slate-800">Rencana Penilaian & Asesmen (Planner)</h3>
+              <p class="text-xs text-slate-600">Tentukan jumlah target penilaian per Bab untuk me-generate draf asesmen otomatis.</p>
             </div>
           </div>
 
           <div class="space-y-4">
-            <div v-for="bab in filteredBabs" :key="bab.id_bab" class="rounded-2xl border border-white/8 bg-[#1A2035] p-5 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/5 pb-3">
+            <div v-for="bab in filteredBabs" :key="bab.id_bab" class="rounded-2xl border border-slate-200 bg-[#ffffff] p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3">
                 <div>
-                  <h4 class="font-bold text-white text-sm">Bab {{ bab.urutan }}: {{ bab.nama_bab }}</h4>
-                  <p class="text-xs text-slate-400">Semester {{ bab.semester }}</p>
+                  <h4 class="font-bold text-slate-900 text-sm">Bab {{ bab.urutan }}: {{ bab.nama_bab }}</h4>
+                  <p class="text-xs text-slate-600">Semester {{ bab.semester }}</p>
                 </div>
                 
                 <!-- Planner Form -->
@@ -344,7 +344,7 @@
                     <input 
                       type="number" min="0" max="10" 
                       v-model.number="plannerForms[bab.id_bab].jumlah_formatif" 
-                      class="bg-white/5 border border-white/10 rounded-lg w-12 text-center py-1 text-xs text-white outline-none focus:border-indigo-500" 
+                      class="bg-slate-100 border border-slate-200 rounded-lg w-12 text-center py-1 text-xs text-slate-900 outline-none focus:border-indigo-500" 
                     />
                   </div>
                   <div class="flex items-center gap-1.5">
@@ -352,7 +352,7 @@
                     <input 
                       type="number" min="0" max="5" 
                       v-model.number="plannerForms[bab.id_bab].jumlah_sumatif" 
-                      class="bg-white/5 border border-white/10 rounded-lg w-12 text-center py-1 text-xs text-white outline-none focus:border-indigo-500" 
+                      class="bg-slate-100 border border-slate-200 rounded-lg w-12 text-center py-1 text-xs text-slate-900 outline-none focus:border-indigo-500" 
                     />
                   </div>
                   <button @click="savePlanner(bab.id_bab)" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-[10px] font-bold text-white rounded-lg transition-colors">
@@ -363,8 +363,8 @@
 
               <!-- Assessment Drafts list -->
               <div class="space-y-3">
-                <div class="flex items-center justify-between bg-white/2 p-3.5 rounded-xl border border-white/5">
-                  <div class="text-xs text-slate-400">
+                <div class="flex items-center justify-between bg-slate-100 p-3.5 rounded-xl border border-slate-200">
+                  <div class="text-xs text-slate-600">
                     Sistem dapat membuat draf Asesmen secara otomatis berdasarkan rencana penilaian di atas.
                   </div>
                   <button 
@@ -378,18 +378,18 @@
                 <!-- Existing assessments inside this Bab -->
                 <div class="space-y-2">
                   <span class="block text-[8px] font-bold text-slate-500 uppercase tracking-widest">Asesmen Aktif / Draft:</span>
-                  <div v-for="asm in getAssessmentsForBab(bab.id_bab)" :key="asm.id_assessment" class="flex flex-wrap items-center justify-between p-3 rounded-xl border border-white/5 bg-black/10 gap-3">
+                  <div v-for="asm in getAssessmentsForBab(bab.id_bab)" :key="asm.id_assessment" class="flex flex-wrap items-center justify-between p-3 rounded-xl border border-slate-200 bg-black/10 gap-3">
                     <div class="space-y-1">
                       <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold text-slate-200">{{ asm.nama_asesmen }}</span>
+                        <span class="text-xs font-bold text-slate-800">{{ asm.nama_asesmen }}</span>
                         <span class="px-2 py-0.2 rounded text-[8px] font-bold tracking-wider" :class="asm.kategori === 'FORMATIF' ? 'bg-indigo-500/10 text-indigo-400' : 'bg-emerald-500/10 text-emerald-400'">
                           {{ asm.kategori }}
                         </span>
-                        <span class="px-2 py-0.2 rounded text-[8px] font-bold tracking-wider uppercase border border-white/10 text-slate-400 bg-white/5">
+                        <span class="px-2 py-0.2 rounded text-[8px] font-bold tracking-wider uppercase border border-slate-200 text-slate-600 bg-slate-100">
                           {{ asm.bentuk_asesmen }}
                         </span>
                       </div>
-                      <div class="text-[10px] text-slate-400">
+                      <div class="text-[10px] text-slate-600">
                         Status: 
                         <span class="font-extrabold uppercase text-[9px]" :class="asm.status === 'SELESAI' ? 'text-green-400' : asm.status === 'AKTIF' ? 'text-yellow-400' : 'text-slate-500'">
                           {{ asm.status }}
@@ -412,25 +412,25 @@
 
     <!-- MODAL EDIT/TAMBAH CP ELEMENT -->
     <div v-if="showElementModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-[#1F2937] border border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center">
-          <h3 class="font-bold text-white text-sm">✏️ Kelola Capaian Pembelajaran (CP)</h3>
-          <button @click="showElementModal = false" class="text-slate-400 hover:text-white transition-colors">✕</button>
+      <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+          <h3 class="font-bold text-slate-900 text-sm">✏️ Kelola Capaian Pembelajaran (CP)</h3>
+          <button @click="showElementModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
         
         <form @submit.prevent="submitElementForm" class="p-6 space-y-4">
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Nama Elemen CP</label>
-            <input v-model="elForm.nama_elemen" type="text" placeholder="Masukkan nama elemen (e.g., Dasar Jaringan)..." class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none" required />
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Nama Elemen CP</label>
+            <input v-model="elForm.nama_elemen" type="text" placeholder="Masukkan nama elemen (e.g., Dasar Jaringan)..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none" required />
           </div>
 
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Deskripsi CP (Kompetensi)</label>
-            <textarea v-model="elForm.deskripsi_cp" rows="4" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500 outline-none resize-none" placeholder="Pada akhir fase ini..." required></textarea>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Deskripsi CP (Kompetensi)</label>
+            <textarea v-model="elForm.deskripsi_cp" rows="4" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none resize-none" placeholder="Pada akhir fase ini..." required></textarea>
           </div>
 
-          <div class="flex justify-end gap-2 border-t border-white/5 pt-4">
-            <button type="button" @click="showElementModal = false" class="px-4 py-2 border border-white/10 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition-colors">Batal</button>
+          <div class="flex justify-end gap-2 border-t border-slate-200 pt-4">
+            <button type="button" @click="showElementModal = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
             <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">Simpan CP</button>
           </div>
         </form>
@@ -439,41 +439,41 @@
 
     <!-- MODAL EDIT/TAMBAH ATP & TP -->
     <div v-if="showAtpModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-[#1F2937] border border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center">
-          <h3 class="font-bold text-white text-sm">➕ Kelola ATP & TP</h3>
-          <button @click="showAtpModal = false" class="text-slate-400 hover:text-white transition-colors">✕</button>
+      <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+          <h3 class="font-bold text-slate-900 text-sm">➕ Kelola ATP & TP</h3>
+          <button @click="showAtpModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
         
         <form @submit.prevent="submitAtpForm" class="p-6 space-y-4">
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Kode ATP</label>
-            <input v-model="atpForm.kode_atp" type="text" placeholder="E.g., ATP 1.1" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none" required />
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Kode ATP</label>
+            <input v-model="atpForm.kode_atp" type="text" placeholder="E.g., ATP 1.1" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none" required />
           </div>
 
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Deskripsi ATP</label>
-            <textarea v-model="atpForm.deskripsi_atp" rows="2" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none resize-none" placeholder="Menentukan urutan..." required></textarea>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Deskripsi ATP</label>
+            <textarea v-model="atpForm.deskripsi_atp" rows="2" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none resize-none" placeholder="Menentukan urutan..." required></textarea>
           </div>
 
           <!-- TP Sub-Form inside ATP -->
-          <div class="border-t border-white/5 pt-4 space-y-3">
+          <div class="border-t border-slate-200 pt-4 space-y-3">
             <div class="flex justify-between items-center">
               <span class="text-[10px] font-extrabold text-indigo-400 uppercase tracking-widest">Tujuan Pembelajaran (TP)</span>
               <button type="button" @click="addNewTpInModal" class="text-xs font-bold text-green-400">+ Tambah TP</button>
             </div>
 
-            <div v-for="(tp, tpIdx) in atpForm.tps" :key="tpIdx" class="bg-white/3 border border-white/5 p-3 rounded-xl relative space-y-3">
+            <div v-for="(tp, tpIdx) in atpForm.tps" :key="tpIdx" class="bg-slate-100 border border-slate-200 p-3 rounded-xl relative space-y-3">
               <button type="button" @click="removeTpInModal(tpIdx)" class="absolute top-2.5 right-3 text-slate-500 hover:text-red-400">✕</button>
               
               <div class="grid grid-cols-6 gap-3">
                 <div class="col-span-2">
                   <label class="block text-[8px] font-bold text-slate-500 uppercase mb-1">Kode TP</label>
-                  <input v-model="tp.kode_tp" type="text" placeholder="E.g., TP 1.1.1" class="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white outline-none" required />
+                  <input v-model="tp.kode_tp" type="text" placeholder="E.g., TP 1.1.1" class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-900 outline-none" required />
                 </div>
                 <div class="col-span-4">
                   <label class="block text-[8px] font-bold text-slate-500 uppercase mb-1">Semester</label>
-                  <select v-model="tp.semester" class="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white outline-none">
+                  <select v-model="tp.semester" class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 outline-none">
                     <option value="GANJIL">GANJIL</option>
                     <option value="GENAP">GENAP</option>
                   </select>
@@ -482,13 +482,13 @@
 
               <div>
                 <label class="block text-[8px] font-bold text-slate-500 uppercase mb-1">Deskripsi TP</label>
-                <textarea v-model="tp.deskripsi_tp" rows="2" placeholder="Kompetensi terukur..." class="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white outline-none resize-none" required></textarea>
+                <textarea v-model="tp.deskripsi_tp" rows="2" placeholder="Kompetensi terukur..." class="w-full bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-900 outline-none resize-none" required></textarea>
               </div>
 
               <div>
                 <label class="block text-[8px] font-bold text-slate-500 uppercase mb-1.5">Terapkan ke Kelas</label>
                 <div class="flex flex-wrap gap-1.5">
-                  <label v-for="c in classesForSelectedMapel" :key="c.id_kelas" class="flex items-center gap-1 px-2 py-0.5 rounded border border-white/5 bg-white/3 text-[9px] text-slate-400 cursor-pointer select-none">
+                  <label v-for="c in classesForSelectedMapel" :key="c.id_kelas" class="flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 bg-slate-100 text-[9px] text-slate-600 cursor-pointer select-none">
                     <input type="checkbox" :value="c.id_kelas" v-model="tp.target_kelas" class="w-3 h-3 rounded" />
                     <span>{{ c.nama_kelas }}</span>
                   </label>
@@ -497,8 +497,8 @@
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 border-t border-white/5 pt-4">
-            <button type="button" @click="showAtpModal = false" class="px-4 py-2 border border-white/10 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition-colors">Batal</button>
+          <div class="flex justify-end gap-2 border-t border-slate-200 pt-4">
+            <button type="button" @click="showAtpModal = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
             <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">Simpan ATP/TP</button>
           </div>
         </form>
@@ -507,21 +507,21 @@
 
     <!-- MODAL EDIT/TAMBAH BAB -->
     <div v-if="showBabModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-[#1F2937] border border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center">
-          <h3 class="font-bold text-white text-sm">➕ Kelola Bab / Modul Pembelajaran</h3>
-          <button @click="showBabModal = false" class="text-slate-400 hover:text-white transition-colors">✕</button>
+      <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+          <h3 class="font-bold text-slate-900 text-sm">➕ Kelola Bab / Modul Pembelajaran</h3>
+          <button @click="showBabModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
         
         <form @submit.prevent="submitBabForm" class="p-6 space-y-4">
           <div class="grid grid-cols-3 gap-4">
             <div class="col-span-1">
-              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">No. Urut Bab</label>
-              <input v-model.number="babForm.urutan" type="number" min="1" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none" required />
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">No. Urut Bab</label>
+              <input v-model.number="babForm.urutan" type="number" min="1" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none" required />
             </div>
             <div class="col-span-2">
-              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Semester</label>
-              <select v-model="babForm.semester" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Semester</label>
+              <select v-model="babForm.semester" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none">
                 <option value="GANJIL">Semester Ganjil (1)</option>
                 <option value="GENAP">Semester Genap (2)</option>
               </select>
@@ -529,27 +529,27 @@
           </div>
 
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Nama Bab / Modul</label>
-            <input v-model="babForm.nama_bab" type="text" placeholder="E.g., Konsep Jaringan Komputer" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none" required />
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Nama Bab / Modul</label>
+            <input v-model="babForm.nama_bab" type="text" placeholder="E.g., Konsep Jaringan Komputer" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none" required />
           </div>
 
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Deskripsi Bab</label>
-            <textarea v-model="babForm.deskripsi" rows="2" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none resize-none" placeholder="Materi ini membahas..."></textarea>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Deskripsi Bab</label>
+            <textarea v-model="babForm.deskripsi" rows="2" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none resize-none" placeholder="Materi ini membahas..."></textarea>
           </div>
 
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Hubungkan ke TP yang Diukur</label>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Hubungkan ke TP yang Diukur</label>
             <div class="flex flex-wrap gap-2 max-h-28 overflow-y-auto pr-1">
-              <label v-for="tp in tps" :key="tp.id_tp" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/5 bg-white/3 text-xs text-slate-300 cursor-pointer select-none">
-                <input type="checkbox" :value="tp.id_tp" v-model="babForm.tp_ids" class="rounded border-white/10 text-indigo-600" />
+              <label v-for="tp in tps" :key="tp.id_tp" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-100 text-xs text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" :value="tp.id_tp" v-model="babForm.tp_ids" class="rounded border-slate-200 text-indigo-600" />
                 <span>{{ tp.kode_tp }}</span>
               </label>
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 border-t border-white/5 pt-4">
-            <button type="button" @click="showBabModal = false" class="px-4 py-2 border border-white/10 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition-colors">Batal</button>
+          <div class="flex justify-end gap-2 border-t border-slate-200 pt-4">
+            <button type="button" @click="showBabModal = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
             <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">Simpan Bab</button>
           </div>
         </form>
@@ -558,22 +558,22 @@
 
     <!-- MODAL EDIT/TAMBAH SUB MATERI -->
     <div v-if="showSubMateriModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-[#1F2937] border border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center">
-          <h3 class="font-bold text-white text-sm">➕ Kelola Sub-Materi & Dokumen</h3>
-          <button @click="showSubMateriModal = false" class="text-slate-400 hover:text-white transition-colors">✕</button>
+      <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+          <h3 class="font-bold text-slate-900 text-sm">➕ Kelola Sub-Materi & Dokumen</h3>
+          <button @click="showSubMateriModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
         
         <form @submit.prevent="submitSubMateriForm" class="p-6 space-y-4" enctype="multipart/form-data">
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Judul Materi / Handout</label>
-            <input v-model="subForm.judul" type="text" placeholder="E.g., Kabel UTP & Konektor RJ45" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none" required />
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Judul Materi / Handout</label>
+            <input v-model="subForm.judul" type="text" placeholder="E.g., Kabel UTP & Konektor RJ45" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none" required />
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Tipe Konten</label>
-              <select v-model="subForm.tipe" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Tipe Konten</label>
+              <select v-model="subForm.tipe" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none">
                 <option value="ARTIKEL">Artikel Ringkas</option>
                 <option value="HTML">Modul HTML/Embed</option>
                 <option value="PDF">Dokumen PDF</option>
@@ -584,23 +584,23 @@
               </select>
             </div>
             <div>
-              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">No. Urut Tampil</label>
-              <input v-model.number="subForm.urutan" type="number" min="1" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none" />
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">No. Urut Tampil</label>
+              <input v-model.number="subForm.urutan" type="number" min="1" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none" />
             </div>
           </div>
 
           <div v-if="['ARTIKEL', 'HTML', 'LINK', 'YOUTUBE'].includes(subForm.tipe)">
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Isi Konten / URL Link</label>
-            <textarea v-model="subForm.konten" rows="3" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500 outline-none resize-none" placeholder="Masukkan tulisan artikel atau URL/Tautan video..."></textarea>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Isi Konten / URL Link</label>
+            <textarea v-model="subForm.konten" rows="3" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none resize-none" placeholder="Masukkan tulisan artikel atau URL/Tautan video..."></textarea>
           </div>
 
           <div v-if="['PDF', 'VIDEO', 'PPT'].includes(subForm.tipe)">
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Unggah Berkas File (Maks. 20MB)</label>
-            <input type="file" @change="handleFileUpload" class="w-full text-xs text-slate-400 border border-white/5 bg-white/3 p-3 rounded-xl file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-indigo-600 file:text-white file:cursor-pointer" />
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Unggah Berkas File (Maks. 20MB)</label>
+            <input type="file" @change="handleFileUpload" class="w-full text-xs text-slate-600 border border-slate-200 bg-slate-100 p-3 rounded-xl file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-indigo-600 file:text-white file:cursor-pointer" />
           </div>
 
-          <div class="flex justify-end gap-2 border-t border-white/5 pt-4">
-            <button type="button" @click="showSubMateriModal = false" class="px-4 py-2 border border-white/10 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition-colors">Batal</button>
+          <div class="flex justify-end gap-2 border-t border-slate-200 pt-4">
+            <button type="button" @click="showSubMateriModal = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
             <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">Simpan Materi</button>
           </div>
         </form>
@@ -609,22 +609,22 @@
 
     <!-- MODAL EDIT/TAMBAH AKTIVITAS -->
     <div v-if="showAktivitasModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-[#1F2937] border border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center">
-          <h3 class="font-bold text-white text-sm">➕ Kelola Aktivitas Siswa</h3>
-          <button @click="showAktivitasModal = false" class="text-slate-400 hover:text-white transition-colors">✕</button>
+      <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+          <h3 class="font-bold text-slate-900 text-sm">➕ Kelola Aktivitas Siswa</h3>
+          <button @click="showAktivitasModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
         
         <form @submit.prevent="submitAktivitasForm" class="p-6 space-y-4">
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Nama Aktivitas / Kegiatan</label>
-            <input v-model="aktForm.nama_aktivitas" type="text" placeholder="E.g., Tulis Ringkasan Topologi" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none" required />
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Nama Aktivitas / Kegiatan</label>
+            <input v-model="aktForm.nama_aktivitas" type="text" placeholder="E.g., Tulis Ringkasan Topologi" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none" required />
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Jenis Aktivitas</label>
-              <select v-model="aktForm.tipe_aktivitas" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Jenis Aktivitas</label>
+              <select v-model="aktForm.tipe_aktivitas" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none">
                 <option value="MEMBACA">Membaca Handout</option>
                 <option value="MENONTON">Menonton Penjelasan</option>
                 <option value="DISKUSI">Diskusi Kelompok</option>
@@ -634,8 +634,8 @@
               </select>
             </div>
             <div>
-              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Sifat Aktivitas</label>
-              <select v-model="aktForm.status_wajib" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none">
+              <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Sifat Aktivitas</label>
+              <select v-model="aktForm.status_wajib" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none">
                 <option :value="true">Wajib Dikerjakan</option>
                 <option :value="false">Opsional (Pengayaan)</option>
               </select>
@@ -643,12 +643,12 @@
           </div>
 
           <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Petunjuk Pengerjaan</label>
-            <textarea v-model="aktForm.deskripsi" rows="3" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:border-indigo-500 outline-none resize-none" placeholder="Tulis instruksi pengerjaan aktivitas untuk siswa..."></textarea>
+            <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1.5">Petunjuk Pengerjaan</label>
+            <textarea v-model="aktForm.deskripsi" rows="3" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-900 focus:border-indigo-500 outline-none resize-none" placeholder="Tulis instruksi pengerjaan aktivitas untuk siswa..."></textarea>
           </div>
 
-          <div class="flex justify-end gap-2 border-t border-white/5 pt-4">
-            <button type="button" @click="showAktivitasModal = false" class="px-4 py-2 border border-white/10 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition-colors">Batal</button>
+          <div class="flex justify-end gap-2 border-t border-slate-200 pt-4">
+            <button type="button" @click="showAktivitasModal = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
             <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">Simpan Aktivitas</button>
           </div>
         </form>
@@ -659,9 +659,20 @@
 </template>
 
 <script setup>
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref, watch, onMounted, computed } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+
+const page = usePage();
+const currTerms = computed(() => page.props.app?.curriculum?.terminology || {
+  curriculum_badge: 'Kurikulum Merdeka',
+  elemen_label: 'CP / Elemen',
+  atp_label: 'ATP',
+  tp_label: 'TP',
+  bab_label: 'Bab / Modul',
+  sub_materi_label: 'Sub-Materi',
+  aktivitas_label: 'Aktivitas',
+});
 
 const props = defineProps({
   kelasMapelList: Array,

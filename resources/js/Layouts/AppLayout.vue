@@ -9,31 +9,31 @@
   <!-- Sidebar -->
   <aside 
     :class="[
-      'fixed top-0 left-0 bottom-0 bg-[#111827] border-r border-white/8 flex flex-col z-50 transition-all duration-300',
+      'fixed top-0 left-0 bottom-0 bg-[#ffffff] border-r border-slate-200 flex flex-col z-50 transition-all duration-300',
       isMinimized ? 'md:w-20' : 'md:w-64',
       mobileSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0'
     ]"
   >
     <!-- Logo & Minimize Toggle -->
-    <div v-if="showDetails" class="flex items-center justify-between px-5 py-6 border-b border-white/8">
+    <div v-if="showDetails" class="flex items-center justify-between px-5 py-6 border-b border-slate-200">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-xl shadow-lg shadow-indigo-500/30 flex-shrink-0">
           🎓
         </div>
         <div>
-          <div class="text-sm font-bold text-white">{{ $page.props.app.branch.name || 'LMS 11 Maret' }}</div>
+          <div class="text-sm font-bold text-slate-900">{{ $page.props.app.branch.name || 'LMS 11 Maret' }}</div>
           <div class="text-xs text-slate-500">{{ roleLabel }}</div>
         </div>
       </div>
-      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors" title="Minimize Sidebar">
+      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded bg-slate-100 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors" title="Minimize Sidebar">
         <span class="text-xs">◀</span>
       </button>
     </div>
-    <div v-else class="flex flex-col items-center gap-3 py-6 border-b border-white/8">
+    <div v-else class="flex flex-col items-center gap-3 py-6 border-b border-slate-200">
       <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-xl shadow-lg shadow-indigo-500/30 flex-shrink-0">
         🎓
       </div>
-      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors" title="Maximize Sidebar">
+      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded bg-slate-100 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors" title="Maximize Sidebar">
         <span class="text-xs">▶</span>
       </button>
     </div>
@@ -41,9 +41,16 @@
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
       <!-- Mobile-only status widgets -->
-      <div class="flex flex-col gap-2.5 px-2 pb-4 mb-4 border-b border-white/8 md:hidden">
-        <!-- Current JP Widget -->
-        <div class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl text-emerald-400">
+      <div class="flex flex-col gap-2.5 px-2 pb-4 mb-4 border-b border-slate-200 md:hidden">
+        <!-- Current JP Widget / Mode Badge -->
+        <div v-if="isSimpleMode" class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl text-emerald-400">
+          <span class="text-base">⚡</span>
+          <div class="flex flex-col justify-center">
+            <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Mode Sistem</span>
+            <span class="text-xs font-bold leading-none tracking-tight">Mode Sederhana (Fleksibel)</span>
+          </div>
+        </div>
+        <div v-else class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl text-emerald-400">
           <span class="text-base text-emerald-400">🗓️</span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Status Saat Ini</span>
@@ -59,7 +66,7 @@
             'flex items-center gap-2.5 px-3 py-2 rounded-xl border transition-all text-left w-full cursor-pointer',
             $page.props.app?.is_mock_time 
               ? 'bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/20 text-amber-400 font-bold' 
-              : 'bg-[#1E293B]/80 border-white/10 hover:bg-white/5 text-white'
+              : 'bg-[#f1f5f9]/80 border-slate-200 hover:bg-slate-100 text-white'
           ]"
           title="Klik untuk memanipulasi waktu (Dev Mode)"
         >
@@ -73,13 +80,26 @@
         </button>
         <div
           v-else
-          class="flex items-center gap-2.5 bg-[#1E293B]/80 border border-white/10 px-3 py-2 rounded-xl"
+          class="flex items-center gap-2.5 bg-[#f1f5f9]/80 border border-slate-200 px-3 py-2 rounded-xl"
         >
           <span class="text-base text-indigo-400 animate-pulse">⌚</span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-0.5">Jam Server</span>
-            <span class="text-sm font-mono font-bold text-white leading-none tracking-tight">{{ serverTimeString }}</span>
+            <span class="text-sm font-mono font-bold text-slate-900 leading-none tracking-tight">{{ serverTimeString }}</span>
           </div>
+        </div>
+      </div>
+
+      <!-- Banner Penguncian Navigasi Samping Saat Sesi KBM Sedang Berjalan -->
+      <div
+        v-if="lockSidebar && showDetails"
+        class="mx-2 mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 space-y-1"
+      >
+        <div class="text-[11px] font-extrabold flex items-center gap-1.5">
+          <span>🔒</span> Sesi KBM Dikunci
+        </div>
+        <div class="text-[10px] leading-relaxed text-slate-600">
+          Navigasi samping dikunci selama KBM aktif agar sesi tidak tertutup tanpa sengaja. Tekan <strong>Akhiri Sesi KBM</strong> jika kelas selesai.
         </div>
       </div>
 
@@ -87,7 +107,21 @@
         <div v-if="showDetails" class="px-2 pt-4 pb-1.5 text-[10px] font-semibold text-slate-600 uppercase tracking-widest">
           {{ section.label }}
         </div>
+        <button
+          v-if="lockSidebar"
+          v-for="item in section.items"
+          :key="'locked-' + item.href"
+          type="button"
+          @click="notifyLockedSidebar"
+          :class="['nav-link w-full text-left opacity-50 cursor-not-allowed', { active: $page.url.startsWith(item.href) }, { 'justify-center': !showDetails }]"
+          :title="!showDetails ? `${item.label} (Terkunci selama KBM aktif)` : 'Selesaikan sesi KBM terlebih dahulu'"
+        >
+          <span class="text-base w-5 text-center">{{ item.icon }}</span>
+          <span v-if="showDetails" class="truncate">{{ item.label }}</span>
+          <span v-if="showDetails" class="ml-auto text-[10px]">🔒</span>
+        </button>
         <Link
+          v-else
           v-for="item in section.items"
           :key="item.href"
           :href="item.href"
@@ -104,10 +138,10 @@
     </nav>
 
     <!-- User footer -->
-    <div class="p-3 border-t border-white/8 relative group" @click="showLogout = !showLogout">
+    <div class="p-3 border-t border-slate-200 relative group" @click="showLogout = !showLogout">
       <div 
         :class="[
-          'flex items-center rounded-xl hover:bg-white/5 cursor-pointer transition-colors',
+          'flex items-center rounded-xl hover:bg-slate-100 cursor-pointer transition-colors',
           !showDetails ? 'justify-center p-1.5' : 'gap-2.5 p-2.5'
         ]"
       >
@@ -115,10 +149,10 @@
           {{ userInitial }}
         </div>
         <div v-if="showDetails" class="min-w-0">
-          <div class="text-sm font-semibold text-white truncate">{{ $page.props.auth?.user?.name || 'Guest User' }}</div>
+          <div class="text-sm font-semibold text-slate-900 truncate">{{ $page.props.auth?.user?.name || 'Guest User' }}</div>
           <div class="text-xs text-slate-500">{{ roleLabel }}</div>
         </div>
-        <button v-if="showDetails" class="ml-auto text-slate-600 group-hover:text-slate-400 text-lg transition-colors">
+        <button v-if="showDetails" class="ml-auto text-slate-600 group-hover:text-slate-600 text-lg transition-colors">
           <span class="transition-transform duration-200" :class="{'rotate-180': showLogout}">▴</span>
         </button>
       </div>
@@ -144,22 +178,29 @@
     ]"
   >
     <!-- Topbar -->
-    <header class="sticky top-0 z-40 h-16 bg-[#0B0F1A]/80 backdrop-blur-md border-b border-white/8 flex items-center px-4 md:px-7 gap-4">
+    <header class="sticky top-0 z-40 h-16 bg-[#f8fafc]/80 backdrop-blur-md border-b border-slate-200 flex items-center px-4 md:px-7 gap-4">
       <!-- Hamburger menu toggle -->
       <button 
         @click="mobileSidebarOpen = !mobileSidebarOpen" 
-        class="md:hidden p-2 rounded-lg border border-white/10 text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+        class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
         title="Toggle Menu"
       >
         ☰
       </button>
       <div class="min-w-0 flex-1 md:flex-initial">
-        <h1 class="text-sm md:text-base font-bold text-white truncate">{{ title }}</h1>
+        <h1 class="text-sm md:text-base font-bold text-slate-900 truncate">{{ title }}</h1>
         <p class="text-[10px] md:text-xs text-slate-500 truncate">{{ subtitle }}</p>
       </div>
       <div class="ml-auto flex items-center gap-2 md:gap-3">
-        <!-- Current JP Widget -->
-        <div class="hidden md:flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl shadow-inner text-emerald-400">
+        <!-- Current JP Widget / Mode Badge -->
+        <div v-if="isSimpleMode" class="hidden md:flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl shadow-inner text-emerald-400">
+          <span class="text-sm">⚡</span>
+          <div class="flex flex-col justify-center">
+            <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Mode Sistem</span>
+            <span class="text-xs font-bold leading-none tracking-tight">Mode Sederhana</span>
+          </div>
+        </div>
+        <div v-else class="hidden md:flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl shadow-inner text-emerald-400">
           <span class="text-base text-emerald-400">🗓️</span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Status Saat Ini</span>
@@ -175,7 +216,7 @@
             'hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl shadow-inner mr-2 border transition-all text-left cursor-pointer',
             $page.props.app?.is_mock_time 
               ? 'bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/20 text-amber-400 font-bold' 
-              : 'bg-[#1E293B]/80 border-white/10 hover:bg-white/5 text-white'
+              : 'bg-[#f1f5f9]/80 border-slate-200 hover:bg-slate-100 text-white'
           ]"
           title="Klik untuk memanipulasi waktu (Dev Mode)"
         >
@@ -189,12 +230,12 @@
         </button>
         <div
           v-else
-          class="hidden md:flex items-center gap-2.5 bg-[#1E293B]/80 border border-white/10 px-3 py-1.5 rounded-xl shadow-inner mr-2"
+          class="hidden md:flex items-center gap-2.5 bg-[#f1f5f9]/80 border border-slate-200 px-3 py-1.5 rounded-xl shadow-inner mr-2"
         >
           <span class="text-base text-indigo-400 animate-pulse">⌚</span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-0.5">Jam Server</span>
-            <span class="text-sm font-mono font-bold text-white leading-none tracking-tight">{{ serverTimeString }}</span>
+            <span class="text-sm font-mono font-bold text-slate-900 leading-none tracking-tight">{{ serverTimeString }}</span>
           </div>
         </div>
 
@@ -203,7 +244,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
           Live
         </div>
-        <button class="hidden sm:flex relative w-9 h-9 rounded-lg border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
+        <button class="hidden sm:flex relative w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
           🔔
           <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full"></span>
         </button>
@@ -218,23 +259,23 @@
 
   <!-- Dev Time Override Modal -->
   <div v-if="showDevTimeModal" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[9999] flex items-center justify-center p-4">
-    <div class="bg-[#111827] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+    <div class="bg-[#ffffff] border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <!-- Modal Header -->
       <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-violet-700 text-white flex items-center justify-between">
         <h3 class="font-bold text-lg flex items-center gap-2">
           <span>⏰</span> Dev Time Manipulator
         </h3>
-        <button @click="showDevTimeModal = false" class="text-white/70 hover:text-white text-xl font-bold cursor-pointer">×</button>
+        <button @click="showDevTimeModal = false" class="text-slate-900/70 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
       </div>
 
       <!-- Modal Body -->
       <div class="p-6 space-y-4">
-        <p class="text-xs text-slate-400">
+        <p class="text-xs text-slate-600">
           Gunakan fitur ini untuk memanipulasi waktu pada sistem (Carbon / Jam Server) untuk menguji jadwal KBM, absensi, ujian live, atau fitur berbasis waktu lainnya.
         </p>
 
         <!-- Status & Current Mock Info -->
-        <div class="bg-white/5 border border-white/8 rounded-xl p-3.5 space-y-2">
+        <div class="bg-slate-100 border border-slate-200 rounded-xl p-3.5 space-y-2">
           <div class="flex justify-between items-center text-xs">
             <span class="text-slate-500">Status Waktu:</span>
             <span v-if="$page.props.app?.is_mock_time" class="px-2 py-0.5 bg-amber-500/20 text-amber-400 font-semibold rounded-full text-[10px]">
@@ -246,29 +287,29 @@
           </div>
           <div class="flex justify-between items-center text-xs">
             <span class="text-slate-500">Waktu Sekarang:</span>
-            <span class="font-mono text-white font-semibold">{{ $page.props.app?.current_time }}</span>
+            <span class="font-mono text-slate-900 font-semibold">{{ $page.props.app?.current_time }}</span>
           </div>
         </div>
 
         <!-- Time Picker Form (24 Hour Format Dropdown) -->
         <div class="space-y-1.5">
-          <label class="text-xs font-semibold text-slate-400">Pilih Tanggal & Jam Baru (Format 24 Jam):</label>
+          <label class="text-xs font-semibold text-slate-600">Pilih Tanggal & Jam Baru (Format 24 Jam):</label>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <!-- Date input -->
             <div class="sm:col-span-1">
               <input 
                 type="date" 
                 v-model="pickerDate"
-                class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               />
             </div>
             <!-- Hour select -->
             <div class="flex items-center gap-1 sm:col-span-1">
               <select 
                 v-model="pickerHour"
-                class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono"
               >
-                <option v-for="h in 24" :key="h-1" :value="String(h-1).padStart(2, '0')" class="bg-[#111827]">
+                <option v-for="h in 24" :key="h-1" :value="String(h-1).padStart(2, '0')" class="bg-[#ffffff]">
                   {{ String(h-1).padStart(2, '0') }}
                 </option>
               </select>
@@ -278,9 +319,9 @@
             <div class="sm:col-span-1">
               <select 
                 v-model="pickerMinute"
-                class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono"
               >
-                <option v-for="m in 60" :key="m-1" :value="String(m-1).padStart(2, '0')" class="bg-[#111827]">
+                <option v-for="m in 60" :key="m-1" :value="String(m-1).padStart(2, '0')" class="bg-[#ffffff]">
                   {{ String(m-1).padStart(2, '0') }}
                 </option>
               </select>
@@ -295,21 +336,21 @@
             <button 
               type="button"
               @click="setQuickTime('kbm-pagi')" 
-              class="px-2 py-1.5 bg-white/5 hover:bg-white/10 text-[11px] text-slate-300 rounded-lg border border-white/5 cursor-pointer text-center font-medium transition-colors"
+              class="px-2 py-1.5 bg-slate-100 hover:bg-slate-100 text-[11px] text-slate-700 rounded-lg border border-slate-200 cursor-pointer text-center font-medium transition-colors"
             >
               🌅 07:30 Pagi
             </button>
             <button 
               type="button"
               @click="setQuickTime('kbm-siang')" 
-              class="px-2 py-1.5 bg-white/5 hover:bg-white/10 text-[11px] text-slate-300 rounded-lg border border-white/5 cursor-pointer text-center font-medium transition-colors"
+              class="px-2 py-1.5 bg-slate-100 hover:bg-slate-100 text-[11px] text-slate-700 rounded-lg border border-slate-200 cursor-pointer text-center font-medium transition-colors"
             >
               ☀️ 13:00 Siang
             </button>
             <button 
               type="button"
               @click="setQuickTime('besok')" 
-              class="px-2 py-1.5 bg-white/5 hover:bg-white/10 text-[11px] text-slate-300 rounded-lg border border-white/5 cursor-pointer text-center font-medium transition-colors"
+              class="px-2 py-1.5 bg-slate-100 hover:bg-slate-100 text-[11px] text-slate-700 rounded-lg border border-slate-200 cursor-pointer text-center font-medium transition-colors"
             >
               📅 Besok 08:00
             </button>
@@ -318,7 +359,7 @@
       </div>
 
       <!-- Modal Footer -->
-      <div class="px-6 py-4 bg-white/5 border-t border-white/8 flex gap-3">
+      <div class="px-6 py-4 bg-slate-100 border-t border-slate-200 flex gap-3">
         <button 
           v-if="$page.props.app?.is_mock_time" 
           type="button"
@@ -337,7 +378,7 @@
         <button 
           type="button"
           @click="showDevTimeModal = false"
-          class="px-4 py-2 bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
+          class="px-4 py-2 bg-slate-100 hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-bold rounded-xl cursor-pointer transition-colors"
         >
           Batal
         </button>
@@ -376,12 +417,15 @@ const props = defineProps({
   title: { type: String, default: 'Dashboard' },
   subtitle: { type: String, default: '' },
   navigation: { type: Array, default: () => [] },
+  lockSidebar: { type: Boolean, default: false },
 });
 
 const page = usePage();
+const isSimpleMode = computed(() => page.props.app?.settings?.operation_mode === 'SIMPLE');
 
 const resolvedNavigation = computed(() => {
   const url = page.url;
+  const simple = isSimpleMode.value;
   
   if (url.startsWith('/admin')) {
     return [
@@ -392,36 +436,56 @@ const resolvedNavigation = computed(() => {
         ],
       },
       {
-        label: 'Sekolah',
+        label: 'Data Master',
         items: [
-          { href: '/admin/wali-kelas', icon: '👤', label: 'Wali Kelas' },
+          { href: '/admin/guru', icon: '👨‍🏫', label: 'Master Guru' },
+          { href: '/admin/kelas', icon: '🏫', label: 'Master Kelas' },
+          { href: '/admin/mapel', icon: '📚', label: 'Master Mapel & KKM' },
           { href: '/admin/siswa', icon: '👥', label: 'Data Siswa' },
-          { href: '/admin/guru', icon: '👨‍🏫', label: 'Daftar Guru' },
-          { href: '/admin/events', icon: '🗓️', label: 'Event & Libur' },
+          { href: '/admin/wali-kelas', icon: '👤', label: 'Wali Kelas & CCTV' },
+        ],
+      },
+      {
+        label: simple ? 'Kurikulum & Pengaturan' : 'Kurikulum & Jadwal',
+        items: [
+          { href: '/admin/kurikulum-kelas', icon: simple ? '👨‍🏫' : '🧩', label: simple ? 'Alokasi Mengajar' : 'Alokasi Mengajar & Kelas' },
+          { href: '/admin/kurikulum-setting', icon: '⚙️', label: 'Mode & Kurikulum' },
+          ...(!simple ? [
+            { href: '/admin/timetable', icon: '🗓️', label: 'Jadwal Pelajaran' },
+            { href: '/admin/jadwal-jp', icon: '⏰', label: 'Jadwal Jam (JP)' },
+          ] : []),
+          { href: '/admin/grade-config', icon: '⚖️', label: 'Kebijakan Nilai & Rapor' },
+          { href: '/admin/tahun-ajaran', icon: '🔄', label: 'Tahun Ajaran' },
+        ],
+      },
+      {
+        label: 'Operasional Sekolah',
+        items: [
+          { href: '/admin/piket', icon: '👮', label: 'Manajemen Piket' },
+          { href: '/admin/events', icon: '🎉', label: 'Event & Libur' },
+          { href: '/admin/timeline', icon: '📅', label: 'Timeline Akademik' },
           { href: '/admin/kuesioner', icon: '⭐', label: 'Kuesioner Kinerja' },
           { href: '/admin/reset-requests', icon: '🔑', label: 'Reset Password Guru' },
         ],
       },
       {
-        label: 'Konfigurasi',
-        items: [
-          { href: '/admin/piket', icon: '👮', label: 'Manajemen Piket' },
-          { href: '/admin/jadwal-jp', icon: '⏰', label: 'Jadwal JP' },
-          { href: '/admin/grade-config', icon: '⚖️', label: 'Bobot Nilai' },
-          { href: '/admin/timeline', icon: '📅', label: 'Timeline' },
-          { href: '/admin/tahun-ajaran', icon: '🔄', label: 'Ganti Tahun Ajaran' },
-        ],
-      },
-      {
         label: 'Laporan',
         items: [
-          { href: '/admin/laporan-kehadiran', icon: '🚨', label: 'Laporan Kehadiran Siswa' },
-          { href: '/admin/kepatuhan-guru', icon: '📋', label: 'Kepatuhan KBM' },
+          { href: '/admin/monitoring-pembelajaran', icon: '🎯', label: 'Monitoring CP-TP & Nilai' },
+          { href: '/admin/laporan-performa', icon: '🏆', label: simple ? 'Rekap Mengajar & Honor' : 'Laporan Performa' },
+          { href: '/admin/jurnal', icon: '📓', label: 'Jurnal Tatap Muka' },
           { href: '/admin/monitoring-nilai', icon: '📈', label: 'Monitoring Nilai' },
           { href: '/admin/rapor', icon: '📋', label: 'Ekspor Rapor' },
-          { href: '/admin/laporan-performa', icon: '🏆', label: 'Laporan Performa' },
+          {
+            href: '/admin/laporan-kehadiran',
+            icon: '🚨',
+            label: 'Kehadiran Siswa',
+            badge: page.props.auth?.user?.anomaly_count > 0 ? String(page.props.auth.user.anomaly_count) : null,
+          },
           { href: '/admin/kehadiran-guru', icon: '📅', label: 'Kehadiran Guru' },
-          { href: '/admin/jurnal', icon: '📓', label: 'Jurnal Tatap Muka' },
+          ...(!simple ? [
+            { href: '/admin/kepatuhan-guru', icon: '📋', label: 'Kepatuhan KBM' },
+          ] : []),
           { href: '/admin/laporan-kasus-siswa', icon: '⚡', label: 'Laporan Kasus' },
         ],
       },
@@ -432,7 +496,7 @@ const resolvedNavigation = computed(() => {
         label: 'KBM (Kegiatan Belajar Mengajar)',
         items: [
           { href: '/guru/dashboard', icon: '📊', label: 'Dashboard' },
-          { href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' },
+          ...(!simple ? [{ href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' }] : []),
           { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Jurnal Mengajar' },
           { href: '/guru/materi', icon: '📁', label: 'Materi Pembelajaran' },
         ],
@@ -440,25 +504,37 @@ const resolvedNavigation = computed(() => {
       {
         label: 'Tugas Khusus',
         items: [
-          { href: '/guru/tugas-piket', icon: '👮', label: 'Tugas Piket' },
-        ],
-      },
-      {
-        label: 'Evaluasi & Penilaian',
-        items: [
-          { href: '/guru/pemetaan-materi', icon: '🗺️', label: 'Pemetaan Materi' },
-          { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
-          { href: '/guru/nilai-akhir', icon: '📋', label: 'Kelola Nilai' },
-          { href: '/guru/rapor-preview', icon: '📑', label: 'Rapor Preview' },
+          { href: '/guru/tugas-piket', icon: '👮', label: 'Tugas Piket Harian' },
         ],
       },
     ];
+
+    guruMenu.push({
+      label: 'Perangkat & Penilaian',
+      items: [
+        { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: 'Perangkat Pembelajaran' },
+        { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
+        { href: '/guru/nilai-akhir', icon: '📋', label: 'Kelola Nilai & Rapor' },
+        { href: '/guru/rapor-preview', icon: '📑', label: 'Rapor Preview' },
+        ...(page.props.auth?.user?.can_monitor_curriculum ? [
+          { href: '/guru/monitoring-kurikulum', icon: '🎯', label: 'Monitoring Kurikulum' },
+        ] : []),
+      ],
+    });
 
     if (page.props.auth?.user?.is_walikelas) {
       guruMenu.push({
         label: 'Wali Kelas',
         items: [
           { href: '/walikelas/dashboard', icon: '🏠', label: 'Dashboard Kelas' },
+          { href: '/walikelas/monitoring-pembelajaran', icon: '🎯', label: 'Monitoring Pembelajaran & Nilai' },
+          { href: '/walikelas/tugas', icon: '📂', label: 'Rekap Tugas Kelas' },
+          {
+            href: '/walikelas/absen-harian',
+            icon: '📋',
+            label: 'Absen Harian & Petugas',
+            badge: page.props.auth?.user?.anomaly_count > 0 ? String(page.props.auth.user.anomaly_count) : null,
+          },
           { href: '/walikelas/jurnal', icon: '📓', label: 'Jurnal KBM Kelas' },
           { href: '/walikelas/pembinaan', icon: '⚡', label: 'Pembinaan & SP Siswa' },
           { href: '/walikelas/p5-assessment', icon: '🌱', label: 'Asesmen P5' },
@@ -474,10 +550,14 @@ const resolvedNavigation = computed(() => {
         label: 'Akademik',
         items: [
           { href: '/siswa/dashboard', icon: '🏠', label: 'Beranda' },
+          { href: '/siswa/tugas', icon: '🧭', label: 'Alur Belajar & Tugas' },
+          ...(page.props.auth?.user?.is_petugas_absen ? [
+            { href: '/siswa/absen-harian', icon: '📋', label: 'Input Absen Kelas', badge: 'Petugas' },
+          ] : []),
           { href: '/siswa/ujian-live', icon: '📝', label: 'Ujian Live', badge: 'Asesmen' },
-          { href: '/siswa/scan-qr', icon: '📷', label: 'Scan QR Presensi', badge: 'Live' },
-          { href: '/siswa/materi', icon: '📁', label: 'Materi Belajar' },
-          { href: '/siswa/jadwal', icon: '📅', label: 'Jadwal Kelas' },
+          ...(!simple ? [{ href: '/siswa/scan-qr', icon: '📷', label: 'Scan QR Presensi', badge: 'Live' }] : []),
+          { href: '/siswa/materi', icon: '📁', label: 'Materi Tambahan' },
+          ...(!simple ? [{ href: '/siswa/jadwal', icon: '📅', label: 'Jadwal Kelas' }] : []),
         ],
       },
       {
@@ -680,6 +760,10 @@ const showToast = (msg, type = 'success') => {
   toastTimeout = setTimeout(() => {
     toastMessage.value = '';
   }, 4000);
+};
+
+const notifyLockedSidebar = () => {
+  showToast('🔒 Navigasi dikunci selama Sesi KBM aktif. Simpan atau akhiri sesi terlebih dahulu.', 'warning');
 };
 
 // Listeners for global notifications

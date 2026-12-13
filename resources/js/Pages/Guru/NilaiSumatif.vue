@@ -9,13 +9,13 @@
     <template #topbar-actions>
       <div class="flex items-center gap-2 mr-4">
         <label class="text-xs text-slate-500 font-semibold uppercase">Pilih Kelas:</label>
-        <select v-model="filterForm.id_kelas" class="bg-[#111827] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white outline-none focus:border-indigo-500">
+        <select v-model="filterForm.id_kelas" class="bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-indigo-500">
           <option v-for="kelas in kelasList" :key="kelas.id_kelas" :value="kelas.id_kelas">
             {{ kelas.nama_kelas }}
           </option>
         </select>
       </div>
-      <button class="px-4 py-2 text-xs font-semibold rounded-lg border border-white/10 text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
+      <button class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
         📥 Export / Import Excel
       </button>
       <button @click="simpanNilai" class="px-4 py-2 bg-green-600 hover:bg-green-500 rounded-lg text-sm font-semibold text-white transition-colors shadow-lg shadow-green-500/30">
@@ -30,7 +30,7 @@
         <div class="flex gap-4">
           <div>
             <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">Mata Pelajaran</label>
-            <select v-model="filterForm.id_mapel" class="bg-[#111827] border border-white/10 rounded-lg px-4 py-2 text-sm text-white outline-none focus:border-indigo-500">
+            <select v-model="filterForm.id_mapel" class="bg-[#ffffff] border border-slate-200 rounded-lg px-4 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500">
               <option v-for="mapel in mapelList" :key="mapel.id_mapel" :value="mapel.id_mapel">
                 {{ mapel.nama_mapel }}
               </option>
@@ -45,31 +45,31 @@
       </div>
 
       <!-- DATA GRID -->
-      <div class="rounded-2xl border border-white/8 overflow-hidden bg-[#1A2035] shadow-xl">
+      <div class="rounded-2xl border border-slate-200 overflow-hidden bg-[#ffffff] shadow-xl">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
               <!-- Header Baris 1: Kolom Info & Kolom TP (colspan) -->
-              <tr class="bg-white/4 border-b border-white/8">
-                <th rowspan="2" class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-r border-white/8 w-12 text-center">No</th>
-                <th rowspan="2" class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-r border-white/8 w-64">Nama Siswa</th>
-                <th :colspan="allTopics.length" class="px-4 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-r border-white/8 text-center bg-indigo-500/10">
+              <tr class="bg-slate-100 border-b border-slate-200">
+                <th rowspan="2" class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider border-r border-slate-200 w-12 text-center">No</th>
+                <th rowspan="2" class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider border-r border-slate-200 w-64">Nama Siswa</th>
+                <th :colspan="allTopics.length" class="px-4 py-2 text-[10px] font-bold text-slate-600 uppercase tracking-wider border-r border-slate-200 text-center bg-indigo-500/10">
                   Nilai Sumatif per Materi / Bab
                 </th>
-                <th rowspan="2" class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-r border-white/8 w-24 text-center">
+                <th rowspan="2" class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider border-r border-slate-200 w-24 text-center">
                   Nilai Rata-rata<br/>Elemen
                 </th>
-                <th rowspan="2" class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider w-48">
+                <th rowspan="2" class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider w-48">
                   Catatan Formatif<br/><span class="text-[9px] font-normal text-slate-500">(Opsional/Diferensiasi)</span>
                 </th>
               </tr>
               <!-- Header Baris 2: Sub-kolom Materi/Bab -->
-              <tr class="bg-white/2 border-b border-white/8">
+              <tr class="bg-slate-100 border-b border-slate-200">
                 <th v-for="topic in allTopics" :key="topic.id_topic"
-                    class="px-3 py-2 text-[10px] font-bold text-slate-300 border-r border-white/8 w-36 text-center cursor-help"
+                    class="px-3 py-2 text-[10px] font-bold text-slate-700 border-r border-slate-200 w-36 text-center cursor-help"
                     :title="topic.deskripsi_tp">
                   <span class="text-[9px] text-indigo-400 font-mono">[{{ topic.kode_tp }}]</span>
-                  <div class="text-[10px] text-white font-semibold mt-0.5 truncate w-32 mx-auto">{{ topic.nama_topik }}</div>
+                  <div class="text-[10px] text-slate-900 font-semibold mt-0.5 truncate w-32 mx-auto">{{ topic.nama_topik }}</div>
                 </th>
               </tr>
             </thead>
@@ -82,18 +82,18 @@
               </tr>
               
               <tr v-else v-for="(siswa, sIdx) in formNilai.students" :key="siswa.id"
-                  class="border-b border-white/4 hover:bg-white/2 transition-colors">
+                  class="border-b border-slate-200 hover:bg-slate-100 transition-colors">
                 
-                <td class="px-4 py-3 text-sm text-slate-500 text-center border-r border-white/8">{{ sIdx + 1 }}</td>
+                <td class="px-4 py-3 text-sm text-slate-500 text-center border-r border-slate-200">{{ sIdx + 1 }}</td>
                 
-                <td class="px-4 py-3 border-r border-white/8">
-                  <div class="text-sm font-semibold text-white">{{ siswa.nama }}</div>
+                <td class="px-4 py-3 border-r border-slate-200">
+                  <div class="text-sm font-semibold text-slate-900">{{ siswa.nama }}</div>
                   <div class="text-[10px] text-slate-500">{{ siswa.nis }}</div>
                 </td>
 
                 <!-- Input Nilai per Materi/Topic (Bab) -->
                 <td v-for="topic in allTopics" :key="topic.id_topic"
-                    class="p-0 border-r border-white/8 relative group">
+                    class="p-0 border-r border-slate-200 relative group">
                   <input
                     v-model.number="siswa.nilai[topic.id_topic]"
                     type="number" min="0" max="100"
@@ -110,7 +110,7 @@
                 </td>
 
                 <!-- Rata-rata Elemen -->
-                <td class="px-4 py-3 border-r border-white/8 text-center bg-white/2">
+                <td class="px-4 py-3 border-r border-slate-200 text-center bg-slate-100">
                   <div class="text-sm font-bold" :class="rataRata(siswa) < 70 ? 'text-red-400' : 'text-indigo-400'">
                     {{ rataRata(siswa) || '-' }}
                   </div>
@@ -122,7 +122,7 @@
                     v-model="siswa.catatan"
                     type="text"
                     placeholder="Tulis catatan..."
-                    class="w-full bg-white/5 border border-transparent rounded px-2 py-1.5 text-xs text-slate-300 placeholder-slate-600 outline-none focus:border-white/20 focus:bg-white/10 transition-colors"
+                    class="w-full bg-slate-100 border border-transparent rounded px-2 py-1.5 text-xs text-slate-700 placeholder-slate-600 outline-none focus:border-slate-200 focus:bg-slate-100 transition-colors"
                   />
                 </td>
 

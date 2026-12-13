@@ -6,10 +6,10 @@
     :subtitle="description"
     :navigation="navigation"
   >
-    <div class="flex flex-col items-center justify-center h-[60vh] text-center border border-white/10 rounded-2xl p-10 bg-[#0B0F19]">
+    <div class="flex flex-col items-center justify-center h-[60vh] text-center border border-slate-200 rounded-2xl p-10 bg-[#f8fafc]">
       <div class="text-6xl mb-6">🚧</div>
-      <h2 class="text-2xl font-black text-white mb-2">Under Construction</h2>
-      <p class="text-slate-400 max-w-md">{{ description }}</p>
+      <h2 class="text-2xl font-black text-slate-900 mb-2">Under Construction</h2>
+      <p class="text-slate-600 max-w-md">{{ description }}</p>
       
       <a href="/admin/dashboard" class="mt-8 px-6 py-2.5 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-500 text-white transition-colors shadow-lg shadow-indigo-500/20">
         Kembali ke Dashboard

@@ -14,6 +14,37 @@ class LearningObjective extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'urutan' => 'integer',
+        'batas_kktp' => 'integer',
+        'target_penilaian_sumatif' => 'integer',
+    ];
+
+    public function cp()
+    {
+        return $this->belongsTo(CurriculumCp::class, 'id_cp', 'id_cp');
+    }
+
+    public function cpMaterials()
+    {
+        return $this->belongsToMany(CpMaterial::class, 'tp_materials', 'id_tp', 'id_cp_material');
+    }
+
+    public function slots()
+    {
+        return $this->hasMany(TpAssessmentSlot::class, 'id_tp', 'id_tp')->orderBy('urutan');
+    }
+
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class, 'id_tp', 'id_tp')->orderBy('urutan_tp')->orderBy('id_tugas');
+    }
+
+    public function crossTpAssignments()
+    {
+        return $this->belongsToMany(Assignment::class, 'assignment_tp_mappings', 'id_tp', 'id_tugas');
+    }
+
     public function teacher()
     {
         return $this->belongsTo(Teacher::class, 'id_guru', 'id_guru');

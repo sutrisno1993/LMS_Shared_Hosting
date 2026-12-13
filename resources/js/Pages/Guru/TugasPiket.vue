@@ -12,37 +12,58 @@
       </button>
     </template>
 
+    <!-- ALERT NOTIFIKASI ANOMALI BOLOS SESI HARI INI -->
+    <div
+      v-if="anomaliesToday && anomaliesToday.length > 0"
+      class="mb-6 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 space-y-2"
+    >
+      <div class="text-xs font-black uppercase tracking-wider text-rose-300">
+        🚨 Notifikasi Siswa Alfa di Sesi Pelajaran Hari Ini ({{ anomaliesToday.length }})
+      </div>
+      <div
+        v-for="anom in anomaliesToday"
+        :key="anom.id"
+        class="p-2.5 rounded-xl bg-black/30 border border-rose-500/20 text-xs text-slate-800 flex flex-wrap items-center justify-between gap-2"
+      >
+        <div>
+          <strong class="text-slate-900">{{ anom.nama_siswa }}</strong> ({{ anom.kelas }}) —
+          <span class="text-rose-200">{{ anom.deskripsi }}</span>
+        </div>
+        <span class="text-[10px] font-mono text-slate-600">{{ anom.mapel }} • {{ anom.guru }}</span>
+      </div>
+    </div>
+
     <!-- TABS -->
-    <div class="flex gap-4 mb-6 border-b border-white/10 pb-2">
+    <div class="flex gap-4 mb-6 border-b border-slate-200 pb-2">
       <button 
         @click="activeTab = 'GURU'" 
         class="px-4 py-2 font-bold transition-colors"
-        :class="activeTab === 'GURU' ? 'text-indigo-400 border-b-2 border-indigo-400' : 'text-slate-400 hover:text-white'">
+        :class="activeTab === 'GURU' ? 'text-indigo-400 border-b-2 border-indigo-400' : 'text-slate-600 hover:text-slate-900'">
         1. Kehadiran Guru
       </button>
       <button 
         @click="activeTab = 'SISWA'" 
         class="px-4 py-2 font-bold transition-colors"
-        :class="activeTab === 'SISWA' ? 'text-indigo-400 border-b-2 border-indigo-400' : 'text-slate-400 hover:text-white'">
+        :class="activeTab === 'SISWA' ? 'text-indigo-400 border-b-2 border-indigo-400' : 'text-slate-600 hover:text-slate-900'">
         2. Keterlambatan Siswa
       </button>
       <button 
         @click="activeTab = 'KELAS'" 
         class="px-4 py-2 font-bold transition-colors"
-        :class="activeTab === 'KELAS' ? 'text-indigo-400 border-b-2 border-indigo-400' : 'text-slate-400 hover:text-white'">
+        :class="activeTab === 'KELAS' ? 'text-indigo-400 border-b-2 border-indigo-400' : 'text-slate-600 hover:text-slate-900'">
         3. Keliling Kelas
       </button>
     </div>
 
     <!-- TAB 1: KEHADIRAN GURU -->
-    <div v-show="activeTab === 'GURU'" class="bg-[#18181B] border border-white/10 rounded-2xl overflow-hidden shadow-2xl animate-fade-in">
-      <div class="p-5 border-b border-white/10 flex items-center justify-between">
+    <div v-show="activeTab === 'GURU'" class="bg-[#ffffff] border border-slate-200 rounded-2xl overflow-hidden shadow-2xl animate-fade-in">
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between">
         <div>
-          <h3 class="text-lg font-black text-white">Daftar Guru Terjadwal Shift {{ shift }}</h3>
-          <p class="text-xs text-slate-400">Silakan ceklis atau pilih status kehadiran guru secara real-time.</p>
+          <h3 class="text-lg font-black text-slate-900">Daftar Guru Terjadwal Shift {{ shift }}</h3>
+          <p class="text-xs text-slate-600">Silakan ceklis atau pilih status kehadiran guru secara real-time.</p>
         </div>
         <div class="flex items-center gap-3">
-           <div class="px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-xs font-semibold text-slate-300">
+           <div class="px-3 py-1 bg-slate-100 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">
              Total: {{ teachers.length }} Guru
            </div>
         </div>
@@ -51,26 +72,28 @@
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-white/5 border-b border-white/10">
-              <th class="px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider w-10">No</th>
-              <th class="px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">Hadir?</th>
-              <th class="px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">Nama Guru</th>
-              <th class="px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">Jadwal Pertama</th>
-              <th class="px-6 py-4 text-xs font-semibold text-slate-300 uppercase tracking-wider">Status & Ket.</th>
+            <tr class="bg-slate-100 border-b border-slate-200">
+              <th class="px-6 py-4 text-xs font-semibold text-slate-700 uppercase tracking-wider w-10">No</th>
+              <th class="px-6 py-4 text-xs font-semibold text-slate-700 uppercase tracking-wider">Hadir?</th>
+              <th class="px-6 py-4 text-xs font-semibold text-slate-700 uppercase tracking-wider">Nama Guru</th>
+              <th class="px-6 py-4 text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                {{ operationMode === 'SIMPLE' ? 'Sesi Dibuka Hari Ini' : 'Jadwal Pertama' }}
+              </th>
+              <th class="px-6 py-4 text-xs font-semibold text-slate-700 uppercase tracking-wider">Status Kehadiran Harian</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-white/10">
+          <tbody class="divide-y divide-slate-200">
             <tr v-for="(guru, index) in teachers" :key="guru.id_guru" 
                 class="transition-colors"
-                :class="guru.status === 'HADIR' ? 'bg-green-900/10' : 'hover:bg-white/5'">
-              <td class="px-6 py-4 text-slate-400 text-sm font-mono">{{ index + 1 }}</td>
+                :class="guru.status === 'HADIR' ? 'bg-green-900/10' : 'hover:bg-slate-100'">
+              <td class="px-6 py-4 text-slate-600 text-sm font-mono">{{ index + 1 }}</td>
               
               <!-- Ceklis Cepat Hadir -->
               <td class="px-6 py-4">
                 <button 
                   @click="toggleHadir(guru)"
                   class="w-8 h-8 rounded-lg flex items-center justify-center transition-all border shadow-sm"
-                  :class="guru.status === 'HADIR' ? 'bg-green-500 border-green-400 text-white' : 'bg-white/5 border-white/20 text-transparent hover:bg-white/10'"
+                  :class="guru.status === 'HADIR' ? 'bg-green-500 border-green-400 text-white' : 'bg-slate-100 border-slate-200 text-transparent hover:bg-slate-100'"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
@@ -79,11 +102,14 @@
               </td>
               
               <td class="px-6 py-4">
-                <div class="font-bold text-white">{{ guru.nama_guru }}</div>
+                <div class="font-bold text-slate-900">{{ guru.nama_guru }}</div>
               </td>
               
               <td class="px-6 py-4">
-                <div class="text-sm font-semibold text-indigo-400">Jam ke-{{ guru.jam_ke }}</div>
+                <div v-if="operationMode === 'SIMPLE'" class="text-xs font-bold" :class="guru.sesi_dibuka > 0 ? 'text-emerald-400' : 'text-slate-500'">
+                  {{ guru.sesi_dibuka > 0 ? `${guru.sesi_dibuka} Sesi Aktif/Selesai` : 'Belum buka sesi' }}
+                </div>
+                <div v-else class="text-sm font-semibold text-indigo-400">Jam ke-{{ guru.jam_ke }}</div>
               </td>
               
               <!-- Opsi Status Lainnya -->
@@ -92,12 +118,14 @@
                   <select 
                     v-model="guru.status" 
                     @change="updateStatus(guru)"
-                    class="bg-white/5 border border-white/10 text-white rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-indigo-500 min-w-[100px]">
+                    class="bg-slate-100 border border-slate-200 text-slate-900 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-indigo-500 min-w-[115px]">
                     <option :value="null">-- Belum Ada --</option>
                     <option value="HADIR">HADIR</option>
+                    <option value="TERLAMBAT">TERLAMBAT</option>
                     <option value="SAKIT">SAKIT</option>
                     <option value="IZIN">IZIN</option>
-                    <option value="LAINNYA">Manual / Lainnya</option>
+                    <option value="ALPA">ALFA HARIAN</option>
+                    <option value="LAINNYA">Dinas / Lainnya</option>
                   </select>
 
                   <input 
@@ -105,13 +133,13 @@
                     v-model="guru.keterangan_jam"
                     @blur="updateStatus(guru)"
                     placeholder="Contoh: Mulai Jam ke-2"
-                    class="bg-white/5 border border-white/10 text-white rounded-lg px-2 py-1.5 text-xs w-40 focus:outline-none focus:border-indigo-500"
+                    class="bg-slate-100 border border-slate-200 text-slate-900 rounded-lg px-2 py-1.5 text-xs w-40 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </td>
             </tr>
             <tr v-if="teachers.length === 0">
-              <td colspan="5" class="px-6 py-12 text-center text-slate-400">
+              <td colspan="5" class="px-6 py-12 text-center text-slate-600">
                 <div class="text-4xl mb-3">😴</div>
                 Tidak ada jadwal guru di shift ini.
               </td>
@@ -124,23 +152,23 @@
     <!-- TAB 2: SISWA TERLAMBAT -->
     <div v-show="activeTab === 'SISWA'" class="animate-fade-in space-y-6">
       <!-- Form Input -->
-      <div class="bg-[#18181B] border border-white/10 rounded-2xl p-6 shadow-2xl">
+      <div class="bg-[#ffffff] border border-slate-200 rounded-2xl p-6 shadow-2xl">
         
         <!-- Header & Segment Control / Scan Button -->
-        <div class="flex items-center justify-between mb-5 flex-wrap gap-4 border-b border-white/5 pb-4">
+        <div class="flex items-center justify-between mb-5 flex-wrap gap-4 border-b border-slate-200 pb-4">
           <div>
-            <h3 class="text-base font-bold text-white">Catat Siswa Terlambat</h3>
-            <p class="text-xs text-slate-400">Pilih salah satu metode pencarian/pemilihan di bawah ini.</p>
+            <h3 class="text-base font-bold text-slate-900">Catat Siswa Terlambat</h3>
+            <p class="text-xs text-slate-600">Pilih salah satu metode pencarian/pemilihan di bawah ini.</p>
           </div>
           
           <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap">
             <!-- Segment Control -->
-            <div class="flex bg-white/5 p-1 rounded-xl border border-white/5 flex-shrink-0">
+            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-shrink-0">
               <button 
                 type="button"
                 @click="piketPickMode = 'SEARCH'"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
-                :class="piketPickMode === 'SEARCH' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'"
+                :class="piketPickMode === 'SEARCH' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 hover:text-slate-900'"
               >
                 🔍 Cari Nama/NIS
               </button>
@@ -148,7 +176,7 @@
                 @click="piketPickMode = 'CLASS'"
                 type="button"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
-                :class="piketPickMode === 'CLASS' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'"
+                :class="piketPickMode === 'CLASS' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 hover:text-slate-900'"
               >
                 🏫 Pilih per Kelas
               </button>
@@ -168,22 +196,22 @@
         <form @submit.prevent="submitSiswaTelat" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <!-- Opsi 1: Search Autocomplete -->
           <div v-if="piketPickMode === 'SEARCH'" class="col-span-1 md:col-span-1 relative">
-            <label class="block text-xs font-bold text-slate-400 mb-1">Cari Siswa</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Cari Siswa</label>
             <input 
               v-model="searchQuery" 
               @focus="showDropdown = true"
               placeholder="Ketik Nama / NIS..."
-              class="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none text-sm h-[38px]"
+              class="w-full bg-black/20 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none text-sm h-[38px]"
             />
             <!-- Dropdown -->
-            <div v-if="showDropdown && filteredStudents.length > 0" class="absolute z-50 mt-1 w-[300px] max-h-60 overflow-y-auto bg-[#1a1b2e] border border-white/10 rounded-lg shadow-xl">
+            <div v-if="showDropdown && filteredStudents.length > 0" class="absolute z-50 mt-1 w-[300px] max-h-60 overflow-y-auto bg-[#ffffff] border border-slate-200 rounded-lg shadow-xl">
               <div 
                 v-for="s in filteredStudents" 
                 :key="s.id" 
                 @click="selectStudent(s)"
-                class="px-3 py-2 hover:bg-indigo-500/20 cursor-pointer border-b border-white/5 transition-colors"
+                class="px-3 py-2 hover:bg-indigo-500/20 cursor-pointer border-b border-slate-200 transition-colors"
               >
-                <div class="text-sm font-bold text-white">{{ s.nama }} <span class="text-xs text-slate-400 font-normal">({{ s.kelas }})</span></div>
+                <div class="text-sm font-bold text-slate-900">{{ s.nama }} <span class="text-xs text-slate-600 font-normal">({{ s.kelas }})</span></div>
                 <div class="text-[11px] text-indigo-300 font-mono">NIS: {{ s.nis }}</div>
               </div>
             </div>
@@ -191,10 +219,10 @@
           
           <!-- Opsi 2: Class Picker Dropdown -->
           <div v-if="piketPickMode === 'CLASS'" class="col-span-1 md:col-span-1">
-            <label class="block text-xs font-bold text-slate-400 mb-1">Pilih Kelas</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Kelas</label>
             <select 
               v-model="selectedClassForTelat"
-              class="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none text-sm h-[38px]"
+              class="w-full bg-black/20 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none text-sm h-[38px]"
             >
               <option :value="null">-- Pilih Kelas --</option>
               <option v-for="c in classes" :key="c.id" :value="c.nama_kelas">{{ c.nama_kelas }}</option>
@@ -203,7 +231,7 @@
 
           <!-- Terpilih Display -->
           <div class="col-span-1 md:col-span-1">
-            <label class="block text-xs font-bold text-slate-400 mb-1">Terpilih</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Terpilih</label>
             <div class="w-full bg-indigo-500/10 border border-indigo-500/20 rounded-lg px-3 py-2 text-indigo-200 text-sm h-[38px] flex items-center overflow-hidden whitespace-nowrap">
               {{ formTelat.nama_siswa || 'Belum memilih...' }}
             </div>
@@ -211,23 +239,23 @@
 
           <!-- Alasan/Keterangan -->
           <div class="col-span-1 md:col-span-1">
-            <label class="block text-xs font-bold text-slate-400 mb-1">Alasan / Keterangan</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Alasan / Keterangan</label>
             <input 
               v-model="formTelat.alasan" 
               placeholder="Contoh: Bangun kesiangan"
-              class="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none text-sm h-[38px]"
+              class="w-full bg-black/20 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none text-sm h-[38px]"
             />
           </div>
 
           <!-- Tindakan & Submit -->
           <div class="col-span-1 md:col-span-1 flex gap-2">
             <div class="flex-1">
-              <label class="block text-xs font-bold text-slate-400 mb-1">Tindakan</label>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Tindakan</label>
               <input 
                 v-model="formTelat.tindakan" 
                 required
                 placeholder="Contoh: Pungut sampah"
-                class="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none text-sm h-[38px]"
+                class="w-full bg-black/20 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none text-sm h-[38px]"
               />
             </div>
             <button 
@@ -241,8 +269,8 @@
 
           <!-- List nama siswa ketika pick mode 'CLASS' dan kelas sudah dipilih -->
           <div v-if="piketPickMode === 'CLASS' && selectedClassForTelat" class="col-span-1 md:col-span-4 mt-2">
-            <label class="block text-xs font-bold text-slate-400 mb-1.5">Klik Nama Siswa yang Terlambat:</label>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto bg-black/25 p-3 rounded-xl border border-white/5">
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Klik Nama Siswa yang Terlambat:</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto bg-black/25 p-3 rounded-xl border border-slate-200">
               <button
                 v-for="s in studentsInSelectedClass"
                 :key="s.id"
@@ -251,7 +279,7 @@
                 class="px-3 py-2 text-xs font-semibold rounded-lg border text-left transition-all truncate cursor-pointer"
                 :class="formTelat.id_siswa === s.id 
                   ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-600/25' 
-                  : 'bg-white/5 border-white/8 text-slate-300 hover:bg-white/10 hover:text-white'"
+                  : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900'"
               >
                 {{ s.nama }}
               </button>
@@ -261,14 +289,14 @@
       </div>
 
       <!-- Tabel Riwayat Hari Ini -->
-      <div class="bg-[#18181B] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
-        <div class="p-5 border-b border-white/10">
-          <h3 class="text-lg font-black text-white">Riwayat Terlambat Hari Ini</h3>
+      <div class="bg-[#ffffff] border border-slate-200 rounded-2xl overflow-hidden shadow-2xl">
+        <div class="p-5 border-b border-slate-200">
+          <h3 class="text-lg font-black text-slate-900">Riwayat Terlambat Hari Ini</h3>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm border-collapse">
             <thead>
-              <tr class="bg-white/5 border-b border-white/10 text-slate-400 uppercase tracking-wider text-xs">
+              <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-xs">
                 <th class="px-6 py-3 font-semibold">Waktu</th>
                 <th class="px-6 py-3 font-semibold">Nama Siswa</th>
                 <th class="px-6 py-3 font-semibold">Kelas</th>
@@ -276,16 +304,16 @@
                 <th class="px-6 py-3 font-semibold">Tindakan</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/10">
-              <tr v-for="late in lateStudentsToday" :key="late.id" class="hover:bg-white/5 transition-colors">
+            <tbody class="divide-y divide-slate-200">
+              <tr v-for="late in lateStudentsToday" :key="late.id" class="hover:bg-slate-100 transition-colors">
                 <td class="px-6 py-3 text-indigo-400 font-mono">{{ late.waktu }}</td>
-                <td class="px-6 py-3 text-white font-bold">{{ late.nama }}</td>
-                <td class="px-6 py-3 text-slate-300">{{ late.kelas }}</td>
-                <td class="px-6 py-3 text-slate-300">{{ late.keterangan || '-' }}</td>
+                <td class="px-6 py-3 text-slate-900 font-bold">{{ late.nama }}</td>
+                <td class="px-6 py-3 text-slate-700">{{ late.kelas }}</td>
+                <td class="px-6 py-3 text-slate-700">{{ late.keterangan || '-' }}</td>
                 <td class="px-6 py-3 text-rose-400">{{ late.tipe_tindakan }}</td>
               </tr>
               <tr v-if="lateStudentsToday.length === 0">
-                <td colspan="5" class="px-6 py-8 text-center text-slate-400">Belum ada siswa yang dicatat terlambat hari ini. Bagus!</td>
+                <td colspan="5" class="px-6 py-8 text-center text-slate-600">Belum ada siswa yang dicatat terlambat hari ini. Bagus!</td>
               </tr>
             </tbody>
           </table>
@@ -295,18 +323,18 @@
 
     <!-- TAB 3: KELILING KELAS (REKAP ABSENSI HARIAN) -->
     <div v-show="activeTab === 'KELAS'" class="animate-fade-in space-y-6">
-      <div class="bg-[#18181B] border border-white/10 rounded-2xl p-6 shadow-2xl">
-        <div class="flex items-center justify-between mb-6 border-b border-white/10 pb-4">
+      <div class="bg-[#ffffff] border border-slate-200 rounded-2xl p-6 shadow-2xl">
+        <div class="flex items-center justify-between mb-6 border-b border-slate-200 pb-4">
           <div>
-            <h3 class="text-lg font-black text-white">Buku Piket: Keliling Kelas</h3>
-            <p class="text-xs text-slate-400">Pilih kelas, dan tandai siswa yang TIDAK HADIR hari ini.</p>
+            <h3 class="text-lg font-black text-slate-900">Buku Piket: Keliling Kelas</h3>
+            <p class="text-xs text-slate-600">Pilih kelas, dan tandai siswa yang TIDAK HADIR hari ini.</p>
           </div>
           <div class="w-64">
-            <label class="block text-xs font-bold text-slate-400 mb-1">Pilih Kelas</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Kelas</label>
             <select 
               v-model="selectedClassId" 
               @change="loadClassStudents"
-              class="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-white focus:border-indigo-500 outline-none text-sm">
+              class="w-full bg-black/20 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none text-sm">
               <option :value="null">-- Pilih Kelas --</option>
               <option v-for="c in classes" :key="c.id" :value="c.id">{{ c.nama_kelas }}</option>
             </select>
@@ -330,21 +358,21 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm border-collapse">
               <thead>
-                <tr class="bg-white/5 border-b border-white/10 text-slate-400 uppercase tracking-wider text-xs">
+                <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-xs">
                   <th class="px-4 py-3 font-semibold w-10">No</th>
                   <th class="px-4 py-3 font-semibold">Nama Siswa</th>
                   <th class="px-4 py-3 font-semibold w-40">Status Harian</th>
                   <th class="px-4 py-3 font-semibold">Keterangan Tambahan</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-white/10">
-                <tr v-for="(s, index) in classStudents" :key="s.id_siswa" class="hover:bg-white/5 transition-colors">
-                  <td class="px-4 py-3 text-slate-400 font-mono">{{ index + 1 }}</td>
-                  <td class="px-4 py-3 text-white font-bold">{{ s.nama_siswa }}</td>
+              <tbody class="divide-y divide-slate-200">
+                <tr v-for="(s, index) in classStudents" :key="s.id_siswa" class="hover:bg-slate-100 transition-colors">
+                  <td class="px-4 py-3 text-slate-600 font-mono">{{ index + 1 }}</td>
+                  <td class="px-4 py-3 text-slate-900 font-bold">{{ s.nama_siswa }}</td>
                   <td class="px-4 py-3">
                     <select 
                       v-model="s.status"
-                      class="bg-black/20 border border-white/10 text-white rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-indigo-500 w-full"
+                      class="bg-black/20 border border-slate-200 text-slate-900 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-indigo-500 w-full"
                       :class="{'text-emerald-400': s.status === 'HADIR', 'text-yellow-400': s.status === 'SAKIT', 'text-blue-400': s.status === 'IZIN', 'text-red-400': s.status === 'ALPA'}"
                     >
                       <option value="HADIR" class="text-emerald-400">✅ HADIR</option>
@@ -358,7 +386,7 @@
                       v-if="s.status !== 'HADIR'"
                       v-model="s.keterangan" 
                       placeholder="Surat dokter / Izin ortu..."
-                      class="w-full bg-black/20 border border-white/10 rounded-lg px-2 py-1 text-white focus:border-indigo-500 outline-none text-xs"
+                      class="w-full bg-black/20 border border-slate-200 rounded-lg px-2 py-1 text-slate-900 focus:border-indigo-500 outline-none text-xs"
                     />
                     <span v-else class="text-xs text-slate-500 italic">-</span>
                   </td>
@@ -368,7 +396,7 @@
           </div>
         </div>
 
-        <div v-else-if="selectedClassId" class="py-10 text-center text-slate-400">
+        <div v-else-if="selectedClassId" class="py-10 text-center text-slate-600">
           Tidak ada data siswa di kelas ini.
         </div>
       </div>
@@ -378,12 +406,12 @@
     <div v-if="showQrScannerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div class="fixed inset-0 bg-black/80 backdrop-blur-sm" @click="showQrScannerModal = false"></div>
       
-      <div class="relative w-full max-w-md rounded-2xl border border-white/12 shadow-2xl p-6 overflow-hidden flex flex-col items-center text-center z-10" style="background: var(--card)">
-        <div class="flex items-center justify-between w-full border-b border-white/8 pb-3 mb-4">
-          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+      <div class="relative w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-6 overflow-hidden flex flex-col items-center text-center z-10" style="background: var(--card)">
+        <div class="flex items-center justify-between w-full border-b border-slate-200 pb-3 mb-4">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
             <span>📷</span> Scan QR Kartu Pelajar
           </h3>
-          <button @click="showQrScannerModal = false" type="button" class="text-slate-400 hover:text-white transition-colors text-lg font-bold">
+          <button @click="showQrScannerModal = false" type="button" class="text-slate-600 hover:text-slate-900 transition-colors text-lg font-bold">
             ✕
           </button>
         </div>
@@ -423,8 +451,13 @@ import { QrcodeStream } from 'vue-qrcode-reader';
 
 const props = defineProps({
   shift: String,
+  operationMode: String,
   hariIni: String,
   teachers: Array,
+  anomaliesToday: {
+    type: Array,
+    default: () => []
+  },
   students: {
     type: Array,
     default: () => []

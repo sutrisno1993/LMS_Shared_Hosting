@@ -8,11 +8,11 @@
     <div class="max-w-2xl mx-auto w-full pb-20">
       
       <!-- Jika tidak ada ujian aktif -->
-      <div v-if="!exam" class="rounded-2xl border border-white/10 p-10 flex flex-col items-center justify-center text-center space-y-4 shadow-xl" style="background: var(--card)">
+      <div v-if="!exam" class="rounded-2xl border border-slate-200 p-10 flex flex-col items-center justify-center text-center space-y-4 shadow-xl" style="background: var(--card)">
         <div class="w-20 h-20 bg-indigo-500/10 rounded-full flex items-center justify-center text-4xl mb-2 animate-bounce">⏳</div>
-        <h2 class="text-xl font-black text-white">Belum Ada Ujian</h2>
-        <p class="text-sm text-slate-400">Tunggu aba-aba dari Guru untuk memulai ujian. Layar ini akan otomatis menampilkan soal jika ujian diluncurkan.</p>
-        <button @click="fetchExam" class="mt-4 px-6 py-2 rounded-full text-xs font-bold bg-white/5 hover:bg-white/10 border border-white/10 transition-colors">
+        <h2 class="text-xl font-black text-slate-900">Belum Ada Ujian</h2>
+        <p class="text-sm text-slate-600">Tunggu aba-aba dari Guru untuk memulai ujian. Layar ini akan otomatis menampilkan soal jika ujian diluncurkan.</p>
+        <button @click="fetchExam" class="mt-4 px-6 py-2 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-100 border border-slate-200 transition-colors">
           Refresh Manual
         </button>
       </div>
@@ -21,9 +21,9 @@
       <div v-else class="space-y-6">
         
         <!-- Progress Bar + Timer -->
-        <div class="sticky top-0 z-10 pt-4 pb-2 bg-[#0B0F19]/90 backdrop-blur-md">
+        <div class="sticky top-0 z-10 pt-4 pb-2 bg-[#f8fafc]/90 backdrop-blur-md">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-slate-400">Progres Pengerjaan</span>
+            <span class="text-xs font-bold text-slate-600">Progres Pengerjaan</span>
             <div class="flex items-center gap-3">
               <span class="text-xs font-bold text-indigo-400">{{ answeredCount }} / {{ questions.length }} Terjawab</span>
               <!-- Countdown Timer -->
@@ -38,7 +38,7 @@
               </div>
             </div>
           </div>
-          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
             <div class="h-full bg-indigo-500 transition-all duration-300" :style="`width: ${questions.length ? (answeredCount / questions.length) * 100 : 0}%`"></div>
           </div>
           <div v-if="isTimeUp" class="mt-2 text-center text-xs text-red-400 font-bold animate-pulse">
@@ -47,16 +47,16 @@
         </div>
 
         <!-- Butir Soal -->
-        <div v-for="(q, index) in questions" :key="q.id_question" class="rounded-2xl border border-white/10 p-5 space-y-5" style="background: var(--card)">
+        <div v-for="(q, index) in questions" :key="q.id_question" class="rounded-2xl border border-slate-200 p-5 space-y-5" style="background: var(--card)">
           <!-- Nomor + Pertanyaan -->
           <div class="flex gap-3">
-            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-sm font-bold text-slate-300">
+            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-sm font-bold text-slate-700">
               {{ index + 1 }}
             </div>
             <div class="pt-1 flex-1">
-              <p class="text-sm text-white leading-relaxed">{{ q.pertanyaan }}</p>
+              <p class="text-sm text-slate-900 leading-relaxed">{{ q.pertanyaan }}</p>
               <div v-if="q.gambar_pertanyaan" class="mt-2">
-                <img :src="q.gambar_pertanyaan" class="max-h-48 rounded-xl object-contain border border-white/5 bg-black/20 p-1">
+                <img :src="q.gambar_pertanyaan" class="max-h-48 rounded-xl object-contain border border-slate-200 bg-black/20 p-1">
               </div>
             </div>
           </div>
@@ -70,7 +70,7 @@
                 isTimeUp ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                 myAnswers[q.id_question] === opt
                   ? 'bg-indigo-500/10 border-indigo-500/50 shadow-[inset_0_0_15px_rgba(79,70,229,0.1)]'
-                  : 'bg-black/20 border-white/5 hover:border-white/20 hover:bg-black/40'
+                  : 'bg-black/20 border-slate-200 hover:border-slate-200 hover:bg-black/40'
               ]">
               <div class="flex items-start gap-3">
                 <div class="pt-0.5">
@@ -80,18 +80,18 @@
                     v-model="myAnswers[q.id_question]"
                     @change="submitAnswer(q.id_question, opt)"
                     :disabled="isTimeUp"
-                    class="w-4 h-4 text-indigo-500 bg-transparent border-white/20 focus:ring-0 focus:ring-offset-0">
+                    class="w-4 h-4 text-indigo-500 bg-transparent border-slate-200 focus:ring-0 focus:ring-offset-0">
                 </div>
                 <div class="flex-1 text-sm">
-                  <span class="font-bold text-slate-400 mr-2">{{ opt }}.</span>
-                  <span :class="myAnswers[q.id_question] === opt ? 'text-white font-medium' : 'text-slate-300'">
+                  <span class="font-bold text-slate-600 mr-2">{{ opt }}.</span>
+                  <span :class="myAnswers[q.id_question] === opt ? 'text-white font-medium' : 'text-slate-700'">
                     {{ q[`opsi_${opt.toLowerCase()}`] }}
                   </span>
                 </div>
               </div>
               <!-- Option Image -->
               <div v-if="q[`gambar_opsi_${opt.toLowerCase()}`]" class="ml-7 mt-1">
-                <img :src="q[`gambar_opsi_${opt.toLowerCase()}`]" class="max-h-24 rounded-lg object-contain border border-white/5 bg-black/20 p-1">
+                <img :src="q[`gambar_opsi_${opt.toLowerCase()}`]" class="max-h-24 rounded-lg object-contain border border-slate-200 bg-black/20 p-1">
               </div>
             </label>
           </div>
@@ -100,8 +100,8 @@
         <!-- Selesai Banner -->
         <div v-if="answeredCount === questions.length && questions.length > 0" class="text-center py-8">
           <div class="text-4xl mb-4">🎉</div>
-          <h3 class="text-lg font-bold text-white mb-2">Semua Soal Terjawab!</h3>
-          <p class="text-sm text-slate-400">Silakan koreksi kembali jawaban Anda. Ujian akan tertutup otomatis ketika Guru mengakhirinya.</p>
+          <h3 class="text-lg font-bold text-slate-900 mb-2">Semua Soal Terjawab!</h3>
+          <p class="text-sm text-slate-600">Silakan koreksi kembali jawaban Anda. Ujian akan tertutup otomatis ketika Guru mengakhirinya.</p>
         </div>
 
       </div>

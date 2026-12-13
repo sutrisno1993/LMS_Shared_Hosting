@@ -119,10 +119,87 @@ class GuruController extends Controller
             }
         }
 
+        // Data Mode Sederhana (On-Demand berdasarkan Guru Utama id_guru_mutlak)
+        $operationMode = \App\Models\AppSetting::current()->operation_mode ?? 'PRO';
+
+        $todayClassSessions = \App\Models\KbmSession::with(['guruAktual'])
+            ->where('tanggal', $today)
+            ->whereNotIn('status_sesi', ['KOSONG'])
+            ->get();
+
+        $simpleAllocations = \App\Models\ClassSubject::with(['clas', 'subject'])
+            ->where('id_guru_mutlak', $user->id_guru)
+            ->whereHas('clas', fn ($q) => $q->where('is_active', true))
+            ->get()
+            ->map(function ($cs) use ($todayClassSessions, $user) {
+                $todaySession = $todayClassSessions
+                    ->where('id_kelas', $cs->id_kelas)
+                    ->where('id_mapel', $cs->id_mapel)
+                    ->first();
+
+                $isInvalOther = $todaySession && (int) $todaySession->id_guru_aktual !== (int) $user->id_guru;
+
+                return [
+                    'id_class_subject' => $cs->id_class_subject,
+                    'id_kelas' => $cs->id_kelas,
+                    'nama_kelas' => $cs->clas->nama_kelas ?? 'Unknown',
+                    'shift' => $cs->clas->shift_operasional ?? 'PAGI',
+                    'id_mapel' => $cs->id_mapel,
+                    'nama_mapel' => $cs->subject->nama_mapel ?? 'Unknown',
+                    'durasi_jp' => $cs->durasi_jp ?? 1,
+                    'today_session_id' => $todaySession?->id,
+                    'today_status' => $todaySession?->status_sesi,
+                    'is_inval_other' => $isInvalOther,
+                    'inval_guru_nama' => $isInvalOther ? ($todaySession->guruAktual->nama_guru ?? 'Guru Pengganti') : null,
+                ];
+            })
+            ->sortBy('nama_kelas')
+            ->values();
+
+        // Sesi Inval hari ini yang ditugaskan Admin kepada guru ini (meski bukan guru mutlak)
+        $invalSessionsToday = \App\Models\KbmSession::with(['clas', 'subject', 'guruTerjadwal'])
+            ->where('tanggal', $today)
+            ->where('id_guru_aktual', $user->id_guru)
+            ->where(function ($q) use ($user) {
+                $q->whereNull('id_guru_terjadwal')
+                  ->orWhere('id_guru_terjadwal', '!=', $user->id_guru);
+            })
+            ->whereNotIn('status_sesi', ['KOSONG'])
+            ->get()
+            ->map(function ($s) {
+                return [
+                    'id' => $s->id,
+                    'nama_kelas' => $s->clas->nama_kelas ?? 'Unknown',
+                    'nama_mapel' => $s->subject->nama_mapel ?? 'Unknown',
+                    'jumlah_jp' => $s->jumlah_jp ?? 1,
+                    'status_sesi' => $s->status_sesi,
+                    'guru_utama' => $s->guruTerjadwal->nama_guru ?? '-',
+                ];
+            })
+            ->values();
+
+        // Statistik Mengajar Bulan Ini (Realisasi Aktual)
+        $startOfMonth = now()->startOfMonth()->toDateString();
+        $endOfMonth = now()->endOfMonth()->toDateString();
+        $monthSessions = \App\Models\KbmSession::whereBetween('tanggal', [$startOfMonth, $endOfMonth])
+            ->where('id_guru_aktual', $user->id_guru)
+            ->whereIn('status_sesi', ['AKTIF', 'SELESAI'])
+            ->get();
+
+        $simpleStats = [
+            'pertemuan_bulan_ini' => $monthSessions->count(),
+            'jp_bulan_ini' => (int) $monthSessions->sum(fn ($s) => $s->jumlah_jp ?? 1),
+            'target_jp_mingguan' => (int) $simpleAllocations->sum('durasi_jp'),
+        ];
+
         return Inertia::render('Guru/Dashboard', [
             'jadwal' => $formattedJadwal,
             'mapelDiampu' => $mapelDiampu,
             'isPiketToday' => $isPiketToday,
+            'operationMode' => $operationMode,
+            'simpleAllocations' => $simpleAllocations,
+            'invalSessionsToday' => $invalSessionsToday,
+            'simpleStats' => $simpleStats,
         ]);
     }
 
@@ -147,30 +224,96 @@ class GuruController extends Controller
             ->where('id_mapel', $session->id_mapel)
             ->get();
 
+        // Ambil absensi harian kelas untuk tanggal sesi ini agar guru melihat status pagi siswa
+        $sessionDateStr = $session->tanggal instanceof \Carbon\Carbon
+            ? $session->tanggal->toDateString()
+            : substr((string) $session->tanggal, 0, 10);
+
+        $dailyMap = \App\Models\StudentDailyAttendance::where('id_kelas', $session->id_kelas)
+            ->where('tanggal', $sessionDateStr)
+            ->get()
+            ->keyBy('id_siswa');
+
         // Ambil data siswa di kelas ini beserta status absensinya
         $students = \App\Models\Student::where('id_kelas', $session->id_kelas)
             ->orderBy('nama_siswa')
             ->get()
-            ->map(function ($s) use ($id) {
+            ->map(function ($s) use ($id, $dailyMap) {
                 $attendance = \App\Models\StudentAttendance::where('id_kbm_session', $id)
                     ->where('id_siswa', $s->id_siswa)
                     ->first();
+                $daily = $dailyMap->get($s->id_siswa);
+                $defaultStatus = $daily ? $daily->status : 'HADIR';
                 
                 return [
                     'id' => $s->id_siswa,
                     'nama' => $s->nama_siswa,
                     'nis' => $s->nis,
-                    'status' => $attendance ? $attendance->status : 'HADIR',
+                    'status' => $attendance ? $attendance->status : $defaultStatus,
                     'metode' => $attendance ? $attendance->metode : null,
                     'waktu' => $attendance && $attendance->waktu_presensi ? $attendance->waktu_presensi->format('H:i') : null,
+                    'daily_status' => $daily?->status,
+                    'daily_terlambat' => $daily ? (bool) $daily->is_terlambat : false,
+                    'daily_keterangan' => $daily?->keterangan,
                 ];
             });
 
+        $sessionPayload = array_merge($session->toArray(), [
+            'kelas' => $session->clas->nama_kelas ?? 'Unknown',
+            'mapel' => $session->subject->nama_mapel ?? 'Unknown',
+        ]);
+
+        // Opsi Perangkat Pembelajaran (CP, Materi CP, TP + Slot, & Tugas Kelas — tanpa duplikasi tugas!)
+        $cpsForSession = \App\Models\CurriculumCp::with([
+            'materials:id_cp_material,id_cp,judul_materi',
+            'tps' => fn ($q) => $q->orderBy('urutan')->with([
+                'slots' => fn ($sq) => $sq->orderBy('urutan'),
+            ]),
+        ])
+            ->where('id_mapel', $session->id_mapel)
+            ->orderBy('urutan')
+            ->get(['id_cp', 'kode_cp', 'judul_cp']);
+
+        $tasksForSession = \App\Models\Assignment::with('tp:id_tp,kode_tp')
+            ->withCount([
+                'submissions as submitted_count' => fn ($sq) => $sq->whereNotNull('first_submitted_at'),
+                'submissions as graded_count' => fn ($sq) => $sq->where('status', 'DINILAI')->whereNotNull('nilai'),
+            ])
+            ->where('id_kelas', $session->id_kelas)
+            ->where('id_mapel', $session->id_mapel)
+            ->orderBy('id_tp')
+            ->orderBy('urutan_tp')
+            ->orderByDesc('id_tugas')
+            ->get()
+            ->map(fn ($a) => [
+                'id_tugas' => $a->id_tugas,
+                'id_slot' => $a->id_slot,
+                'id_tp' => $a->id_tp,
+                'tp_kode' => $a->tp?->kode_tp,
+                'urutan_tp' => $a->urutan_tp,
+                'judul' => $a->judul,
+                'jenis_kegiatan' => $a->jenis_kegiatan,
+                'fungsi_asesmen' => $a->fungsi_asesmen,
+                'bentuk_bukti' => $a->bentuk_bukti,
+                'status' => $a->status,
+                'deadline_mode' => $a->deadline_mode ?? ($a->has_deadline ? 'TANGGAL' : 'TANPA_BATAS'),
+                'has_deadline' => (bool) $a->has_deadline,
+                'allow_late_submit' => $a->allow_late_submit !== false,
+                'deadline_display' => $a->has_deadline && $a->deadline ? $a->deadline->format('d M Y H:i') : null,
+                'submitted_count' => (int) $a->submitted_count,
+                'graded_count' => (int) $a->graded_count,
+            ])
+            ->values();
+
         return Inertia::render('Guru/SesiKBM', [
             'sessionId' => $id,
-            'session' => $session,
+            'session' => $sessionPayload,
             'questionBanks' => $questionBanks,
-            'students' => $students
+            'students' => $students,
+            'perangkatOptions' => [
+                'cps' => $cpsForSession,
+                'tasks' => $tasksForSession,
+            ],
         ]);
     }
 
@@ -762,9 +905,25 @@ class GuruController extends Controller
 
             $babs = Bab::with('rencanaPenilaians')->where('id_mapel', $selectedMapel)->orderBy('urutan')->get();
             
-            $tps = LearningObjective::whereHas('atp', function ($q) use ($selectedMapel) {
-                $q->where('id_mapel', $selectedMapel);
+            $tps = LearningObjective::where(function ($q) use ($selectedMapel) {
+                $q->where('id_mapel', $selectedMapel)
+                    ->orWhereHas('cp', fn ($cq) => $cq->where('id_mapel', $selectedMapel))
+                    ->orWhereHas('atp', fn ($aq) => $aq->where('id_mapel', $selectedMapel));
             })->get();
+        }
+
+        $reportCards = [];
+        $classSubjectId = null;
+        if ($selectedKelas && $selectedMapel) {
+            $csRec = \App\Models\ClassSubject::where('id_kelas', $selectedKelas)
+                ->where('id_mapel', $selectedMapel)
+                ->first();
+            $classSubjectId = $csRec?->id_class_subject;
+            if ($classSubjectId) {
+                $reportCards = \App\Models\ReportCard::where('id_class_subject', $classSubjectId)
+                    ->get()
+                    ->keyBy('id_siswa');
+            }
         }
 
         return Inertia::render('Guru/NilaiAkhir', [
@@ -778,7 +937,87 @@ class GuruController extends Controller
             'assessments' => $assessments,
             'babs' => $babs,
             'tps' => $tps,
+            'classSubjectId' => $classSubjectId,
+            'reportCards' => $reportCards,
         ]);
+    }
+
+    /**
+     * Guru Mapel meninjau draf nilai & deskripsi capaian kompetensi positif lalu menyimpan DRAFT / mengajukan DITINJAU.
+     */
+    public function simpanRaporMapel(Request $request)
+    {
+        $validated = $request->validate([
+            'id_kelas' => 'required|integer|exists:classes,id_kelas',
+            'id_mapel' => 'required|integer|exists:subjects,id_mapel',
+            'submit_action' => 'required|in:DRAFT,DITINJAU',
+            'records' => 'required|array|min:1',
+            'records.*.id_siswa' => 'required|integer|exists:students,id_siswa',
+            'records.*.deskripsi_capaian' => 'required|string|max:1500',
+        ]);
+
+        $user = Auth::user();
+        $cs = \App\Models\ClassSubject::where('id_kelas', $validated['id_kelas'])
+            ->where('id_mapel', $validated['id_mapel'])
+            ->firstOrFail();
+
+        $teaches = ((int) $cs->id_guru_mutlak === (int) $user->id_guru)
+            || \App\Models\Timetable::where('id_class_subject', $cs->id_class_subject)->where('id_guru', $user->id_guru)->exists();
+
+        if (!$teaches) {
+            abort(403, 'Anda tidak mengampu kelas dan mata pelajaran ini.');
+        }
+
+        $lockedExists = \App\Models\ReportCard::where('id_class_subject', $cs->id_class_subject)
+            ->where('status_approval', 'DIKUNCI')
+            ->exists();
+
+        if ($lockedExists) {
+            return back()->with('error', 'Rapor kelas & mata pelajaran ini sudah DIKUNCI. Hubungi Admin Kurikulum untuk pembukaan kunci disertai alasan.');
+        }
+
+        $setting = \App\Models\AppSetting::current();
+        $gradingService = new GradingService();
+        $endData = $gradingService->calculateEndSemesterGrades($validated['id_kelas'], $validated['id_mapel']);
+        $studentsEndMap = collect($endData['students'])->keyBy('id_siswa');
+        $policyVer = $endData['config']->policy_version ?? '2026.1-KM';
+
+        // Cegah pengajuan finalisasi DITINJAU bila masih ada siswa yang nilainya belum lengkap (Sementara)
+        if ($validated['submit_action'] === 'DITINJAU') {
+            $anyIncomplete = collect($endData['students'])->contains(fn ($s) => empty($s['is_final']) || $s['nilai_rapor'] === null);
+            if ($anyIncomplete) {
+                return back()->with('error', 'Belum dapat diajukan finalisasi karena masih terdapat bukti penilaian wajib TP yang belum lengkap (berstatus Sementara). Simpan sebagai Draf terlebih dahulu.');
+            }
+        }
+
+        foreach ($validated['records'] as $rec) {
+            $sid = (int) $rec['id_siswa'];
+            $calc = $studentsEndMap->get($sid);
+
+            \App\Models\ReportCard::updateOrCreate(
+                [
+                    'id_siswa' => $sid,
+                    'id_class_subject' => $cs->id_class_subject,
+                ],
+                [
+                    'academic_year' => $setting->academic_year ?? '2026/2027',
+                    'semester' => $setting->active_semester ?? 'GANJIL',
+                    'nilai_rata_tp' => $calc['rata_tp'] ?? null,
+                    'nilai_sas' => $calc['sas'] !== null ? (int) round($calc['sas']) : 0,
+                    'nilai_akhir' => $calc['nilai_rapor'] !== null ? (int) $calc['nilai_rapor'] : 0,
+                    'deskripsi_capaian' => $rec['deskripsi_capaian'],
+                    'status_kelengkapan' => !empty($calc['is_final']) ? 'LENGKAP' : 'SEMENTARA',
+                    'status_approval' => $validated['submit_action'],
+                    'policy_version' => $policyVer,
+                ]
+            );
+        }
+
+        $msg = $validated['submit_action'] === 'DITINJAU'
+            ? 'Rapor berhasil diajukan untuk ditinjau & disahkan oleh Kurikulum.'
+            : 'Draf deskripsi & nilai rapor berhasil disimpan.';
+
+        return back()->with('success', $msg);
     }
 
     public function simpanNilaiAkhir(Request $request)
@@ -861,6 +1100,87 @@ class GuruController extends Controller
         return Inertia::render('Guru/RaporPreview');
     }
 
+    /**
+     * Mode Sederhana: Buka Kelas On-Demand
+     * - Hanya Guru Utama (id_guru_mutlak) yang boleh membuka
+     * - Selalu tanggal hari ini & otomatis jumlah_jp = durasi_jp alokasi mapel kelas
+     * - Maksimal 1 sesi per (Kelas + Mapel) per hari
+     * - Langsung AKTIF & terhitung mengajar (selfie opsional)
+     */
+    public function bukaKelasSimple(Request $request)
+    {
+        $request->validate([
+            'id_class_subject' => 'required|exists:class_subjects,id_class_subject',
+        ]);
+
+        $user = Auth::user();
+        $cs = \App\Models\ClassSubject::with(['clas', 'subject'])
+            ->where('id_class_subject', $request->id_class_subject)
+            ->where('id_guru_mutlak', $user->id_guru)
+            ->first();
+
+        if (!$cs) {
+            abort(403, 'Akses ditolak. Hanya Guru Utama yang ditugaskan pada kelas & mata pelajaran ini yang dapat membuka sesi.');
+        }
+
+        $today = now()->toDateString();
+
+        $existing = \App\Models\KbmSession::where('tanggal', $today)
+            ->where('id_kelas', $cs->id_kelas)
+            ->where('id_mapel', $cs->id_mapel)
+            ->whereNotIn('status_sesi', ['KOSONG'])
+            ->first();
+
+        if ($existing) {
+            if ((int) $existing->id_guru_aktual === (int) $user->id_guru && $existing->status_sesi === 'AKTIF') {
+                return redirect()->route('guru.sesi-kbm', $existing->id);
+            }
+            return redirect()->back()->with('error', 'Maksimal 1 sesi per Kelas + Mapel per hari. Sesi untuk kelas dan mata pelajaran ini sudah dibuka hari ini.');
+        }
+
+        $session = \Illuminate\Support\Facades\DB::transaction(function () use ($cs, $user, $today) {
+            $newSession = \App\Models\KbmSession::create([
+                'tanggal' => $today,
+                'id_timetable' => null,
+                'id_kelas' => $cs->id_kelas,
+                'id_mapel' => $cs->id_mapel,
+                'jam_ke' => null,
+                'jumlah_jp' => $cs->durasi_jp ?? 1,
+                'mode_sesi' => 'SIMPLE',
+                'id_guru_terjadwal' => $user->id_guru,
+                'id_guru_aktual' => $user->id_guru,
+                'status_sesi' => 'AKTIF',
+                'status_guru' => 'HADIR',
+                'waktu_scan_masuk' => now(),
+            ]);
+
+            $dailyMap = \App\Models\StudentDailyAttendance::where('id_kelas', $cs->id_kelas)
+                ->where('tanggal', $today)
+                ->get()
+                ->keyBy('id_siswa');
+
+            $studentsInClass = \App\Models\Student::where('id_kelas', $cs->id_kelas)->get();
+            foreach ($studentsInClass as $s) {
+                $initialStatus = $dailyMap->has($s->id_siswa) ? $dailyMap->get($s->id_siswa)->status : 'HADIR';
+                \App\Models\StudentAttendance::updateOrCreate(
+                    [
+                        'id_kbm_session' => $newSession->id,
+                        'id_siswa' => $s->id_siswa,
+                    ],
+                    [
+                        'status' => $initialStatus,
+                        'metode' => 'SYSTEM',
+                        'waktu_presensi' => null,
+                    ]
+                );
+            }
+
+            return $newSession;
+        });
+
+        return redirect()->route('guru.sesi-kbm', $session->id)->with('success', "Kelas {$cs->clas?->nama_kelas} ({$cs->subject?->nama_mapel} • {$session->jumlah_jp} JP) berhasil dibuka!");
+    }
+
     public function mulaiKbm($id_sesi)
     {
         $session = \App\Models\KbmSession::findOrFail($id_sesi);
@@ -907,54 +1227,73 @@ class GuruController extends Controller
         file_put_contents($dirPath . '/' . $imageName, base64_decode($image));
         $filePath = '/uploads/selfie/' . $imageName;
 
-        // Cari semua sesi dalam blok yang sama
-        $blockSessions = \App\Models\KbmSession::where('tanggal', $session->tanggal)
-            ->where('id_kelas', $session->id_kelas)
-            ->where('id_mapel', $session->id_mapel)
-            ->where('id_guru_terjadwal', $session->id_guru_terjadwal)
-            ->get();
+        // Cari semua sesi dalam blok yang sama (atau hanya sesi ini pada Mode Sederhana)
+        $blockSessions = ($session->mode_sesi === 'SIMPLE' || $session->id_timetable === null)
+            ? collect([$session])
+            : \App\Models\KbmSession::where('tanggal', $session->tanggal)
+                ->where('id_kelas', $session->id_kelas)
+                ->where('id_mapel', $session->id_mapel)
+                ->where('id_guru_terjadwal', $session->id_guru_terjadwal)
+                ->get();
 
         foreach ($blockSessions as $bSession) {
+            $wasAlreadyActive = $bSession->status_sesi === 'AKTIF';
             $bSession->status_sesi = 'AKTIF';
             $bSession->status_guru = 'HADIR';
-            $bSession->waktu_scan_masuk = now();
+            if (!$bSession->waktu_scan_masuk) {
+                $bSession->waktu_scan_masuk = now();
+            }
             $bSession->foto_selfie = $filePath;
             $bSession->latitude = $request->input('latitude');
             $bSession->longitude = $request->input('longitude');
             $bSession->save();
 
-            // Inisialisasi absensi semua siswa di kelas ini sebagai default HADIR
-            $studentsInClass = \App\Models\Student::where('id_kelas', $bSession->id_kelas)->get();
-            foreach ($studentsInClass as $s) {
-                \App\Models\StudentAttendance::updateOrCreate(
-                    [
-                        'id_kbm_session' => $bSession->id,
-                        'id_siswa' => $s->id_siswa,
-                    ],
-                    [
-                        'status' => 'HADIR',
-                        'metode' => 'SYSTEM',
-                        'waktu_presensi' => null,
-                    ]
-                );
+            // Inisialisasi absensi semua siswa hanya jika belum aktif sebelumnya (mewarisi Absen Harian)
+            if (!$wasAlreadyActive) {
+                $bDateStr = $bSession->tanggal instanceof \Carbon\Carbon
+                    ? $bSession->tanggal->toDateString()
+                    : substr((string) $bSession->tanggal, 0, 10);
+                $dailyMap = \App\Models\StudentDailyAttendance::where('id_kelas', $bSession->id_kelas)
+                    ->where('tanggal', $bDateStr)
+                    ->get()
+                    ->keyBy('id_siswa');
+
+                $studentsInClass = \App\Models\Student::where('id_kelas', $bSession->id_kelas)->get();
+                foreach ($studentsInClass as $s) {
+                    $initialStatus = $dailyMap->has($s->id_siswa) ? $dailyMap->get($s->id_siswa)->status : 'HADIR';
+                    \App\Models\StudentAttendance::updateOrCreate(
+                        [
+                            'id_kbm_session' => $bSession->id,
+                            'id_siswa' => $s->id_siswa,
+                        ],
+                        [
+                            'status' => $initialStatus,
+                            'metode' => 'SYSTEM',
+                            'waktu_presensi' => null,
+                        ]
+                    );
+                }
             }
         }
 
-        return redirect()->route('guru.sesi-kbm', $id_sesi)->with('message', 'Sesi KBM aktif, selfie berhasil diunggah.');
+        return redirect()->route('guru.sesi-kbm', $id_sesi)->with('message', 'Foto dokumentasi selfie berhasil disimpan.');
     }
 
     public function selesaiKbm($id_sesi)
     {
         $session = \App\Models\KbmSession::findOrFail($id_sesi);
         
-        $blockSessions = \App\Models\KbmSession::where('tanggal', $session->tanggal)
-            ->where('id_kelas', $session->id_kelas)
-            ->where('id_mapel', $session->id_mapel)
-            ->where('id_guru_terjadwal', $session->id_guru_terjadwal)
-            ->get();
+        $blockSessions = ($session->mode_sesi === 'SIMPLE' || $session->id_timetable === null)
+            ? collect([$session])
+            : \App\Models\KbmSession::where('tanggal', $session->tanggal)
+                ->where('id_kelas', $session->id_kelas)
+                ->where('id_mapel', $session->id_mapel)
+                ->where('id_guru_terjadwal', $session->id_guru_terjadwal)
+                ->get();
 
         foreach ($blockSessions as $bSession) {
             $bSession->status_sesi = 'SELESAI';
+            $bSession->status_guru = 'HADIR';
             $bSession->waktu_scan_keluar = now();
             $bSession->save();
         }
@@ -967,40 +1306,161 @@ class GuruController extends Controller
         $request->validate([
             'students' => 'required|array',
             'materi_log' => 'nullable|string|max:255',
+            'id_cp' => 'nullable|integer|exists:curriculum_cps,id_cp',
+            'id_tp' => 'nullable|integer|exists:learning_objectives,id_tp',
+            'id_cp_material' => 'nullable|integer|exists:cp_materials,id_cp_material',
+            'id_tugas_fokus' => 'nullable|integer|exists:assignments,id_tugas',
+            'publish_fokus_tugas' => 'nullable|boolean',
         ]);
 
-        $session = \App\Models\KbmSession::findOrFail($id_sesi);
+        $session = \App\Models\KbmSession::with(['subject', 'guruAktual', 'clas'])->findOrFail($id_sesi);
+        $sessionDateStr = $session->tanggal instanceof \Carbon\Carbon
+            ? $session->tanggal->toDateString()
+            : substr((string) $session->tanggal, 0, 10);
         
-        $blockSessions = \App\Models\KbmSession::where('tanggal', $session->tanggal)
+        $blockSessions = ($session->mode_sesi === 'SIMPLE' || $session->id_timetable === null)
+            ? collect([$session])
+            : \App\Models\KbmSession::where('tanggal', $sessionDateStr)
+                ->where('id_kelas', $session->id_kelas)
+                ->where('id_mapel', $session->id_mapel)
+                ->where('id_guru_terjadwal', $session->id_guru_terjadwal)
+                ->get();
+
+        // Data acuan deteksi bolos: Absen Harian hari itu & Sesi-sesi sebelumnya yang sudah berjalan hari itu
+        $dailyMap = \App\Models\StudentDailyAttendance::where('id_kelas', $session->id_kelas)
+            ->where('tanggal', $sessionDateStr)
+            ->get()
+            ->keyBy('id_siswa');
+
+        $blockIds = $blockSessions->pluck('id')->all();
+        $earlierSessions = \App\Models\KbmSession::with(['subject', 'attendances'])
+            ->where('tanggal', $sessionDateStr)
             ->where('id_kelas', $session->id_kelas)
-            ->where('id_mapel', $session->id_mapel)
-            ->where('id_guru_terjadwal', $session->id_guru_terjadwal)
+            ->whereNotIn('id', $blockIds)
+            ->whereIn('status_sesi', ['AKTIF', 'SELESAI'])
+            ->where(function ($q) use ($session) {
+                if ($session->jam_ke !== null) {
+                    $q->where('jam_ke', '<', $session->jam_ke)->orWhere('id', '<', $session->id);
+                } else {
+                    $q->where('id', '<', $session->id);
+                }
+            })
+            ->orderBy('id')
             ->get();
 
+        $anomaliesDetected = 0;
+        $primarySessionId = $blockSessions->first()->id;
+
         foreach ($blockSessions as $bSession) {
-            // Simpan materi log ke session
+            $dirtySession = false;
             if ($request->has('materi_log')) {
                 $bSession->materi_log = $request->materi_log;
+                $dirtySession = true;
+            }
+            foreach (['id_cp', 'id_tp', 'id_cp_material', 'id_tugas_fokus'] as $fkField) {
+                if ($request->has($fkField)) {
+                    $bSession->{$fkField} = $request->input($fkField) ?: null;
+                    $dirtySession = true;
+                }
+            }
+            if ($dirtySession) {
                 $bSession->save();
             }
 
-            // Simpan/update presensi siswa untuk masing-masing sesi di blok tersebut
+            if ($bSession->id === $primarySessionId && $request->filled('id_tugas_fokus')) {
+                $fokusTask = \App\Models\Assignment::where('id_kelas', $session->id_kelas)
+                    ->where('id_mapel', $session->id_mapel)
+                    ->find($request->input('id_tugas_fokus'));
+                if ($fokusTask) {
+                    $updates = ['id_kbm_session' => $primarySessionId];
+                    if ($request->boolean('publish_fokus_tugas') && $fokusTask->status === 'DRAFT') {
+                        $updates['status'] = 'AKTIF';
+                    }
+                    $fokusTask->update($updates);
+                }
+            }
+
             foreach ($request->students as $studentData) {
+                $idSiswa = (int) $studentData['id'];
+                $st = $studentData['status'];
+
                 \App\Models\StudentAttendance::updateOrCreate(
                     [
                         'id_kbm_session' => $bSession->id,
-                        'id_siswa' => $studentData['id'],
+                        'id_siswa' => $idSiswa,
                     ],
                     [
-                        'status' => $studentData['status'],
+                        'status' => $st,
                         'metode' => 'MANUAL_GURU',
-                        'waktu_presensi' => $studentData['status'] === 'HADIR' ? now() : null,
+                        'waktu_presensi' => $st === 'HADIR' ? now() : null,
                     ]
                 );
+
+                // Deteksi anomali BOLOS_SESI hanya pada sesi utama blok ini agar tidak duplikat per JP dalam 1 blok
+                if ($bSession->id === $primarySessionId) {
+                    if ($st === 'ALPA') {
+                        $dailyRec = $dailyMap->get($idSiswa);
+                        $wasDailyHadir = $dailyRec && $dailyRec->status === 'HADIR';
+
+                        $hadirEarlierMapel = null;
+                        foreach ($earlierSessions as $es) {
+                            $attEs = $es->attendances->firstWhere('id_siswa', $idSiswa);
+                            if ($attEs && $attEs->status === 'HADIR') {
+                                $hadirEarlierMapel = $es->subject?->nama_mapel ?? 'Sesi Sebelumnya';
+                                break;
+                            }
+                        }
+
+                        if ($wasDailyHadir || $hadirEarlierMapel !== null) {
+                            $prevEvidence = [];
+                            if ($wasDailyHadir) {
+                                $prevEvidence[] = $dailyRec->is_terlambat ? 'Absen Harian: HADIR (Terlambat)' : 'Absen Harian: HADIR';
+                            }
+                            if ($hadirEarlierMapel) {
+                                $prevEvidence[] = "Sesi Sebelumnya ({$hadirEarlierMapel}): HADIR";
+                            }
+                            $prevText = implode(', ', $prevEvidence);
+                            $mapelNow = $session->subject?->nama_mapel ?? 'Sesi Ini';
+                            $guruNow = $session->guruAktual?->nama_guru ?? Auth::user()?->name ?? 'Guru';
+
+                            \App\Models\AttendanceAnomaly::updateOrCreate(
+                                [
+                                    'id_kbm_session' => $primarySessionId,
+                                    'id_siswa' => $idSiswa,
+                                ],
+                                [
+                                    'tanggal' => $sessionDateStr,
+                                    'id_kelas' => $session->id_kelas,
+                                    'id_mapel' => $session->id_mapel,
+                                    'id_guru' => $session->id_guru_aktual ?? Auth::user()?->id_guru,
+                                    'jenis_anomali' => 'BOLOS_SESI',
+                                    'status_sebelumnya' => substr($prevText, 0, 185),
+                                    'deskripsi' => "Tercatat {$prevText}, namun ALFA tanpa keterangan pada sesi {$mapelNow} ({$guruNow}).",
+                                    'is_resolved' => false,
+                                ]
+                            );
+                            $anomaliesDetected++;
+                        } else {
+                            // Memang Alfa dari pagi & tidak pernah hadir di sesi sebelumnya -> bukan bolos tengah hari
+                            \App\Models\AttendanceAnomaly::where('id_kbm_session', $primarySessionId)
+                                ->where('id_siswa', $idSiswa)
+                                ->delete();
+                        }
+                    } else {
+                        // Jika status HADIR, SAKIT, atau IZIN (misal pulang sakit resmi), bersihkan anomali bolos pada sesi ini
+                        \App\Models\AttendanceAnomaly::where('id_kbm_session', $primarySessionId)
+                            ->where('id_siswa', $idSiswa)
+                            ->delete();
+                    }
+                }
             }
         }
 
-        return redirect()->back()->with('message', 'Presensi dan Jurnal berhasil disimpan.');
+        $msg = $anomaliesDetected > 0
+            ? "Presensi & Jurnal disimpan. 🚨 Terdeteksi {$anomaliesDetected} siswa yang sebelumnya HADIR hari ini namun ALFA di sesi ini (notifikasi terkirim ke Wali Kelas, Piket & Admin)."
+            : 'Presensi dan Jurnal berhasil disimpan.';
+
+        return redirect()->back()->with('message', $msg);
     }
 
     public function riwayatJurnal()

@@ -9,23 +9,23 @@
     <div class="max-w-3xl mx-auto space-y-6">
       
       <!-- Belum Ada Kuesioner -->
-      <div v-if="!questionnaire" class="text-center p-10 border border-white/10 rounded-2xl" style="background: var(--card)">
+      <div v-if="!questionnaire" class="text-center p-10 border border-slate-200 rounded-2xl" style="background: var(--card)">
         <div class="text-5xl mb-4">🌟</div>
-        <h2 class="text-xl font-bold text-white mb-2">Belum Ada Evaluasi Aktif</h2>
-        <p class="text-sm text-slate-400">Saat ini tidak ada kuesioner yang perlu Anda isi. Evaluasi biasanya dilakukan pada pertengahan atau akhir semester.</p>
+        <h2 class="text-xl font-bold text-slate-900 mb-2">Belum Ada Evaluasi Aktif</h2>
+        <p class="text-sm text-slate-600">Saat ini tidak ada kuesioner yang perlu Anda isi. Evaluasi biasanya dilakukan pada pertengahan atau akhir semester.</p>
       </div>
 
       <!-- Kuesioner Aktif -->
       <div v-else>
         <div class="mb-6 p-5 rounded-2xl border border-indigo-500/30 bg-indigo-500/10">
-          <h2 class="text-lg font-black text-white mb-2">{{ questionnaire.judul }}</h2>
+          <h2 class="text-lg font-black text-slate-900 mb-2">{{ questionnaire.judul }}</h2>
           <p class="text-sm text-indigo-200">{{ questionnaire.deskripsi }}</p>
           <div class="mt-4 inline-block px-3 py-1 bg-red-500/20 text-red-400 text-xs font-bold rounded-lg border border-red-500/30">
             ⚠️ Komentar Anda bersifat ANONIM bagi Guru yang bersangkutan.
           </div>
         </div>
 
-        <div v-if="targets.length === 0" class="text-center p-8 border border-white/10 rounded-2xl text-slate-400">
+        <div v-if="targets.length === 0" class="text-center p-8 border border-slate-200 rounded-2xl text-slate-600">
           Tidak ada daftar guru yang sesuai dengan target evaluasi untuk kelas Anda.
         </div>
 
@@ -33,17 +33,17 @@
           <!-- List Target Guru -->
           <div v-for="guru in targets" :key="guru.id_guru" 
                class="p-5 rounded-2xl border transition-all"
-               :class="guru.sudah_dinilai ? 'border-green-500/30 bg-green-500/5' : 'border-white/10 bg-[#0B0F19] hover:border-indigo-500/50'">
+               :class="guru.sudah_dinilai ? 'border-green-500/30 bg-green-500/5' : 'border-slate-200 bg-[#f8fafc] hover:border-indigo-500/50'">
             
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-4">
                 <div class="w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg"
-                     :class="guru.sudah_dinilai ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-white'">
+                     :class="guru.sudah_dinilai ? 'bg-green-500/20 text-green-400' : 'bg-slate-100 text-white'">
                   {{ guru.nama_guru.charAt(0) }}
                 </div>
                 <div>
-                  <div class="font-bold text-white">{{ guru.nama_guru }}</div>
-                  <div class="text-xs text-slate-400">{{ questionnaire.tipe === 'WALI_KELAS' ? 'Wali Kelas' : 'Guru Mata Pelajaran' }}</div>
+                  <div class="font-bold text-slate-900">{{ guru.nama_guru }}</div>
+                  <div class="text-xs text-slate-600">{{ questionnaire.tipe === 'WALI_KELAS' ? 'Wali Kelas' : 'Guru Mata Pelajaran' }}</div>
                 </div>
               </div>
 
@@ -61,16 +61,16 @@
 
       <!-- Form Penilaian (Modal) -->
       <div v-if="selectedTarget" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-        <div class="w-full max-w-2xl bg-[#0B0F19] border border-white/10 rounded-2xl p-0 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="w-full max-w-2xl bg-[#f8fafc] border border-slate-200 rounded-2xl p-0 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
           
-          <div class="p-6 border-b border-white/10 bg-white/5">
-            <h3 class="font-bold text-white text-lg">Evaluasi: {{ selectedTarget.nama_guru }}</h3>
-            <p class="text-xs text-slate-400 mt-1">Silakan berikan rating 1 (Sangat Kurang) hingga 5 (Sangat Baik).</p>
+          <div class="p-6 border-b border-slate-200 bg-slate-100">
+            <h3 class="font-bold text-slate-900 text-lg">Evaluasi: {{ selectedTarget.nama_guru }}</h3>
+            <p class="text-xs text-slate-600 mt-1">Silakan berikan rating 1 (Sangat Kurang) hingga 5 (Sangat Baik).</p>
           </div>
 
           <div class="p-6 overflow-y-auto flex-1 space-y-6">
             <div v-for="q in questionnaire.questions" :key="q.id_q_question" class="space-y-3">
-              <p class="text-sm font-semibold text-white">{{ q.pertanyaan }}</p>
+              <p class="text-sm font-semibold text-slate-900">{{ q.pertanyaan }}</p>
               <div class="flex items-center gap-2">
                 <button v-for="star in 5" :key="star" type="button"
                         @click="setRating(q.id_q_question, star)"
@@ -87,18 +87,18 @@
               </div>
             </div>
 
-            <div class="pt-4 border-t border-white/10">
-              <label class="text-sm font-semibold text-white block mb-2">Kritik & Saran (Opsional)</label>
+            <div class="pt-4 border-t border-slate-200">
+              <label class="text-sm font-semibold text-slate-900 block mb-2">Kritik & Saran (Opsional)</label>
               <textarea v-model="form.komentar" rows="3" placeholder="Sampaikan saran membangun secara jujur..." 
-                        class="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"></textarea>
+                        class="w-full bg-black/50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"></textarea>
               <p class="text-[10px] text-slate-500 mt-2">Nama Anda tidak akan ditampilkan kepada guru yang bersangkutan.</p>
             </div>
           </div>
 
-          <div class="p-6 border-t border-white/10 bg-white/5 flex justify-end gap-3">
-            <button @click="selectedTarget = null" class="px-6 py-2.5 rounded-xl text-sm font-bold text-slate-300 hover:bg-white/10 transition-colors">Batal</button>
+          <div class="p-6 border-t border-slate-200 bg-slate-100 flex justify-end gap-3">
+            <button @click="selectedTarget = null" class="px-6 py-2.5 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors">Batal</button>
             <button @click="submit" :disabled="!isFormValid || processing" 
-                    class="px-8 py-2.5 rounded-xl text-sm font-bold text-white transition-all disabled:opacity-50"
+                    class="px-8 py-2.5 rounded-xl text-sm font-bold text-slate-900 transition-all disabled:opacity-50"
                     :class="isFormValid ? 'bg-gradient-to-r from-green-500 to-emerald-600 shadow-lg shadow-green-500/20 hover:-translate-y-0.5' : 'bg-slate-700'">
               {{ processing ? 'Menyimpan...' : 'Kirim Penilaian' }}
             </button>

@@ -7,7 +7,7 @@
     :navigation="navigation"
   >
     <template #topbar-actions>
-      <a href="/guru/nilai-akhir" class="px-4 py-2 text-xs font-semibold rounded-lg border border-white/10 text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
+      <a href="/guru/nilai-akhir" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
         ⬅ Kembali ke Kalkulasi
       </a>
       <button class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-semibold text-white transition-colors shadow-lg shadow-indigo-500/30 flex items-center gap-2">
@@ -20,24 +20,24 @@
       <!-- LEFT PANEL: Auto Generator Info -->
       <div class="col-span-1 space-y-6">
         
-        <div class="rounded-2xl border border-white/8 p-5 bg-gradient-to-br from-indigo-500/20 to-purple-500/10 shadow-xl">
+        <div class="rounded-2xl border border-slate-200 p-5 bg-gradient-to-br from-indigo-500/20 to-purple-500/10 shadow-xl">
           <div class="text-center mb-4">
             <div class="w-16 h-16 mx-auto bg-indigo-500/20 rounded-full flex items-center justify-center text-3xl mb-2">
               🤖
             </div>
-            <h3 class="font-bold text-white">AI Auto-Generate</h3>
+            <h3 class="font-bold text-slate-900">AI Auto-Generate</h3>
             <p class="text-xs text-indigo-200 mt-1">Sistem Kurikulum Merdeka otomatis menyusun deskripsi berdasarkan nilai TP tertinggi dan terendah.</p>
           </div>
           
           <div class="space-y-3 mt-5">
-            <div class="bg-black/20 rounded-xl p-3 border border-white/5">
+            <div class="bg-black/20 rounded-xl p-3 border border-slate-200">
               <div class="text-[10px] font-bold text-green-400 uppercase tracking-widest mb-1">Capaian Tertinggi (TP 2)</div>
-              <div class="text-xs text-slate-300">Merancang arsitektur jaringan sesuai dengan standar keamanan fisik. <span class="font-bold text-green-400">(92)</span></div>
+              <div class="text-xs text-slate-700">Merancang arsitektur jaringan sesuai dengan standar keamanan fisik. <span class="font-bold text-green-400">(92)</span></div>
             </div>
             
-            <div class="bg-black/20 rounded-xl p-3 border border-white/5">
+            <div class="bg-black/20 rounded-xl p-3 border border-slate-200">
               <div class="text-[10px] font-bold text-red-400 uppercase tracking-widest mb-1">Capaian Terendah (TP 1)</div>
-              <div class="text-xs text-slate-300">Menganalisis kebutuhan perangkat keras berdasarkan topologi Star dan Tree. <span class="font-bold text-red-400">(80)</span></div>
+              <div class="text-xs text-slate-700">Menganalisis kebutuhan perangkat keras berdasarkan topologi Star dan Tree. <span class="font-bold text-red-400">(80)</span></div>
             </div>
           </div>
           
@@ -47,15 +47,15 @@
         </div>
 
         <!-- Student Info Card -->
-        <div class="rounded-2xl border border-white/8 p-5" style="background: var(--card)">
-          <div class="text-sm font-bold text-slate-400 mb-3">Ringkasan Nilai Akhir</div>
-          <div class="flex items-center justify-between py-2 border-b border-white/5">
-            <span class="text-xs text-slate-400">Nilai Rata-rata TP</span>
-            <span class="text-sm font-bold text-white">86</span>
+        <div class="rounded-2xl border border-slate-200 p-5" style="background: var(--card)">
+          <div class="text-sm font-bold text-slate-600 mb-3">Ringkasan Nilai Akhir</div>
+          <div class="flex items-center justify-between py-2 border-b border-slate-200">
+            <span class="text-xs text-slate-600">Nilai Rata-rata TP</span>
+            <span class="text-sm font-bold text-slate-900">86</span>
           </div>
-          <div class="flex items-center justify-between py-2 border-b border-white/5">
-            <span class="text-xs text-slate-400">Nilai SAS</span>
-            <span class="text-sm font-bold text-white">88</span>
+          <div class="flex items-center justify-between py-2 border-b border-slate-200">
+            <span class="text-xs text-slate-600">Nilai SAS</span>
+            <span class="text-sm font-bold text-slate-900">88</span>
           </div>
           <div class="flex items-center justify-between py-2">
             <span class="text-xs text-indigo-300 font-bold">NILAI RAPOR</span>
@@ -67,8 +67,8 @@
       <!-- RIGHT PANEL: Editor Deskripsi -->
       <div class="col-span-2 space-y-6">
         
-        <div class="rounded-2xl border border-white/8 overflow-hidden" style="background: var(--card)">
-          <div class="bg-white/4 px-5 py-4 border-b border-white/8 flex items-center justify-between">
+        <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
+          <div class="bg-slate-100 px-5 py-4 border-b border-slate-200 flex items-center justify-between">
             <div>
               <h3 class="font-bold text-sm">Editor Deskripsi Rapor (Manual Override)</h3>
               <p class="text-xs text-slate-500">Anda dapat mengubah redaksi teks yang digenerate oleh sistem di bawah ini.</p>
@@ -79,13 +79,13 @@
           </div>
           
           <div class="p-5">
-            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2">
+            <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-widest mb-2">
               Teks Deskripsi yang akan dicetak di rapor:
             </label>
             <textarea 
               v-model="deskripsiTeks"
               rows="6"
-              class="w-full bg-black/20 border border-white/10 rounded-xl p-4 text-sm leading-relaxed text-slate-200 focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/50 outline-none transition-all resize-y"
+              class="w-full bg-black/20 border border-slate-200 rounded-xl p-4 text-sm leading-relaxed text-slate-800 focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/50 outline-none transition-all resize-y"
             ></textarea>
             
             <div class="mt-3 flex items-start gap-2 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20">

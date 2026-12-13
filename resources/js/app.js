@@ -1,7 +1,8 @@
 import './bootstrap';
 import '../css/app.css';
 
-import { createApp, h } from 'vue';
+import { createApp, h, Fragment } from 'vue';
+import ThemeToggle from './Components/ThemeToggle.vue';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 
@@ -15,7 +16,7 @@ createInertiaApp({
             import.meta.glob('./Pages/**/*.vue')
         ),
     setup({ el, App, props, plugin }) {
-        return createApp({ render: () => h(App, props) })
+        return createApp({ render: () => h(Fragment, null, [h(App, props), h(ThemeToggle)]) })
             .use(plugin)
             .mount(el);
     },

@@ -1,0 +1,498 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AppSetting;
+use App\Models\Assignment;
+use App\Models\AssignmentSubmission;
+use App\Models\AssignmentSubmissionHistory;
+use App\Models\AssignmentUnlockDispensation;
+use App\Models\CurriculumCp;
+use App\Models\LearningElement;
+use App\Models\LearningObjective;
+use App\Models\TpAssessmentSlot;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class CpTpLearningService
+{
+    public const DEFAULT_ALLOWED_EXT = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'xlsx', 'zip'];
+
+    /**
+     * Memeriksa apakah sebuah tugas/penilaian terbuka untuk siswa tertentu.
+     * Digunakan secara terpusat pada GET daftar, GET detail, dan POST submit (anti-bypass URL/API).
+     */
+    public function checkPrerequisite(Assignment $assignment, int $idSiswa, ?int $idKelasSiswa = null): array
+    {
+        if ($idKelasSiswa !== null && (int) $assignment->id_kelas !== (int) $idKelasSiswa) {
+            return [
+                'unlocked' => false,
+                'reason' => 'Tugas ini tidak ditujukan untuk kelas Anda.',
+                'blocking_assignment_id' => null,
+                'via_dispensation' => false,
+            ];
+        }
+
+        if ($assignment->status === 'DRAFT') {
+            return [
+                'unlocked' => false,
+                'reason' => 'Kegiatan ini masih berstatus Draft (belum dipublikasikan oleh guru).',
+                'blocking_assignment_id' => null,
+                'via_dispensation' => false,
+            ];
+        }
+
+        // Tugas legacy atau tugas urutan ke-1 tidak memiliki prasyarat urutan sebelumnya
+        if (!$assignment->id_tp || !$assignment->urutan_tp || (int) $assignment->urutan_tp <= 1) {
+            return [
+                'unlocked' => true,
+                'reason' => null,
+                'blocking_assignment_id' => null,
+                'via_dispensation' => false,
+            ];
+        }
+
+        // Cek apakah guru memberikan dispensasi khusus untuk siswa ini pada tugas ini
+        $dispensation = AssignmentUnlockDispensation::where('id_tugas', $assignment->id_tugas)
+            ->where('id_siswa', $idSiswa)
+            ->first();
+
+        if ($dispensation) {
+            return [
+                'unlocked' => true,
+                'reason' => null,
+                'blocking_assignment_id' => null,
+                'via_dispensation' => true,
+            ];
+        }
+
+        $currentSeq = (int) $assignment->urutan_tp;
+
+        // 1. Cek seluruh slot template wajib pada TP yang sama dengan urutan < urutan saat ini
+        $precedingTemplateSlots = TpAssessmentSlot::where('id_tp', $assignment->id_tp)
+            ->where('urutan', '<', $currentSeq)
+            ->where('wajib_urut', true)
+            ->orderBy('urutan')
+            ->get();
+
+        // 2. Ambil seluruh tugas kelas pada (id_kelas, id_tp) dengan urutan < urutan saat ini
+        $precedingClassAssignments = Assignment::where('id_kelas', $assignment->id_kelas)
+            ->where('id_tp', $assignment->id_tp)
+            ->where('id_guru', $assignment->id_guru)
+            ->when(
+                $assignment->academic_year !== null,
+                fn ($q) => $q->where('academic_year', $assignment->academic_year),
+                fn ($q) => $q->whereNull('academic_year')
+            )
+            ->when(
+                $assignment->semester !== null,
+                fn ($q) => $q->where('semester', $assignment->semester),
+                fn ($q) => $q->whereNull('semester')
+            )
+            ->where('urutan_tp', '<', $currentSeq)
+            ->orderBy('urutan_tp')
+            ->get();
+
+        $classBySlot = $precedingClassAssignments->whereNotNull('id_slot')->keyBy('id_slot');
+        $legacyClassBySeq = $precedingClassAssignments->whereNull('id_slot')->keyBy('urutan_tp');
+
+        // Pastikan tidak ada slot template wajib sebelumnya yang belum dipublikasikan ke kelas ini
+        foreach ($precedingTemplateSlots as $tSlot) {
+            $classInstance = $classBySlot->get($tSlot->id_slot)
+                ?? $legacyClassBySeq->get($tSlot->urutan);
+            if (!$classInstance || $classInstance->status === 'DRAFT') {
+                return [
+                    'unlocked' => false,
+                    'reason' => "Terkunci: Prasyarat pengerjaan '{$tSlot->judul}' (Urutan #{$tSlot->urutan}) belum dipublikasikan oleh guru.",
+                    'blocking_assignment_id' => $classInstance?->id_tugas,
+                    'via_dispensation' => false,
+                ];
+            }
+        }
+
+        // Pastikan setiap tugas kelas wajib sebelumnya memiliki bukti pengumpulan sah pertama (first_submitted_at)
+        foreach ($precedingClassAssignments as $prev) {
+            if (!$prev->wajib_urut) {
+                continue;
+            }
+
+            if ($prev->status === 'DRAFT') {
+                return [
+                    'unlocked' => false,
+                    'reason' => "Terkunci: Prasyarat pengerjaan '{$prev->judul}' belum dipublikasikan oleh guru.",
+                    'blocking_assignment_id' => $prev->id_tugas,
+                    'via_dispensation' => false,
+                ];
+            }
+
+            $hasValidFirstSubmission = AssignmentSubmission::where('id_tugas', $prev->id_tugas)
+                ->where('id_siswa', $idSiswa)
+                ->whereNotNull('first_submitted_at')
+                ->exists();
+
+            if (!$hasValidFirstSubmission) {
+                $actionHint = in_array($prev->bentuk_bukti, ['INPUT_GURU', 'UJIAN_LIVE'], true)
+                    ? "Menunggu penyelesaian/pengesahan '{$prev->judul}' oleh guru"
+                    : "Kumpulkan '{$prev->judul}' terlebih dahulu";
+
+                return [
+                    'unlocked' => false,
+                    'reason' => "Prasyarat pengerjaan: {$actionHint} untuk membuka kegiatan ke-{$currentSeq} ini.",
+                    'blocking_assignment_id' => $prev->id_tugas,
+                    'via_dispensation' => false,
+                ];
+            }
+        }
+
+        return [
+            'unlocked' => true,
+            'reason' => null,
+            'blocking_assignment_id' => null,
+            'via_dispensation' => false,
+        ];
+    }
+
+    /**
+     * Menyesuaikan slot penilaian pada sebuah TP sesuai jumlah target tanpa menghapus pekerjaan siswa.
+     */
+    public function syncSlotsForTp(LearningObjective $tp, int $targetSumatifCount, array $slotsData = []): Collection
+    {
+        return DB::transaction(function () use ($tp, $targetSumatifCount, $slotsData) {
+            $existingSlots = TpAssessmentSlot::where('id_tp', $tp->id_tp)
+                ->orderBy('urutan')
+                ->lockForUpdate()
+                ->get();
+
+            // Jika slotsData dikirim eksplisit, gunakan panjangnya; jika tidak, minimal sejumlah targetSumatifCount
+            $desiredTotalSlots = count($slotsData) > 0
+                ? count($slotsData)
+                : max($targetSumatifCount, $existingSlots->where('fungsi_asesmen', 'FORMATIF')->count() + $targetSumatifCount);
+
+            // Cegah penghapusan slot yang sudah memiliki penugasan aktif atau pengumpulan siswa
+            foreach ($existingSlots as $slot) {
+                if ($slot->urutan > $desiredTotalSlots) {
+                    $hasSubmissions = AssignmentSubmission::whereIn(
+                        'id_tugas',
+                        Assignment::where('id_slot', $slot->id_slot)->pluck('id_tugas')
+                    )->exists();
+
+                    $hasPublishedClassTask = Assignment::where('id_slot', $slot->id_slot)
+                        ->whereIn('status', ['AKTIF', 'SELESAI', 'DITUTUP'])
+                        ->exists();
+
+                    if ($hasSubmissions || $hasPublishedClassTask) {
+                        throw ValidationException::withMessages([
+                            'target_penilaian_sumatif' => "Slot #{$slot->urutan} ('{$slot->judul}') sudah dipublikasikan atau memiliki pengumpulan siswa sehingga jumlah slot tidak dapat dikurangi di bawah {$slot->urutan}.",
+                        ]);
+                    }
+
+                    // Aman dihapus hanya jika masih murni draft tanpa pengumpulan
+                    Assignment::where('id_slot', $slot->id_slot)->where('status', 'DRAFT')->delete();
+                    $slot->delete();
+                }
+            }
+
+            $existingBySeq = TpAssessmentSlot::where('id_tp', $tp->id_tp)->get()->keyBy('urutan');
+            $result = collect();
+
+            for ($seq = 1; $seq <= $desiredTotalSlots; $seq++) {
+                $payload = $slotsData[$seq - 1] ?? [];
+                $existing = $existingBySeq->get($seq);
+
+                $defaultJudul = "Tugas {$seq}";
+                $fungsi = $payload['fungsi_asesmen'] ?? ($existing?->fungsi_asesmen ?? 'SUMATIF');
+                $jenis = $payload['jenis_kegiatan'] ?? ($existing?->jenis_kegiatan ?? 'TUGAS');
+                if ($jenis === 'ULANGAN_HARIAN' && empty($payload['judul']) && !$existing) {
+                    $defaultJudul = "Ulangan Harian {$tp->kode_tp}";
+                }
+
+                // Kontrol perubahan fungsi_asesmen setelah pengumpulan dimulai
+                if ($existing && $existing->fungsi_asesmen !== $fungsi) {
+                    $taskIds = Assignment::where('id_slot', $existing->id_slot)->pluck('id_tugas');
+                    $anySubmission = AssignmentSubmission::whereIn('id_tugas', $taskIds)->first();
+                    if ($anySubmission && empty($payload['confirm_function_change'])) {
+                        throw ValidationException::withMessages([
+                            'fungsi_asesmen' => "Slot '{$existing->judul}' sudah memiliki pengumpulan siswa. Centang konfirmasi perubahan fungsi asesmen agar nilai tidak berubah tanpa sengaja.",
+                        ]);
+                    }
+                }
+
+                $slotValues = [
+                    'judul' => $payload['judul'] ?? ($existing?->judul ?? $defaultJudul),
+                    'instruksi' => array_key_exists('instruksi', $payload) ? $payload['instruksi'] : $existing?->instruksi,
+                    'fungsi_asesmen' => in_array($fungsi, ['SUMATIF', 'FORMATIF'], true) ? $fungsi : 'SUMATIF',
+                    'jenis_kegiatan' => in_array($jenis, ['TUGAS', 'PROJECT', 'ULANGAN_HARIAN', 'PRAKTIK'], true) ? $jenis : 'TUGAS',
+                    'bentuk_bukti' => in_array($payload['bentuk_bukti'] ?? ($existing?->bentuk_bukti ?? 'UPLOAD_FILE'), ['UPLOAD_FILE', 'TEKS_TAUTAN', 'INPUT_GURU', 'UJIAN_LIVE'], true)
+                        ? ($payload['bentuk_bukti'] ?? ($existing?->bentuk_bukti ?? 'UPLOAD_FILE'))
+                        : 'UPLOAD_FILE',
+                    'wajib_urut' => array_key_exists('wajib_urut', $payload)
+                        ? (bool) $payload['wajib_urut']
+                        : ($existing ? (bool) $existing->wajib_urut : true),
+                    'max_file_mb' => (int) ($payload['max_file_mb'] ?? ($existing?->max_file_mb ?? 20)),
+                    'allowed_ext' => $payload['allowed_ext'] ?? ($existing?->allowed_ext ?? self::DEFAULT_ALLOWED_EXT),
+                ];
+
+                $slot = TpAssessmentSlot::updateOrCreate(
+                    ['id_tp' => $tp->id_tp, 'urutan' => $seq],
+                    $slotValues
+                );
+
+                // Sinkronkan metadata non-deadline ke instance kelas yang sudah tertaut ke slot ini
+                Assignment::where('id_slot', $slot->id_slot)->update([
+                    'judul' => $slot->judul,
+                    'deskripsi' => $slot->instruksi,
+                    'tipe' => $slot->jenis_kegiatan === 'PROJECT' ? 'PROJECT' : 'HARIAN',
+                    'urutan_tp' => $slot->urutan,
+                    'fungsi_asesmen' => $slot->fungsi_asesmen,
+                    'jenis_kegiatan' => $slot->jenis_kegiatan,
+                    'bentuk_bukti' => $slot->bentuk_bukti,
+                    'wajib_urut' => $slot->wajib_urut,
+                    'max_file_mb' => $slot->max_file_mb,
+                    'allowed_ext' => json_encode($slot->allowed_ext ?? self::DEFAULT_ALLOWED_EXT),
+                ]);
+
+                $result->push($slot);
+            }
+
+            $sumatifCount = $result->where('fungsi_asesmen', 'SUMATIF')->count();
+            $tp->update([
+                'target_penilaian_sumatif' => max($targetSumatifCount, $sumatifCount, 1),
+            ]);
+
+            return $result;
+        });
+    }
+
+    /**
+     * Menghitung kombinasi (deadline_mode, has_deadline, deadline) dari 3 preset cepat guru:
+     * - HARI_INI: batas hari ini jam 23:59:59
+     * - TANGGAL: tanggal & jam tertentu (misal tugas proyek jangka panjang)
+     * - TANPA_BATAS: fleksibel tanpa batas waktu
+     */
+    public function resolveDeadlineFromMode(?string $mode, ?string $customDeadline = null, ?Assignment $existing = null): array
+    {
+        $resolvedMode = in_array($mode, ['HARI_INI', 'TANGGAL', 'TANPA_BATAS'], true)
+            ? $mode
+            : ($existing?->deadline_mode ?: ($customDeadline ? 'TANGGAL' : 'TANPA_BATAS'));
+
+        if ($resolvedMode === 'HARI_INI') {
+            return [
+                'deadline_mode' => 'HARI_INI',
+                'has_deadline' => true,
+                'deadline' => now()->endOfDay(),
+            ];
+        }
+
+        if ($resolvedMode === 'TANGGAL') {
+            return [
+                'deadline_mode' => 'TANGGAL',
+                'has_deadline' => true,
+                'deadline' => $customDeadline ?: ($existing?->deadline ?? now()->addDays(7)),
+            ];
+        }
+
+        return [
+            'deadline_mode' => 'TANPA_BATAS',
+            'has_deadline' => false,
+            'deadline' => $existing?->deadline ?? now()->addMonths(6),
+        ];
+    }
+
+    /**
+     * Mempublikasikan atau menyinkronkan slot TP ke kelas tertentu (dengan deadline & status per kelas).
+     */
+    public function syncSlotAssignmentForClass(
+        TpAssessmentSlot $slot,
+        int $idKelas,
+        int $idGuru,
+        array $classConfig = []
+    ): Assignment {
+        $tp = $slot->tp()->with('cp')->firstOrFail();
+        $setting = AppSetting::current();
+        $academicYear = $tp->cp?->academic_year ?? $tp->academic_year ?? $setting->academic_year ?? '2026/2027';
+        $semester = $tp->cp?->semester ?? $tp->semester ?? $setting->active_semester ?? 'GANJIL';
+
+        $existing = Assignment::where('id_slot', $slot->id_slot)
+            ->where('id_kelas', $idKelas)
+            ->first();
+
+        $explicitMode = $classConfig['deadline_mode'] ?? null;
+        if (!$explicitMode && array_key_exists('has_deadline', $classConfig)) {
+            $explicitMode = $classConfig['has_deadline'] ? 'TANGGAL' : 'TANPA_BATAS';
+        }
+        $deadlineResolved = $this->resolveDeadlineFromMode($explicitMode, $classConfig['deadline'] ?? null, $existing);
+
+        $allowLateSubmit = array_key_exists('allow_late_submit', $classConfig)
+            ? (bool) $classConfig['allow_late_submit']
+            : ($existing ? (bool) $existing->allow_late_submit : true);
+
+        $status = $classConfig['status'] ?? ($existing?->status ?? 'DRAFT');
+        if (!in_array($status, ['DRAFT', 'AKTIF', 'SELESAI', 'DITUTUP'], true)) {
+            $status = 'DRAFT';
+        }
+
+        // Kontrol perubahan fungsi asesmen bila sudah ada pengumpulan di kelas ini
+        if ($existing && isset($classConfig['fungsi_asesmen']) && $existing->fungsi_asesmen !== $classConfig['fungsi_asesmen']) {
+            $subs = AssignmentSubmission::where('id_tugas', $existing->id_tugas)->get();
+            if ($subs->isNotEmpty()) {
+                foreach ($subs as $sub) {
+                    AssignmentSubmissionHistory::create([
+                        'id_pengumpulan' => $sub->id_pengumpulan,
+                        'id_tugas' => $existing->id_tugas,
+                        'id_siswa' => $sub->id_siswa,
+                        'event_type' => 'CHANGE_FUNCTION',
+                        'nilai_lama' => $sub->nilai,
+                        'nilai_baru' => $sub->nilai,
+                        'status_lama' => $existing->fungsi_asesmen,
+                        'status_baru' => $classConfig['fungsi_asesmen'],
+                        'catatan' => $classConfig['alasan_perubahan'] ?? 'Perubahan fungsi asesmen oleh guru',
+                        'actor_user_id' => auth()->id(),
+                        'actor_role' => auth()->user()?->role ?? 'TEACHER',
+                    ]);
+                }
+            }
+        }
+
+        return Assignment::updateOrCreate(
+            [
+                'id_slot' => $slot->id_slot,
+                'id_kelas' => $idKelas,
+            ],
+            [
+                'id_tp' => $tp->id_tp,
+                'id_mapel' => $tp->id_mapel ?? $tp->cp?->id_mapel,
+                'id_guru' => $idGuru,
+                'id_kbm_session' => $classConfig['id_kbm_session'] ?? $existing?->id_kbm_session,
+                'academic_year' => $academicYear,
+                'semester' => $semester,
+                'urutan_tp' => $slot->urutan,
+                'judul' => $slot->judul,
+                'deskripsi' => $slot->instruksi,
+                'tipe' => $slot->jenis_kegiatan === 'PROJECT' ? 'PROJECT' : 'HARIAN',
+                'fungsi_asesmen' => $classConfig['fungsi_asesmen'] ?? $slot->fungsi_asesmen,
+                'jenis_kegiatan' => $slot->jenis_kegiatan,
+                'bentuk_bukti' => $slot->bentuk_bukti,
+                'wajib_urut' => $slot->wajib_urut,
+                'deadline_mode' => $deadlineResolved['deadline_mode'],
+                'has_deadline' => $deadlineResolved['has_deadline'],
+                'deadline' => $deadlineResolved['deadline'],
+                'allow_late_submit' => $allowLateSubmit,
+                'max_file_mb' => $slot->max_file_mb,
+                'allowed_ext' => $slot->allowed_ext ?? self::DEFAULT_ALLOWED_EXT,
+                'status' => $status,
+                'id_live_exam' => $classConfig['id_live_exam'] ?? $existing?->id_live_exam,
+            ]
+        );
+    }
+
+    /**
+     * Migrasi idempoten data LearningElement & LearningObjective lama ke struktur CP-TP baru
+     * tanpa menebak data ambigu dan tanpa menghapus tabel/relasi lama.
+     */
+    public function migrateLegacyCurriculumSafely(?int $onlyGuruId = null, ?int $onlyMapelId = null): array
+    {
+        $setting = AppSetting::current();
+        $academicYear = $setting->academic_year ?? '2026/2027';
+        $activeSemester = $setting->active_semester ?? 'GANJIL';
+
+        $elemQuery = LearningElement::query();
+        if ($onlyGuruId) {
+            $elemQuery->where('id_guru', $onlyGuruId);
+        }
+        if ($onlyMapelId) {
+            $elemQuery->where('id_mapel', $onlyMapelId);
+        }
+
+        $elements = $elemQuery->orderBy('id_element')->get();
+        $migratedCps = 0;
+        $linkedTps = 0;
+        $ambiguousTps = [];
+
+        foreach ($elements as $idx => $el) {
+            if (!$el->id_guru || !$el->id_mapel) {
+                continue;
+            }
+
+            $cp = CurriculumCp::firstOrCreate(
+                ['legacy_element_id' => $el->id_element],
+                [
+                    'id_guru' => $el->id_guru,
+                    'id_mapel' => $el->id_mapel,
+                    'academic_year' => $academicYear,
+                    'semester' => $activeSemester,
+                    'kode_cp' => 'CP-' . ($idx + 1),
+                    'judul_cp' => $el->nama_elemen ?: ('Capaian Pembelajaran ' . ($idx + 1)),
+                    'deskripsi_cp' => $el->deskripsi_cp ?: ($el->nama_elemen ?: '-'),
+                    'sumber_acuan' => 'Migrasi Perangkat Sebelumnya',
+                    'urutan' => $idx + 1,
+                    'status' => 'AKTIF',
+                ]
+            );
+
+            if ($cp->wasRecentlyCreated) {
+                $migratedCps++;
+            }
+
+            // Hubungkan TP yang memiliki relasi eksplisit ke element ini (langsung atau via ATP)
+            $tps = LearningObjective::with('atp')
+                ->whereNull('id_cp')
+                ->where(function ($q) use ($el) {
+                    $q->where('id_element', $el->id_element)
+                        ->orWhereHas('atp', fn ($aq) => $aq->where('id_element', $el->id_element));
+                })
+                ->orderBy('id_tp')
+                ->get();
+
+            foreach ($tps as $tpIdx => $tp) {
+                if ($tp->id_guru && (int) $tp->id_guru !== (int) $el->id_guru) {
+                    $ambiguousTps[] = $tp->id_tp;
+                    continue;
+                }
+
+                $tp->update([
+                    'id_cp' => $cp->id_cp,
+                    'id_guru' => $tp->id_guru ?: $el->id_guru,
+                    'id_mapel' => $tp->id_mapel ?: $el->id_mapel,
+                    'academic_year' => $tp->academic_year ?: $academicYear,
+                    'urutan' => $tpIdx + 1,
+                    'target_penilaian_sumatif' => $tp->target_penilaian_sumatif ?: 1,
+                ]);
+
+                // Pastikan minimal ada 1 slot draft default jika belum punya slot sama sekali
+                if ($tp->slots()->count() === 0) {
+                    TpAssessmentSlot::create([
+                        'id_tp' => $tp->id_tp,
+                        'urutan' => 1,
+                        'judul' => 'Tugas 1',
+                        'instruksi' => 'Kerjakan bukti ketercapaian untuk ' . $tp->kode_tp,
+                        'fungsi_asesmen' => 'SUMATIF',
+                        'jenis_kegiatan' => 'TUGAS',
+                        'bentuk_bukti' => 'UPLOAD_FILE',
+                        'wajib_urut' => true,
+                        'max_file_mb' => 20,
+                        'allowed_ext' => self::DEFAULT_ALLOWED_EXT,
+                    ]);
+                }
+
+                $linkedTps++;
+            }
+        }
+
+        // Catat TP yang belum punya id_cp karena data guru/mapel/elemen ambigu (tidak ditebak berdasarkan urutan ID)
+        $unlinkedQuery = LearningObjective::whereNull('id_cp');
+        if ($onlyGuruId) {
+            $unlinkedQuery->where('id_guru', $onlyGuruId);
+        }
+        if ($onlyMapelId) {
+            $unlinkedQuery->where('id_mapel', $onlyMapelId);
+        }
+        $unlinkedIds = $unlinkedQuery->pluck('id_tp')->all();
+
+        return [
+            'migrated_cps' => $migratedCps,
+            'linked_tps' => $linkedTps,
+            'ambiguous_tp_ids' => array_values(array_unique(array_merge($ambiguousTps, $unlinkedIds))),
+        ];
+    }
+}

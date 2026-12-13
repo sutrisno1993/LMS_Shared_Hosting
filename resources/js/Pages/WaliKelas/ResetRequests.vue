@@ -14,35 +14,35 @@
         {{ $page.props.flash.error }}
       </div>
 
-      <div class="rounded-2xl border border-white/8 overflow-hidden bg-[#1E293B] shadow-xl">
-        <div class="px-5 py-4 border-b border-white/8 bg-white/2">
+      <div class="rounded-2xl border border-slate-200 overflow-hidden bg-[#f1f5f9] shadow-xl">
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-100">
           <h3 class="font-bold text-sm">Daftar Pengajuan Pending</h3>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-black/20 border-b border-white/8">
-                <th class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12 text-center">No</th>
-                <th class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nama Siswa / NIS</th>
-                <th class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">NISN</th>
-                <th class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Waktu Pengajuan</th>
-                <th class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Status</th>
-                <th class="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">Aksi</th>
+              <tr class="bg-black/20 border-b border-slate-200">
+                <th class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider w-12 text-center">No</th>
+                <th class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider">Nama Siswa / NIS</th>
+                <th class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider text-center">NISN</th>
+                <th class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider text-center">Waktu Pengajuan</th>
+                <th class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider text-center">Status</th>
+                <th class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-wider text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="pendingRequests.length === 0">
                 <td colspan="6" class="px-4 py-8 text-center text-xs text-slate-500">Tidak ada pengajuan reset password pending.</td>
               </tr>
-              <tr v-else v-for="(req, idx) in pendingRequests" :key="req.id" class="border-b border-white/4 hover:bg-white/2 transition-colors">
+              <tr v-else v-for="(req, idx) in pendingRequests" :key="req.id" class="border-b border-slate-200 hover:bg-slate-100 transition-colors">
                 <td class="px-4 py-3 text-sm text-slate-500 text-center">{{ idx + 1 }}</td>
                 <td class="px-4 py-3">
-                  <div class="text-sm font-semibold text-white">{{ req.nama_siswa }}</div>
+                  <div class="text-sm font-semibold text-slate-900">{{ req.nama_siswa }}</div>
                   <div class="text-[10px] text-slate-500 mt-0.5">NIS: {{ req.nis }}</div>
                 </td>
-                <td class="px-4 py-3 text-center text-xs text-slate-300">{{ req.nisn }}</td>
-                <td class="px-4 py-3 text-center text-xs text-slate-400">{{ req.tanggal }}</td>
+                <td class="px-4 py-3 text-center text-xs text-slate-700">{{ req.nisn }}</td>
+                <td class="px-4 py-3 text-center text-xs text-slate-600">{{ req.tanggal }}</td>
                 <td class="px-4 py-3 text-center">
                   <span class="px-2 py-0.5 rounded text-[9px] font-bold bg-yellow-500/20 text-yellow-400 border border-yellow-500/20 uppercase tracking-wider">
                     {{ req.status }}
@@ -65,15 +65,15 @@
       </div>
 
       <!-- Riwayat Pengajuan Lainnya -->
-      <div v-if="processedRequests.length > 0" class="rounded-2xl border border-white/8 overflow-hidden bg-[#1E293B]/60 shadow-xl">
-        <div class="px-5 py-4 border-b border-white/8 bg-white/2">
-          <h3 class="font-bold text-sm text-slate-400">Riwayat Pengajuan Sebelumnya</h3>
+      <div v-if="processedRequests.length > 0" class="rounded-2xl border border-slate-200 overflow-hidden bg-[#f1f5f9]/60 shadow-xl">
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-100">
+          <h3 class="font-bold text-sm text-slate-600">Riwayat Pengajuan Sebelumnya</h3>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-black/10 border-b border-white/8">
+              <tr class="bg-black/10 border-b border-slate-200">
                 <th class="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider w-12 text-center">No</th>
                 <th class="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Nama Siswa / NIS</th>
                 <th class="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center">Waktu Pengajuan</th>
@@ -81,10 +81,10 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(req, idx) in processedRequests" :key="req.id" class="border-b border-white/4 text-slate-400">
+              <tr v-for="(req, idx) in processedRequests" :key="req.id" class="border-b border-slate-200 text-slate-600">
                 <td class="px-4 py-3 text-xs text-center">{{ idx + 1 }}</td>
                 <td class="px-4 py-3">
-                  <div class="text-xs font-medium text-slate-300">{{ req.nama_siswa }}</div>
+                  <div class="text-xs font-medium text-slate-700">{{ req.nama_siswa }}</div>
                   <div class="text-[10px] text-slate-600">NIS: {{ req.nis }}</div>
                 </td>
                 <td class="px-4 py-3 text-center text-xs">{{ req.tanggal }}</td>

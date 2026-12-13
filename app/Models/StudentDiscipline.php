@@ -24,6 +24,6 @@ class StudentDiscipline extends Model
 
     public function student()
     {
-        return $this->belongsTo(Student::class, 'id_siswa', 'id_siswa');
+        return $this->belongsTo(Student::class, 'id_siswa', 'id_siswa')->withoutGlobalScope('active');
     }
 }

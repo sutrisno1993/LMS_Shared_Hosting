@@ -10,7 +10,7 @@
       
       <!-- Top Actions -->
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-white">Koleksi Bank Soal Anda</h2>
+        <h2 class="text-lg font-bold text-slate-900">Koleksi Bank Soal Anda</h2>
         <a href="/guru/bank-soal/create" class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-lg shadow-indigo-500/20">
           <span>➕</span> Buat Paket Soal Baru
         </a>
@@ -22,11 +22,11 @@
           v-for="bank in banks" 
           :key="bank.id_bank" 
           :href="`/guru/bank-soal/${bank.id_bank}`"
-          class="rounded-2xl border border-white/10 p-5 hover:border-indigo-500/50 transition-all cursor-pointer group block" 
+          class="rounded-2xl border border-slate-200 p-5 hover:border-indigo-500/50 transition-all cursor-pointer group block" 
           style="background: var(--card)"
         >
           <div class="flex items-start justify-between mb-4">
-            <div class="px-3 py-1 bg-white/5 rounded-lg text-xs font-semibold text-slate-300">
+            <div class="px-3 py-1 bg-slate-100 rounded-lg text-xs font-semibold text-slate-700">
               {{ bank.subject?.nama_mapel || 'Mapel Umum' }}
             </div>
             <div class="w-8 h-8 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
@@ -34,10 +34,10 @@
             </div>
           </div>
           
-          <h3 class="text-base font-bold text-white mb-2 line-clamp-2">{{ bank.judul }}</h3>
-          <p class="text-xs text-slate-400 mb-4 line-clamp-2">{{ bank.deskripsi || 'Tidak ada deskripsi' }}</p>
+          <h3 class="text-base font-bold text-slate-900 mb-2 line-clamp-2">{{ bank.judul }}</h3>
+          <p class="text-xs text-slate-600 mb-4 line-clamp-2">{{ bank.deskripsi || 'Tidak ada deskripsi' }}</p>
           
-          <div class="flex items-center justify-between mt-auto pt-4 border-t border-white/5">
+          <div class="flex items-center justify-between mt-auto pt-4 border-t border-slate-200">
             <span class="text-xs font-bold text-indigo-400">{{ bank.questions_count }} Butir Soal</span>
             <span class="text-xs text-slate-500">{{ formatDate(bank.created_at) }}</span>
           </div>
@@ -45,10 +45,10 @@
       </div>
 
       <!-- Empty State -->
-      <div v-else class="rounded-2xl border border-white/10 p-10 text-center flex flex-col items-center justify-center" style="background: var(--card)">
+      <div v-else class="rounded-2xl border border-slate-200 p-10 text-center flex flex-col items-center justify-center" style="background: var(--card)">
         <div class="text-5xl mb-4">🗂️</div>
-        <h3 class="text-lg font-bold text-white mb-2">Belum Ada Bank Soal</h3>
-        <p class="text-sm text-slate-400 max-w-md mb-6">Anda belum membuat paket soal. Buat soal pilihan ganda sekarang untuk digunakan pada ujian live di kelas.</p>
+        <h3 class="text-lg font-bold text-slate-900 mb-2">Belum Ada Bank Soal</h3>
+        <p class="text-sm text-slate-600 max-w-md mb-6">Anda belum membuat paket soal. Buat soal pilihan ganda sekarang untuk digunakan pada ujian live di kelas.</p>
         <a href="/guru/bank-soal/create" class="px-6 py-3 rounded-xl text-sm font-bold text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors">
           Buat Bank Soal Pertama
         </a>

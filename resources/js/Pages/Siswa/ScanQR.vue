@@ -7,7 +7,7 @@
     :navigation="navigation"
   >
     <div class="max-w-lg mx-auto w-full">
-      <div class="rounded-2xl border border-white/10 p-6 flex flex-col items-center shadow-xl relative overflow-hidden" style="background: var(--card)">
+      <div class="rounded-2xl border border-slate-200 p-6 flex flex-col items-center shadow-xl relative overflow-hidden" style="background: var(--card)">
         
         <!-- Status Notification -->
         <div v-if="successMessage" class="absolute top-0 left-0 right-0 bg-green-500/20 text-green-400 p-4 text-center text-sm font-bold border-b border-green-500/30 z-10">
@@ -17,8 +17,8 @@
           {{ errorMessage }}
         </div>
 
-        <h2 class="text-xl font-black text-white mb-2 mt-8">Scanner KBM</h2>
-        <p class="text-sm text-slate-400 text-center mb-6">Pastikan QR Code di layar guru masuk ke dalam kotak pemindai.</p>
+        <h2 class="text-xl font-black text-slate-900 mb-2 mt-8">Scanner KBM</h2>
+        <p class="text-sm text-slate-600 text-center mb-6">Pastikan QR Code di layar guru masuk ke dalam kotak pemindai.</p>
 
         <!-- Scanner Box -->
         <div class="w-full aspect-square rounded-2xl overflow-hidden border-4 border-indigo-500/30 relative bg-black">
@@ -43,7 +43,7 @@
           <!-- Processing Overlay -->
           <div v-if="isProcessing" class="absolute inset-0 bg-indigo-900/80 backdrop-blur-sm flex flex-col items-center justify-center z-10">
             <span class="w-10 h-10 border-4 border-indigo-400 border-t-transparent rounded-full animate-spin mb-4"></span>
-            <span class="text-white font-bold text-sm">Memvalidasi QR...</span>
+            <span class="text-slate-900 font-bold text-sm">Memvalidasi QR...</span>
           </div>
           
         </div>
@@ -53,7 +53,7 @@
           <p class="text-xs text-amber-300 font-semibold mb-3 flex items-center justify-center gap-1.5">
             <span>⚠️</span> Kamera Bermasalah (Akses Non-HTTPS)
           </p>
-          <p class="text-[11px] text-slate-400 mb-4">
+          <p class="text-[11px] text-slate-600 mb-4">
             Anda dapat melakukan presensi kehadiran secara mandiri tanpa memindai QR Code di bawah ini:
           </p>
           <button @click="bypassPresensi" :disabled="isProcessing"
@@ -62,7 +62,7 @@
           </button>
         </div>
         <div v-else-if="errorMessage" class="w-full mt-6 p-4 rounded-2xl border border-slate-500/20 bg-slate-500/5 text-center">
-          <p class="text-xs text-slate-400 font-medium">
+          <p class="text-xs text-slate-600 font-medium">
             Tidak ada sesi KBM kelas Anda yang sedang menunggu presensi (status SCANNING).
           </p>
         </div>

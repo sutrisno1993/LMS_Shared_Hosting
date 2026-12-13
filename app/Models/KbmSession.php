@@ -17,20 +17,37 @@ class KbmSession extends Model
         'id_kelas',
         'id_mapel',
         'jam_ke',
+        'jumlah_jp',
+        'mode_sesi',
         'id_guru_terjadwal',
         'id_guru_aktual',
         'status_sesi',
         'status_guru',
         'waktu_scan_masuk',
         'waktu_scan_keluar',
-        'materi_log'
+        'materi_log',
+        'foto_selfie',
+        'latitude',
+        'longitude',
+        'id_cp',
+        'id_tp',
+        'id_cp_material',
+        'id_tugas_fokus',
     ];
 
     protected $casts = [
-        'tanggal' => 'date',
+        'tanggal' => 'date:Y-m-d',
+        'jumlah_jp' => 'integer',
         'waktu_scan_masuk' => 'datetime',
         'waktu_scan_keluar' => 'datetime',
     ];
+
+    public function setTanggalAttribute($value): void
+    {
+        $this->attributes['tanggal'] = $value instanceof \DateTimeInterface
+            ? $value->format('Y-m-d')
+            : ($value ? substr((string) $value, 0, 10) : null);
+    }
 
     public function timetable()
     {
@@ -60,5 +77,30 @@ class KbmSession extends Model
     public function attendances()
     {
         return $this->hasMany(StudentAttendance::class, 'id_kbm_session');
+    }
+
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class, 'id_kbm_session', 'id');
+    }
+
+    public function cp()
+    {
+        return $this->belongsTo(CurriculumCp::class, 'id_cp', 'id_cp');
+    }
+
+    public function tp()
+    {
+        return $this->belongsTo(LearningObjective::class, 'id_tp', 'id_tp');
+    }
+
+    public function cpMaterial()
+    {
+        return $this->belongsTo(CpMaterial::class, 'id_cp_material', 'id_cp_material');
+    }
+
+    public function fokusTugas()
+    {
+        return $this->belongsTo(Assignment::class, 'id_tugas_fokus', 'id_tugas');
     }
 }
