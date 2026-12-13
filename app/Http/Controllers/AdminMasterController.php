@@ -56,6 +56,8 @@ class AdminMasterController extends Controller
             'shift_pagi' => 'boolean',
             'shift_siang' => 'boolean',
             'hari_tersedia' => 'nullable|array',
+            'hari_tersedia_pagi' => 'nullable|array',
+            'hari_tersedia_siang' => 'nullable|array',
             'min_jp' => 'nullable|integer|min:0|max:100',
             'max_jp' => 'nullable|integer|min:1|max:100',
             'subject_ids' => 'nullable|array',
@@ -74,13 +76,19 @@ class AdminMasterController extends Controller
                 $kodeGuru = max(100, $maxCode + 1);
             }
 
+            $pagiDays = $validated['hari_tersedia_pagi'] ?? ($validated['hari_tersedia'] ?? ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT']);
+            $siangDays = $validated['hari_tersedia_siang'] ?? ($validated['hari_tersedia'] ?? ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT']);
+            $mergedDays = collect($pagiDays)->merge($siangDays)->unique()->values()->all();
+
             $teacher = Teacher::create([
                 'nama_guru' => $validated['nama_guru'],
                 'kode_guru' => $kodeGuru,
                 'no_wa' => !empty($validated['no_wa']) ? trim($validated['no_wa']) : null,
                 'shift_pagi' => $validated['shift_pagi'] ?? true,
                 'shift_siang' => $validated['shift_siang'] ?? true,
-                'hari_tersedia' => !empty($validated['hari_tersedia']) ? $validated['hari_tersedia'] : ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'],
+                'hari_tersedia' => !empty($mergedDays) ? $mergedDays : ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'],
+                'hari_tersedia_pagi' => $pagiDays,
+                'hari_tersedia_siang' => $siangDays,
                 'min_jp' => $validated['min_jp'] ?? 2,
                 'max_jp' => $validated['max_jp'] ?? 60,
                 'source' => 'MANUAL',
@@ -127,6 +135,8 @@ class AdminMasterController extends Controller
             'shift_pagi' => 'boolean',
             'shift_siang' => 'boolean',
             'hari_tersedia' => 'nullable|array',
+            'hari_tersedia_pagi' => 'nullable|array',
+            'hari_tersedia_siang' => 'nullable|array',
             'min_jp' => 'nullable|integer|min:0|max:100',
             'max_jp' => 'nullable|integer|min:1|max:100',
             'subject_ids' => 'nullable|array',
@@ -139,9 +149,16 @@ class AdminMasterController extends Controller
         ]);
 
         DB::transaction(function () use ($teacher, $validated) {
+            $pagiDays = $validated['hari_tersedia_pagi'] ?? $teacher->hari_tersedia_pagi ?? ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'];
+            $siangDays = $validated['hari_tersedia_siang'] ?? $teacher->hari_tersedia_siang ?? ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'];
+            $mergedDays = collect($pagiDays)->merge($siangDays)->unique()->values()->all();
+
             $teacher->update([
                 'nama_guru' => $validated['nama_guru'],
                 'kode_guru' => $validated['kode_guru'] ?? $teacher->kode_guru,
+                'hari_tersedia_pagi' => $pagiDays,
+                'hari_tersedia_siang' => $siangDays,
+                'hari_tersedia' => !empty($mergedDays) ? $mergedDays : $teacher->hari_tersedia,
                 'is_honorer' => array_key_exists('is_honorer', $validated) ? (bool) $validated['is_honorer'] : $teacher->is_honorer,
                 'is_struktural' => array_key_exists('is_struktural', $validated) ? (bool) $validated['is_struktural'] : $teacher->is_struktural,
                 'jabatan_struktural' => array_key_exists('is_struktural', $validated)
@@ -830,6 +847,10 @@ class AdminMasterController extends Controller
             ->orderBy('jam_ke')
             ->get();
 
+        $nonKbmSlots = JpSchedule::where('shift', $shift)
+            ->where('is_kbm', false)
+            ->get(['hari', 'jam_ke', 'keterangan']);
+
         // Jika belum ada JP di DB, siapkan jam default 1..10 agar UI tetap bisa dipakai standalone
         $maxJam = max(10, (int) ($jpSlots->max('jam_ke') ?? 10));
 
@@ -838,6 +859,76 @@ class AdminMasterController extends Controller
             ->orderBy('nama_guru')
             ->get(['id_guru', 'nama_guru', 'kode_guru', 'shift_pagi', 'shift_siang']);
 
+        // 1. Deteksi Jadwal Bentrok (1 guru mengajar > 1 kelas di hari & jam_ke yang sama)
+        $allTimetables = Timetable::with([
+            'teacher:id_guru,nama_guru',
+            'classSubject:id_class_subject,id_kelas,id_mapel',
+            'classSubject.clas:id_kelas,nama_kelas,shift_operasional',
+            'classSubject.subject:id_mapel,nama_mapel',
+        ])->get();
+
+        $scheduleConflicts = $allTimetables
+            ->filter(fn ($t) => $t->id_guru !== null)
+            ->groupBy(fn ($t) => $t->id_guru . '|' . strtoupper((string) ($t->classSubject?->clas?->shift_operasional ?? 'PAGI')) . '|' . $t->hari . '|' . $t->jam_ke)
+            ->filter(fn ($grp) => $grp->count() > 1)
+            ->map(function ($grp) {
+                $first = $grp->first();
+                $shift = strtoupper((string) ($first->classSubject?->clas?->shift_operasional ?? 'PAGI'));
+                return [
+                    'id_guru' => (int) $first->id_guru,
+                    'nama_guru' => $first->teacher?->nama_guru ?? 'Guru #' . $first->id_guru,
+                    'shift' => $shift,
+                    'hari' => $first->hari,
+                    'jam_ke' => (int) $first->jam_ke,
+                    'kelas_list' => $grp->map(fn ($t) => $t->classSubject?->clas?->nama_kelas ?? '-')->unique()->values()->all(),
+                    'kelas_ids' => $grp->map(fn ($t) => (int) ($t->classSubject?->id_kelas ?? 0))->unique()->values()->all(),
+                ];
+            })
+            ->values();
+
+        // 2. Deteksi Slot Kosong Per Kelas (berdasarkan jp_schedules is_kbm = true)
+        $allJpKbm = JpSchedule::where('is_kbm', true)
+            ->orderBy('jam_ke')
+            ->get()
+            ->groupBy(fn ($j) => strtoupper((string) $j->shift));
+
+        $filledByClass = [];
+        foreach ($allTimetables as $t) {
+            $cid = (int) ($t->classSubject?->id_kelas ?? 0);
+            if ($cid > 0) {
+                $filledByClass[$cid][$t->hari . '|' . $t->jam_ke] = true;
+            }
+        }
+
+        $emptySlotsSummary = [];
+        foreach ($classes as $cls) {
+            $clsShift = strtoupper((string) ($cls->shift_operasional ?? 'PAGI'));
+            $shiftSlots = $allJpKbm->get($clsShift, collect());
+            if ($shiftSlots->isEmpty()) {
+                continue;
+            }
+            $missing = [];
+            foreach ($shiftSlots as $slot) {
+                $key = $slot->hari . '|' . $slot->jam_ke;
+                if (empty($filledByClass[$cls->id_kelas][$key])) {
+                    $missing[] = [
+                        'hari' => $slot->hari,
+                        'jam_ke' => (int) $slot->jam_ke,
+                    ];
+                }
+            }
+            if (!empty($missing)) {
+                $emptySlotsSummary[] = [
+                    'id_kelas' => (int) $cls->id_kelas,
+                    'nama_kelas' => $cls->nama_kelas,
+                    'shift' => $clsShift,
+                    'total_slot_kbm' => $shiftSlots->count(),
+                    'empty_count' => count($missing),
+                    'empty_slots' => $missing,
+                ];
+            }
+        }
+
         return Inertia::render('Admin/Timetable', [
             'classes' => $classes,
             'selectedKelasId' => $selectedKelasId ? (int) $selectedKelasId : null,
@@ -845,9 +936,12 @@ class AdminMasterController extends Controller
             'classSubjects' => $classSubjects,
             'timetables' => $timetables,
             'jpSlots' => $jpSlots,
+            'nonKbmSlots' => $nonKbmSlots,
             'maxJam' => $maxJam,
             'teachers' => $teachers,
             'days' => self::DAYS,
+            'scheduleConflicts' => $scheduleConflicts,
+            'emptySlotsSummary' => $emptySlotsSummary,
         ]);
     }
 

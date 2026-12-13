@@ -45,6 +45,64 @@
       </Link>
     </div>
 
+    <!-- NOTIFIKASI JADWAL BENTROK & SLOT KOSONG PER KELAS -->
+    <div v-if="(scheduleConflicts && scheduleConflicts.length > 0) || (emptySlotsSummary && emptySlotsSummary.length > 0)" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+      <div
+        v-if="scheduleConflicts && scheduleConflicts.length > 0"
+        class="rounded-2xl border border-rose-500/40 p-4 space-y-2.5"
+        style="background: var(--card)"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-black text-rose-500">🚨 {{ scheduleConflicts.length }} Jadwal Guru Bentrok Terdeteksi</div>
+          <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">Perlu Diperbaiki</span>
+        </div>
+        <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+          <div
+            v-for="(c, idx) in scheduleConflicts"
+            :key="idx"
+            class="p-2.5 rounded-xl border border-rose-500/25 bg-slate-100 text-xs flex flex-wrap items-center justify-between gap-2"
+          >
+            <div>
+              <strong class="text-slate-900">{{ c.nama_guru }}</strong>
+              <span class="text-slate-600"> • {{ c.hari }} Jam ke-{{ c.jam_ke }}</span>
+            </div>
+            <div class="text-[11px] font-bold text-rose-500">
+              Bentrok di: {{ c.kelas_list.join(' & ') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-if="emptySlotsSummary && emptySlotsSummary.length > 0"
+        class="rounded-2xl border border-amber-500/40 p-4 space-y-2.5"
+        style="background: var(--card)"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-black text-amber-500">🕳️ {{ emptySlotsSummary.length }} Kelas Masih Memiliki Slot Kosong</div>
+          <span class="text-[11px] text-slate-600">Klik kelas untuk langsung mengisi</span>
+        </div>
+        <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+          <div
+            v-for="es in emptySlotsSummary"
+            :key="es.id_kelas"
+            @click="jumpToClass(es.id_kelas)"
+            class="p-2.5 rounded-xl border border-amber-500/25 bg-slate-100 hover:bg-slate-200 cursor-pointer text-xs space-y-1"
+          >
+            <div class="flex items-center justify-between">
+              <strong class="text-slate-900">{{ es.nama_kelas }} ({{ es.shift }})</strong>
+              <span class="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-bold">
+                {{ es.empty_count }} slot kosong
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-600 truncate">
+              {{ es.empty_slots.slice(0, 6).map(s => `${s.hari} J${s.jam_ke}`).join(', ') }}<span v-if="es.empty_slots.length > 6">...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div v-if="classSubjects.length === 0" class="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs flex items-center justify-between gap-4">
       <span>⚠️ Kelas ini belum memiliki alokasi mata pelajaran. Tambahkan mapel terlebih dahulu di menu <strong>Alokasi Mapel Kelas</strong> agar bisa dijadwalkan di grid bawah.</span>
       <Link :href="`/admin/kurikulum-kelas?id_kelas=${kelasId}`" class="px-3 py-1.5 bg-amber-500 text-black font-bold rounded-lg whitespace-nowrap">
@@ -98,6 +156,14 @@
                   <div v-if="getSlot(day, jam).is_fallback" class="mt-1 flex items-center justify-end text-[9px]">
                     <span class="px-1 rounded bg-orange-500/20 text-orange-300 font-bold">Pengganti</span>
                   </div>
+                </div>
+
+                <div
+                  v-else-if="getNonKbmSlot(day, jam)"
+                  class="w-full h-16 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 text-xs font-bold flex flex-col items-center justify-center px-2 text-center select-none"
+                >
+                  <span>🚩 {{ getNonKbmSlot(day, jam).keterangan || 'Non-KBM' }}</span>
+                  <span class="text-[9px] font-normal text-slate-500">Bukan Jam Pelajaran</span>
                 </div>
 
                 <button
@@ -192,9 +258,12 @@ const props = defineProps({
   classSubjects: Array,
   timetables: Array,
   jpSlots: Array,
+  nonKbmSlots: { type: Array, default: () => [] },
   maxJam: Number,
   teachers: Array,
   days: Array,
+  scheduleConflicts: { type: Array, default: () => [] },
+  emptySlotsSummary: { type: Array, default: () => [] },
 });
 
 const kelasId = ref(props.selectedKelasId || (props.classes?.[0]?.id_kelas ?? null));
@@ -235,6 +304,12 @@ const getSlot = (hari, jamKe) => {
   );
 };
 
+const getNonKbmSlot = (hari, jamKe) => {
+  return (props.nonKbmSlots || []).find(
+    (s) => s.hari?.toUpperCase() === hari && Number(s.jam_ke) === Number(jamKe)
+  );
+};
+
 const getJamTimeHint = (jamKe) => {
   const slot = (props.jpSlots || []).find((j) => Number(j.jam_ke) === Number(jamKe));
   if (!slot) return '';
@@ -243,6 +318,11 @@ const getJamTimeHint = (jamKe) => {
 
 const changeClass = () => {
   router.get('/admin/timetable', { id_kelas: kelasId.value }, { preserveState: false });
+};
+
+const jumpToClass = (id) => {
+  kelasId.value = id;
+  changeClass();
 };
 
 const openSlotModal = (hari, jamKe, existing) => {

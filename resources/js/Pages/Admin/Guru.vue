@@ -262,19 +262,36 @@
             </div>
           </div>
 
-          <!-- Hari Tersedia -->
-          <div>
-            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-2">Hari Tersedia Mengajar</label>
-            <div class="flex flex-wrap gap-2">
-              <label
-                v-for="day in daysList"
-                :key="day"
-                class="px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-all"
-                :class="form.hari_tersedia.includes(day) ? 'bg-indigo-600/30 border-indigo-500 text-indigo-200' : 'bg-black/20 border-slate-200 text-slate-600'"
-              >
-                <input type="checkbox" :value="day" v-model="form.hari_tersedia" class="hidden" />
-                {{ day }}
-              </label>
+          <!-- Hari Tersedia Pagi & Siang (Terpisah per Shift) -->
+          <div class="space-y-3">
+            <div v-if="form.shift_pagi">
+              <label class="block text-[11px] uppercase font-bold text-slate-600 mb-2">☀️ Hari Tersedia Mengajar — Shift Pagi</label>
+              <div class="flex flex-wrap gap-2">
+                <label
+                  v-for="day in daysList"
+                  :key="'pagi-' + day"
+                  class="px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-all"
+                  :class="form.hari_tersedia_pagi.includes(day) ? 'bg-indigo-600/30 border-indigo-500 text-indigo-200' : 'bg-black/20 border-slate-200 text-slate-600'"
+                >
+                  <input type="checkbox" :value="day" v-model="form.hari_tersedia_pagi" class="hidden" />
+                  {{ day }}
+                </label>
+              </div>
+            </div>
+
+            <div v-if="form.shift_siang">
+              <label class="block text-[11px] uppercase font-bold text-slate-600 mb-2">🌤️ Hari Tersedia Mengajar — Shift Siang</label>
+              <div class="flex flex-wrap gap-2">
+                <label
+                  v-for="day in daysList"
+                  :key="'siang-' + day"
+                  class="px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-all"
+                  :class="form.hari_tersedia_siang.includes(day) ? 'bg-amber-600/30 border-amber-500 text-amber-200' : 'bg-black/20 border-slate-200 text-slate-600'"
+                >
+                  <input type="checkbox" :value="day" v-model="form.hari_tersedia_siang" class="hidden" />
+                  {{ day }}
+                </label>
+              </div>
             </div>
           </div>
 
@@ -427,6 +444,8 @@ const form = useForm({
   shift_pagi: true,
   shift_siang: true,
   hari_tersedia: ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'],
+  hari_tersedia_pagi: ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'],
+  hari_tersedia_siang: ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'],
   min_jp: 2,
   max_jp: 60,
   subject_ids: [],
@@ -462,6 +481,8 @@ const openCreateModal = () => {
   editingId.value = null;
   form.reset();
   form.hari_tersedia = ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'];
+  form.hari_tersedia_pagi = ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'];
+  form.hari_tersedia_siang = ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'];
   form.shift_pagi = true;
   form.shift_siang = true;
   form.min_jp = 2;
@@ -484,9 +505,16 @@ const openEditModal = (guru) => {
   form.password = '';
   form.shift_pagi = !!guru.shift_pagi;
   form.shift_siang = !!guru.shift_siang;
-  form.hari_tersedia = Array.isArray(guru.hari_tersedia) && guru.hari_tersedia.length
+  const baseDays = Array.isArray(guru.hari_tersedia) && guru.hari_tersedia.length
     ? [...guru.hari_tersedia]
     : ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'];
+  form.hari_tersedia = baseDays;
+  form.hari_tersedia_pagi = Array.isArray(guru.hari_tersedia_pagi) && guru.hari_tersedia_pagi.length
+    ? [...guru.hari_tersedia_pagi]
+    : [...baseDays];
+  form.hari_tersedia_siang = Array.isArray(guru.hari_tersedia_siang) && guru.hari_tersedia_siang.length
+    ? [...guru.hari_tersedia_siang]
+    : [...baseDays];
   form.min_jp = guru.min_jp ?? 2;
   form.max_jp = guru.max_jp ?? 60;
   form.subject_ids = (guru.subjects || []).map((s) => s.id_mapel);
