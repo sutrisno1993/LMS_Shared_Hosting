@@ -165,7 +165,67 @@
         </div>
       </div>
 
-      <!-- 3. TABEL ABSENSI HARIAN KELAS & KOREKSI WALI KELAS -->
+      <!-- 3B. KONTROL AKSES ABSEN KELEWAT (SUSULAN) OLEH PETUGAS KELAS & DAFTAR TANGGAL KELEWAT -->
+      <div
+        class="rounded-2xl border p-5 space-y-4"
+        :class="allowStudentBackfill ? 'border-amber-500/40' : 'border-slate-200'"
+        style="background: var(--card)"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="font-black text-sm text-slate-900">🔓 Akses Isi Absensi Kelewat untuk Petugas Kelas</h3>
+              <span
+                v-if="allowStudentBackfill"
+                class="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black"
+              >
+                DIBUKA SEMENTARA
+              </span>
+              <span
+                v-else
+                class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600"
+              >
+                🔒 DITUTUP (Default)
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">
+              Secara default hanya Wali Kelas yang dapat mengisi/mengoreksi absensi tanggal yang sudah lewat. Aktifkan sementara jika ingin mengizinkan Petugas Absen Siswa melengkapi tanggal yang terlewat, lalu tutup kembali setelah selesai.
+            </p>
+          </div>
+          <button
+            type="button"
+            @click="toggleBackfill"
+            :disabled="togglingBackfill"
+            class="px-4 py-2.5 rounded-xl text-xs font-black whitespace-nowrap disabled:opacity-50"
+            :class="allowStudentBackfill ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-amber-600 hover:bg-amber-500 text-white'"
+          >
+            {{ togglingBackfill ? 'Memproses...' : (allowStudentBackfill ? '🔒 Tutup Kembali Akses Susulan' : '🔓 Buka Akses Susulan Petugas') }}
+          </button>
+        </div>
+
+        <div v-if="missedPastDates && missedPastDates.length > 0" class="pt-3 border-t border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-rose-500">
+            ⚠️ Terdeteksi {{ missedPastDates.length }} hari efektif (30 hari terakhir) yang belum memiliki absensi harian — klik tanggal untuk langsung mengisi:
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="d in missedPastDates"
+              :key="d.tanggal"
+              type="button"
+              @click="jumpToDate(d.tanggal)"
+              class="px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold transition-colors"
+              :class="selectedDate === d.tanggal ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-rose-500/15 border-rose-500/30 text-rose-500 hover:bg-rose-500/25'"
+            >
+              {{ d.label }}
+            </button>
+          </div>
+        </div>
+        <div v-else class="pt-2 border-t border-slate-200 text-xs font-semibold text-emerald-500">
+          ✓ Tidak ada tanggal efektif yang kelewat pada 30 hari terakhir untuk kelas {{ kelas.nama_kelas }}.
+        </div>
+      </div>
+
+      <!-- 4. TABEL ABSENSI HARIAN KELAS & KOREKSI WALI KELAS -->
       <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
         <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4 bg-white/[0.02]">
           <div class="flex flex-wrap items-center gap-3">
@@ -254,6 +314,7 @@
                   <span v-if="row.recorded_by_role === 'PIKET'" class="text-amber-300 font-semibold">👮 Piket (Auto-Telat)</span>
                   <span v-else-if="row.recorded_by_role === 'WALI_KELAS'" class="text-emerald-300 font-semibold">👨‍🏫 Wali Kelas</span>
                   <span v-else-if="row.recorded_by_role === 'PETUGAS_SISWA'" class="text-indigo-300 font-semibold">📋 Petugas Siswa</span>
+                  <span v-else-if="row.recorded_by_role === 'GURU'" class="text-sky-400 font-semibold">📘 Guru Sesi (Auto-Fill)</span>
                   <span v-else class="text-slate-600 italic">Default Hadir</span>
                 </td>
               </tr>
@@ -276,10 +337,13 @@ const props = defineProps({
   students: Array,
   petugasIds: Array,
   anomalies: Array,
+  allowStudentBackfill: { type: Boolean, default: false },
+  missedPastDates: { type: Array, default: () => [] },
   dailyLink: Object,
 });
 
 const selectedDate = ref(props.tanggal);
+const togglingBackfill = ref(false);
 const linkCopied = ref(false);
 const linkActive = ref(props.dailyLink?.is_active ?? true);
 const linkShowRanking = ref(props.dailyLink?.show_ranking ?? true);
@@ -322,6 +386,21 @@ const badgeActiveClass = (st) => ({
 
 const changeDate = () => {
   router.get('/walikelas/absen-harian', { tanggal: selectedDate.value }, { preserveState: false });
+};
+
+const jumpToDate = (dateStr) => {
+  selectedDate.value = dateStr;
+  changeDate();
+};
+
+const toggleBackfill = () => {
+  togglingBackfill.value = true;
+  router.post('/walikelas/absen-harian/toggle-backfill', {
+    allow: !props.allowStudentBackfill,
+  }, {
+    preserveScroll: true,
+    onFinish: () => { togglingBackfill.value = false; },
+  });
 };
 
 const petugasForm = useForm({ petugas_ids: [] });

@@ -206,6 +206,14 @@ class AdminController extends Controller
             ? \App\Models\Teacher::where('is_active', true)->orderBy('nama_guru')->get(['id_guru', 'nama_guru', 'kode_guru'])
             : [];
 
+        $auditTodayMonth = app(\App\Services\MissedAttendanceAuditService::class)
+            ->buildMonthlyAudit((int) now()->month, (int) now()->year);
+
+        $missedAttendanceSummary = [
+            'today_info' => $auditTodayMonth['today_info'],
+            'monthly_summary' => $auditTodayMonth['monthly_summary'],
+        ];
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => $stats,
             'live_kbm' => $liveKbm,
@@ -219,6 +227,7 @@ class AdminController extends Controller
             'operationMode' => $operationMode,
             'classSubjectsForInval' => $classSubjectsForInval,
             'teachersForInval' => $teachersForInval,
+            'missedAttendanceSummary' => $missedAttendanceSummary,
         ]);
     }
 

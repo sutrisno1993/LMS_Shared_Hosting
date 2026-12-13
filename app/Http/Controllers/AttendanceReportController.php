@@ -186,8 +186,17 @@ class AttendanceReportController extends Controller
                 'resolved_note' => $a->resolved_note,
             ])->values();
 
+        $missedAudit = app(\App\Services\MissedAttendanceAuditService::class)
+            ->buildMonthlyAudit($bulan, $tahun, $idKelas ? (int) $idKelas : null);
+
+        $initialTab = strtoupper((string) $request->input('tab', 'HARIAN'));
+        if (!in_array($initialTab, ['HARIAN', 'SESI', 'ANOMALI', 'KELEWAT'], true)) {
+            $initialTab = 'HARIAN';
+        }
+
         return Inertia::render('Admin/AttendanceReport', [
             'operationMode' => AppSetting::current()->operation_mode ?? 'PRO',
+            'initialTab' => $initialTab,
             'filters' => [
                 'bulan' => $bulan,
                 'tahun' => $tahun,
@@ -197,6 +206,7 @@ class AttendanceReportController extends Controller
             'dailyReport' => $dailyReport,
             'sessionReport' => $sessionReport,
             'anomalies' => $anomalies,
+            'missedAudit' => $missedAudit,
             'summary' => [
                 'totalKritis' => $totalKritis,
                 'unresolvedAnomalies' => $anomalies->where('is_resolved', false)->count(),

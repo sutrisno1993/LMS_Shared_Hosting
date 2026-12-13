@@ -91,7 +91,12 @@ class TwoLayerAttendanceTest extends TestCase
 
         $this->assertTrue($sPetugas->fresh()->is_petugas_absen);
 
-        // 3. Petugas Absen Kelas menginput: Budi = ALPA (belum di kelas tanpa kabar), Citra = ALPA (ternyata ortu WA ke Walas), Deni & Petugas = HADIR
+        // 3. Petugas Absen Kelas mengunggah foto selfie kelas pagi ini (wajib) lalu menginput absensi harian
+        \App\Models\ClassDailyLink::getOrCreateForDate((int) $kelas->id_kelas, $today, $uPetugas->id)->update([
+            'foto_kegiatan_pagi' => ['/storage/class-daily/test-selfie.jpg'],
+        ]);
+
+        // Input: Budi = ALPA (belum di kelas tanpa kabar), Citra = ALPA (ternyata ortu WA ke Walas), Deni & Petugas = HADIR
         $this->actingAs($uPetugas)->post('/siswa/absen-harian', [
             'records' => [
                 ['id_siswa' => $sPetugas->id_siswa, 'status' => 'HADIR', 'keterangan' => ''],

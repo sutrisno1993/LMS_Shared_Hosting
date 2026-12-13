@@ -11,11 +11,12 @@ class Clas extends Model
     protected $fillable = [
         'nama_kelas', 'shift_operasional', 'tingkat', 'jurusan',
         'id_guru_wali', 'cctv_type', 'cctv_url', 'cctv_verification_code',
-        'source', 'external_ref', 'is_active',
+        'source', 'external_ref', 'is_active', 'allow_student_backfill_attendance',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'allow_student_backfill_attendance' => 'boolean',
     ];
 
     public function waliKelas()

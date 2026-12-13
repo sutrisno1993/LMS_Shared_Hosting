@@ -1349,6 +1349,7 @@ class GuruController extends Controller
             ->get();
 
         $anomaliesDetected = 0;
+        $autoFilledDailyCount = 0;
         $primarySessionId = $blockSessions->first()->id;
 
         foreach ($blockSessions as $bSession) {
@@ -1452,13 +1453,35 @@ class GuruController extends Controller
                             ->where('id_siswa', $idSiswa)
                             ->delete();
                     }
+
+                    // Auto-Fill Absensi Harian jika kelas/siswa belum memiliki catatan absensi harian pada tanggal sesi ini
+                    // (Tidak pernah menimpa catatan yang sudah diisi Petugas Kelas, Wali Kelas, atau Terlambat dari Piket)
+                    if (!$dailyMap->has($idSiswa)) {
+                        $createdDaily = \App\Models\StudentDailyAttendance::create([
+                            'id_siswa' => $idSiswa,
+                            'id_kelas' => $session->id_kelas,
+                            'tanggal' => $sessionDateStr,
+                            'status' => $st,
+                            'is_terlambat' => false,
+                            'keterangan' => null,
+                            'recorded_by_role' => 'GURU',
+                            'recorded_by_user_id' => Auth::id(),
+                            'is_locked_walas' => false,
+                        ]);
+                        $dailyMap->put($idSiswa, $createdDaily);
+                        $autoFilledDailyCount++;
+                    }
                 }
             }
         }
 
+        $autoFillNote = $autoFilledDailyCount > 0
+            ? " (Absensi harian kelas otomatis terisi untuk {$autoFilledDailyCount} siswa yang belum tercatat hari ini)."
+            : '';
+
         $msg = $anomaliesDetected > 0
-            ? "Presensi & Jurnal disimpan. 🚨 Terdeteksi {$anomaliesDetected} siswa yang sebelumnya HADIR hari ini namun ALFA di sesi ini (notifikasi terkirim ke Wali Kelas, Piket & Admin)."
-            : 'Presensi dan Jurnal berhasil disimpan.';
+            ? "Presensi & Jurnal disimpan. 🚨 Terdeteksi {$anomaliesDetected} siswa yang sebelumnya HADIR hari ini namun ALFA di sesi ini (notifikasi terkirim ke Wali Kelas, Piket & Admin).{$autoFillNote}"
+            : "Presensi dan Jurnal berhasil disimpan.{$autoFillNote}";
 
         return redirect()->back()->with('message', $msg);
     }

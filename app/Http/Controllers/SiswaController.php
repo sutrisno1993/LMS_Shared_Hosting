@@ -641,7 +641,7 @@ class SiswaController extends Controller
     /**
      * Halaman Input Absensi Harian Kelas (Khusus 1-2 Siswa yang Ditunjuk Wali Kelas)
      */
-    public function absenHarianIndex()
+    public function absenHarianIndex(Request $request)
     {
         $user = Auth::user();
         $siswa = Student::with('clas.waliKelas')->find($user->id_siswa);
@@ -651,13 +651,29 @@ class SiswaController extends Controller
         }
 
         $today = now()->toDateString();
+        $allowBackfill = (bool) ($siswa->clas?->allow_student_backfill_attendance ?? false);
+        $requestedTanggal = $request->input('tanggal', $today);
+
+        // Hanya izinkan pilih tanggal lalu jika Wali Kelas sedang membuka akses backfill dan tanggal <= hari ini
+        if (
+            $allowBackfill
+            && is_string($requestedTanggal)
+            && preg_match('/^\d{4}-\d{2}-\d{2}$/', $requestedTanggal)
+            && $requestedTanggal <= $today
+        ) {
+            $tanggal = $requestedTanggal;
+        } else {
+            $tanggal = $today;
+        }
+
+        $isToday = ($tanggal === $today);
 
         $classmates = Student::where('id_kelas', $siswa->id_kelas)
             ->orderBy('nama_siswa')
             ->get();
 
         $dailyMap = \App\Models\StudentDailyAttendance::where('id_kelas', $siswa->id_kelas)
-            ->where('tanggal', $today)
+            ->where('tanggal', $tanggal)
             ->get()
             ->keyBy('id_siswa');
 
@@ -682,12 +698,20 @@ class SiswaController extends Controller
             ];
         })->values();
 
-        $dailyLink = \App\Models\ClassDailyLink::getOrCreateForDate((int) $siswa->id_kelas, $today, $user->id);
+        $dailyLink = \App\Models\ClassDailyLink::getOrCreateForDate((int) $siswa->id_kelas, $tanggal, $user->id);
+
+        $missedPastDates = $allowBackfill
+            ? app(\App\Services\MissedAttendanceAuditService::class)->getMissedPastDatesForClass((int) $siswa->id_kelas, 30)
+            : [];
 
         return Inertia::render('Siswa/AbsenHarian', [
             'kelas' => $siswa->clas?->nama_kelas ?? '-',
             'waliKelas' => $siswa->clas?->waliKelas?->nama_guru ?? '-',
-            'tanggal' => $today,
+            'tanggal' => $tanggal,
+            'todayDate' => $today,
+            'isToday' => $isToday,
+            'allowBackfill' => $allowBackfill,
+            'missedPastDates' => $missedPastDates,
             'students' => $students,
             'alreadySubmitted' => $dailyMap->isNotEmpty(),
             'dailyLink' => [
@@ -702,17 +726,20 @@ class SiswaController extends Controller
 
     /**
      * Petugas Absen Kelas menyimpan Absensi Harian (Hanya S / I / A; default HADIR)
+     * - Hari ini: WAJIB sudah mengunggah minimal 1 foto selfie kelas.
+     * - Tanggal lampau: hanya diizinkan saat Wali Kelas membuka akses absensi kelewat.
      */
     public function simpanAbsenHarian(Request $request)
     {
         $user = Auth::user();
-        $siswa = Student::find($user->id_siswa);
+        $siswa = Student::with('clas')->find($user->id_siswa);
 
         if (!$siswa || !$siswa->is_petugas_absen) {
             abort(403, 'Akses ditolak. Anda bukan Petugas Absen Kelas.');
         }
 
         $validated = $request->validate([
+            'tanggal' => 'nullable|date',
             'records' => 'required|array',
             'records.*.id_siswa' => 'required|integer|exists:students,id_siswa',
             'records.*.status' => 'required|in:HADIR,SAKIT,IZIN,ALPA',
@@ -720,13 +747,40 @@ class SiswaController extends Controller
         ]);
 
         $today = now()->toDateString();
+        $tanggal = !empty($validated['tanggal'])
+            ? \Carbon\Carbon::parse($validated['tanggal'])->toDateString()
+            : $today;
+
+        if ($tanggal > $today) {
+            return redirect()->back()->with('error', 'Tidak dapat mengisi absensi untuk tanggal yang akan datang.');
+        }
+
+        $isToday = ($tanggal === $today);
+
+        if (!$isToday && !(bool) ($siswa->clas?->allow_student_backfill_attendance ?? false)) {
+            abort(403, 'Akses pengisian absensi tanggal sebelumnya sedang ditutup oleh Wali Kelas.');
+        }
+
+        // Wajib foto selfie bersama teman sekelas untuk pengisian absensi hari ini
+        if ($isToday) {
+            $dailyLink = \App\Models\ClassDailyLink::where('id_kelas', $siswa->id_kelas)
+                ->where('tanggal', $today)
+                ->first();
+            $photos = is_array($dailyLink?->foto_kegiatan_pagi) ? $dailyLink->foto_kegiatan_pagi : [];
+            if (count($photos) === 0) {
+                return redirect()->back()->with('error', 'Wajib mengunggah minimal 1 foto selfie bersama teman sekelas terlebih dahulu sebelum menyimpan absensi hari ini.');
+            }
+        }
+
         $validStudentIds = Student::where('id_kelas', $siswa->id_kelas)->pluck('id_siswa')->flip();
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $siswa, $today, $validStudentIds, $user) {
-            $activeSessionIds = \App\Models\KbmSession::where('tanggal', $today)
-                ->where('id_kelas', $siswa->id_kelas)
-                ->where('status_sesi', 'AKTIF')
-                ->pluck('id');
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $siswa, $tanggal, $isToday, $validStudentIds, $user) {
+            $activeSessionIds = $isToday
+                ? \App\Models\KbmSession::where('tanggal', $tanggal)
+                    ->where('id_kelas', $siswa->id_kelas)
+                    ->where('status_sesi', 'AKTIF')
+                    ->pluck('id')
+                : collect();
 
             foreach ($validated['records'] as $row) {
                 $idSiswa = (int) $row['id_siswa'];
@@ -735,7 +789,7 @@ class SiswaController extends Controller
                 }
 
                 $existing = \App\Models\StudentDailyAttendance::where('id_siswa', $idSiswa)
-                    ->where('tanggal', $today)
+                    ->where('tanggal', $tanggal)
                     ->first();
 
                 // Jangan timpa koreksi Wali Kelas atau status Terlambat dari Petugas Piket
@@ -746,7 +800,7 @@ class SiswaController extends Controller
                 $newStatus = $row['status'];
 
                 \App\Models\StudentDailyAttendance::updateOrCreate(
-                    ['id_siswa' => $idSiswa, 'tanggal' => $today],
+                    ['id_siswa' => $idSiswa, 'tanggal' => $tanggal],
                     [
                         'id_kelas' => $siswa->id_kelas,
                         'status' => $newStatus,
@@ -767,7 +821,11 @@ class SiswaController extends Controller
             }
         });
 
-        return redirect()->back()->with('success', 'Absensi harian kelas hari ini berhasil disimpan!');
+        $msg = $isToday
+            ? 'Absensi harian kelas hari ini berhasil disimpan! Silakan bagikan laporan ke grup WhatsApp Wali Murid.'
+            : "Absensi harian susulan untuk tanggal {$tanggal} berhasil disimpan!";
+
+        return redirect()->back()->with('success', $msg);
     }
 
     /**

@@ -6,7 +6,48 @@
     :subtitle="`Kelas ${kelas} • Petugas Absen yang Ditunjuk Wali Kelas (${waliKelas})`"
   >
     <div class="max-w-4xl mx-auto space-y-5">
-      <!-- 1. KARTU FOTO KEGIATAN PAGI & BAGIKAN LINK DINAMIS KE GRUP WA WALI MURID -->
+      <!-- 0. BANNER AKSES SUSULAN (JIKA DIBUKA WALI KELAS) -->
+      <div
+        v-if="allowBackfill"
+        class="rounded-2xl border border-amber-500/40 p-4 space-y-3"
+        style="background: var(--card)"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-black text-amber-500">🔓 Akses Pengisian Absensi Kelewat Sedang Dibuka Wali Kelas</div>
+            <p class="text-[11px] text-slate-600 mt-0.5">
+              Anda dapat memilih tanggal efektif yang belum terisi di bawah ini untuk melengkapi absensi susulan, atau kembali ke Hari Ini.
+            </p>
+          </div>
+          <button
+            type="button"
+            @click="switchDate(todayDate)"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold border"
+            :class="isToday ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-slate-100 border-slate-200 text-slate-800 hover:bg-slate-200'"
+          >
+            📅 Hari Ini ({{ todayDate }})
+          </button>
+        </div>
+
+        <div v-if="missedPastDates && missedPastDates.length > 0" class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold text-slate-600 mr-1">Tanggal Kelewat:</span>
+          <button
+            v-for="d in missedPastDates"
+            :key="d.tanggal"
+            type="button"
+            @click="switchDate(d.tanggal)"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors"
+            :class="tanggal === d.tanggal ? 'bg-amber-600 border-amber-600 text-white' : 'bg-rose-500/15 border-rose-500/30 text-rose-500 hover:bg-rose-500/25'"
+          >
+            {{ d.label }}
+          </button>
+        </div>
+        <div v-else class="text-[11px] text-emerald-500 font-semibold">
+          ✓ Semua tanggal efektif 30 hari terakhir sudah terisi.
+        </div>
+      </div>
+
+      <!-- 1. KARTU FOTO SELFIE KELAS & BAGIKAN LINK DINAMIS KE GRUP WA WALI MURID -->
       <div class="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-5 space-y-4 shadow-lg shadow-emerald-500/5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -46,13 +87,21 @@
         <!-- Upload Foto Kegiatan Kelas Pagi -->
         <div class="pt-3 border-t border-slate-200 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-xs font-bold text-slate-900">📸 Foto Suasana / Kegiatan Kelas Pagi Ini (Maks. 3 Foto)</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="text-xs font-bold text-slate-900">📸 Foto Selfie Bersama Teman Sekelas (Maks. 3 Foto)</div>
+              <span
+                v-if="isToday"
+                class="px-2 py-0.5 rounded-full text-[10px] font-black"
+                :class="hasMorningPhoto ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'"
+              >
+                {{ hasMorningPhoto ? '✓ Selfie Terunggah' : 'WAJIB SEBELUM SIMPAN' }}
+              </span>
+            </div>
             <label class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer shadow">
-              <span>📷</span> {{ uploadingPhoto ? 'Mengunggah...' : 'Ambil / Unggah Foto Kelas' }}
+              <span>🤳</span> {{ uploadingPhoto ? 'Mengunggah...' : 'Ambil / Unggah Foto Selfie Kelas' }}
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
                 class="hidden"
                 :disabled="uploadingPhoto"
                 @change="onPickMorningPhoto"
@@ -94,8 +143,8 @@
               </button>
             </div>
           </div>
-          <div v-else class="text-[11px] text-slate-600 italic">
-            Belum ada foto suasana kelas pagi ini yang diunggah.
+          <div v-else class="text-[11px] font-semibold" :class="isToday ? 'text-rose-500' : 'text-slate-600 italic'">
+            {{ isToday ? '⚠️ Wajib mengunggah minimal 1 foto selfie bersama teman sekelas sebelum menyimpan absensi hari ini.' : 'Belum ada foto kegiatan untuk tanggal ini (opsional untuk absensi susulan).' }}
           </div>
         </div>
       </div>
@@ -114,10 +163,10 @@
         <button
           type="button"
           @click="submitAbsen"
-          :disabled="form.processing"
-          class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black whitespace-nowrap shadow-lg shadow-emerald-600/20 disabled:opacity-50"
+          :disabled="form.processing || (isToday && !hasMorningPhoto)"
+          class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black whitespace-nowrap shadow-lg shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {{ form.processing ? 'Menyimpan...' : '💾 Simpan Absen Kelas Hari Ini' }}
+          {{ form.processing ? 'Menyimpan...' : (isToday && !hasMorningPhoto ? '📸 Unggah Foto Selfie Dulu' : (isToday ? '💾 Simpan Absen Kelas Hari Ini' : `💾 Simpan Absen Susulan (${tanggal})`)) }}
         </button>
       </div>
 
@@ -203,10 +252,10 @@
           <button
             type="button"
             @click="submitAbsen"
-            :disabled="form.processing"
-            class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/20 disabled:opacity-50"
+            :disabled="form.processing || (isToday && !hasMorningPhoto)"
+            class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {{ form.processing ? 'Menyimpan...' : '💾 Simpan Absen Kelas Hari Ini' }}
+            {{ form.processing ? 'Menyimpan...' : (isToday && !hasMorningPhoto ? '📸 Unggah Foto Selfie Dulu' : (isToday ? '💾 Simpan Absen Kelas Hari Ini' : `💾 Simpan Absen Susulan (${tanggal})`)) }}
           </button>
         </div>
       </div>
@@ -223,10 +272,20 @@ const props = defineProps({
   kelas: String,
   waliKelas: String,
   tanggal: String,
+  todayDate: String,
+  isToday: { type: Boolean, default: true },
+  allowBackfill: { type: Boolean, default: false },
+  missedPastDates: { type: Array, default: () => [] },
   students: Array,
   alreadySubmitted: Boolean,
   dailyLink: Object,
 });
+
+const hasMorningPhoto = computed(() => (props.dailyLink?.foto_kegiatan_pagi || []).length > 0);
+
+const switchDate = (dateStr) => {
+  router.get('/siswa/absen-harian', { tanggal: dateStr }, { preserveState: false });
+};
 
 const search = ref('');
 const copied = ref(false);
@@ -258,15 +317,34 @@ const counts = computed(() => {
 
 const whatsappShareHref = computed(() => {
   const url = props.dailyLink?.share_url || '';
-  const text = [
-    `*LAPORAN LIVE KELAS ${props.kelas}*`,
+  const sakitNames = rows.value.filter((r) => r.status === 'SAKIT').map((r) => r.nama_siswa);
+  const izinNames = rows.value.filter((r) => r.status === 'IZIN').map((r) => r.nama_siswa);
+  const alpaNames = rows.value.filter((r) => r.status === 'ALPA').map((r) => r.nama_siswa);
+  const telatNames = rows.value
+    .filter((r) => r.status === 'HADIR' && r.is_terlambat)
+    .map((r) => r.waktu_datang ? `${r.nama_siswa} (${r.waktu_datang.substring(0, 5)})` : r.nama_siswa);
+
+  const lines = [
+    `*LAPORAN KEHADIRAN & LIVE KELAS ${props.kelas}*`,
     `📅 Tanggal: ${props.tanggal}`,
-    `✅ Hadir: ${counts.value.HADIR} | 🏥 Sakit: ${counts.value.SAKIT} | 📝 Izin: ${counts.value.IZIN} | ❌ Alfa: ${counts.value.ALPA}`,
+    `✅ Hadir: ${counts.value.HADIR} | ⏰ Telat: ${telatNames.length} | 🏥 Sakit: ${counts.value.SAKIT} | 📝 Izin: ${counts.value.IZIN} | ❌ Alfa: ${counts.value.ALPA}`,
     ``,
-    `Bapak/Ibu Wali Murid dapat memantau foto kegiatan kelas, kehadiran/keterlambatan, aktivitas KBM guru hari ini, serta monitoring nilai & peringkat berjalan melalui tautan berikut:`,
-    url,
-  ].join('\n');
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+    `🏥 *Sakit:* ${sakitNames.length ? sakitNames.join(', ') : '-'}`,
+    `📝 *Izin:* ${izinNames.length ? izinNames.join(', ') : '-'}`,
+    `❌ *Alfa:* ${alpaNames.length ? alpaNames.join(', ') : '-'}`,
+  ];
+
+  if (telatNames.length > 0) {
+    lines.push(`⏰ *Terlambat:* ${telatNames.join(', ')}`);
+  }
+
+  lines.push(
+    ``,
+    `Pantau foto kegiatan kelas, progress KBM guru yang berjalan hari ini, serta detail kehadiran & nilai masing-masing anak secara live (1 link dinamis) melalui tautan berikut:`,
+    url
+  );
+
+  return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
 });
 
 const copyShareLink = async () => {
@@ -341,9 +419,10 @@ const badgeClass = (st) => ({
   ALPA: 'bg-rose-600 text-white shadow',
 }[st]);
 
-const form = useForm({ records: [] });
+const form = useForm({ tanggal: props.tanggal, records: [] });
 
 const submitAbsen = () => {
+  form.tanggal = props.tanggal;
   form.records = rows.value.map((r) => ({
     id_siswa: r.id_siswa,
     status: r.status,

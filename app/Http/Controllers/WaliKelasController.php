@@ -471,6 +471,8 @@ class WaliKelasController extends Controller
             ])->values();
 
         $dailyLink = \App\Models\ClassDailyLink::getOrCreateForDate((int) $kelas->id_kelas, $tanggal, $user->id);
+        $missedPastDates = app(\App\Services\MissedAttendanceAuditService::class)
+            ->getMissedPastDatesForClass((int) $kelas->id_kelas, 30);
 
         return Inertia::render('WaliKelas/AbsenHarian', [
             'kelas' => $kelas,
@@ -478,6 +480,8 @@ class WaliKelasController extends Controller
             'students' => $students,
             'petugasIds' => $petugasIds,
             'anomalies' => $anomalies,
+            'allowStudentBackfill' => (bool) $kelas->allow_student_backfill_attendance,
+            'missedPastDates' => $missedPastDates,
             'dailyLink' => [
                 'id' => $dailyLink->id,
                 'share_token' => $dailyLink->share_token,
@@ -644,5 +648,28 @@ class WaliKelasController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'Pengaturan link pantau wali murid berhasil diperbarui.');
+    }
+
+    /**
+     * Wali Kelas membuka / menutup akses sementara bagi Petugas Absen Siswa untuk mengisi absensi tanggal yang kelewat
+     */
+    public function toggleStudentBackfill(Request $request)
+    {
+        $user = Auth::user();
+        $kelas = \App\Models\Clas::where('id_guru_wali', $user->id_guru)->firstOrFail();
+
+        $nextState = $request->has('allow')
+            ? $request->boolean('allow')
+            : !(bool) $kelas->allow_student_backfill_attendance;
+
+        $kelas->update([
+            'allow_student_backfill_attendance' => $nextState,
+        ]);
+
+        $msg = $nextState
+            ? "Akses isi absensi kelewat untuk Petugas Kelas {$kelas->nama_kelas} DIBUKA sementara."
+            : "Akses isi absensi kelewat untuk Petugas Kelas {$kelas->nama_kelas} DITUTUP kembali (hanya hari ini).";
+
+        return redirect()->back()->with('success', $msg);
     }
 }

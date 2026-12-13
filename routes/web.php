@@ -336,6 +336,7 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('walikelas')->name('walikela
     Route::post('/anomali/{id}/resolve', [WaliKelasController::class, 'resolveAnomaly'])->name('anomali.resolve');
     Route::post('/absen-harian/reset-link', [WaliKelasController::class, 'regenerateDailyLinkToken'])->name('absen-harian.reset-link');
     Route::post('/absen-harian/link-setting', [WaliKelasController::class, 'updateDailyLinkSettings'])->name('absen-harian.link-setting');
+    Route::post('/absen-harian/toggle-backfill', [WaliKelasController::class, 'toggleStudentBackfill'])->name('absen-harian.toggle-backfill');
     Route::get('/p5-assessment', [WaliKelasController::class, 'p5Assessment'])->name('p5-assessment');
     Route::get('/jurnal', [WaliKelasController::class, 'jurnalIndex'])->name('jurnal.index');
     Route::get('/pembinaan', [WaliKelasController::class, 'pembinaanIndex'])->name('pembinaan.index');

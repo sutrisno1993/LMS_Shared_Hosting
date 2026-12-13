@@ -29,6 +29,66 @@
       </div>
     </div>
 
+    <!-- AUDIT ABSENSI HARIAN KELEWAT (RINGKASAN CEPAT) -->
+    <div
+      v-if="missedAttendanceSummary"
+      class="rounded-2xl border p-4 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      :class="(missedAttendanceSummary.today_info?.is_effective_school_day && missedAttendanceSummary.today_info?.missing_count > 0) ? 'border-amber-500/40' : 'border-slate-200'"
+      style="background: var(--card)"
+    >
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm font-black text-slate-900">🕵️ Audit Absensi Harian Kelas</span>
+          <span
+            v-if="missedAttendanceSummary.today_info?.is_effective_school_day && missedAttendanceSummary.today_info?.missing_count > 0"
+            class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold"
+          >
+            {{ missedAttendanceSummary.today_info.missing_count }} Kelas Belum Isi Hari Ini
+          </span>
+          <span
+            v-else-if="missedAttendanceSummary.today_info?.is_effective_school_day"
+            class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold"
+          >
+            ✓ Semua Kelas Sudah Isi Hari Ini
+          </span>
+          <span v-else class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700">
+            {{ missedAttendanceSummary.today_info?.holiday_name || 'Hari Non-Efektif' }}
+          </span>
+          <span class="text-[11px] text-slate-600">
+            • Bulan ini: <strong class="text-amber-500">{{ missedAttendanceSummary.monthly_summary?.total_missed_instances || 0 }}</strong> kejadian kelewat pada
+            <strong class="text-slate-900">{{ missedAttendanceSummary.monthly_summary?.classes_with_missed || 0 }}</strong> kelas
+          </span>
+        </div>
+
+        <div
+          v-if="missedAttendanceSummary.today_info?.is_effective_school_day && missedAttendanceSummary.today_info?.missing_classes?.length"
+          class="flex flex-wrap items-center gap-1.5 pt-0.5"
+        >
+          <span class="text-[11px] text-slate-600">Belum isi hari ini:</span>
+          <span
+            v-for="cls in missedAttendanceSummary.today_info.missing_classes.slice(0, 6)"
+            :key="'dash-miss-' + cls.id_kelas"
+            class="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-[11px] font-bold text-rose-500"
+          >
+            {{ cls.nama_kelas }}
+          </span>
+          <span
+            v-if="missedAttendanceSummary.today_info.missing_classes.length > 6"
+            class="text-[11px] font-semibold text-slate-600"
+          >
+            +{{ missedAttendanceSummary.today_info.missing_classes.length - 6 }} kelas lainnya
+          </span>
+        </div>
+      </div>
+
+      <Link
+        href="/admin/laporan-kehadiran?tab=KELEWAT"
+        class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold whitespace-nowrap text-center shrink-0"
+      >
+        Lihat Audit Lengkap →
+      </Link>
+    </div>
+
     <!-- MAIN GRID -->
     <div class="grid grid-cols-3 gap-5 mb-5">
 
@@ -536,7 +596,7 @@
 
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from 'vue';
-import { Head, usePage, useForm } from '@inertiajs/vue3';
+import { Head, Link, usePage, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({
@@ -552,6 +612,7 @@ const props = defineProps({
   operationMode: String,
   classSubjectsForInval: Array,
   teachersForInval: Array,
+  missedAttendanceSummary: Object,
 });
 
 const page = usePage();
