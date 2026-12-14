@@ -206,4 +206,49 @@ class AdminCurriculumController extends Controller
 
         return redirect()->back()->with('success', 'Token API & pengaturan sinkronisasi berhasil disimpan!');
     }
+
+    /**
+     * Serah terima penugasan guru pengampu di tengah semester + opsional serah-terima CP & TP
+     */
+    public function handoverTeacher(Request $request)
+    {
+        $validated = $request->validate([
+            'id_class_subject' => 'required|integer|exists:class_subjects,id_class_subject',
+            'id_guru_baru' => 'required|integer|exists:teachers,id_guru',
+            'tanggal_efektif' => 'required|date',
+            'alasan' => 'nullable|string|max:255',
+            'handover_cp_tp' => 'boolean',
+        ]);
+
+        $cs = \App\Models\ClassSubject::findOrFail($validated['id_class_subject']);
+        $oldGuruId = $cs->id_guru_mutlak;
+        $newGuruId = (int) $validated['id_guru_baru'];
+        $handoverCpTp = $validated['handover_cp_tp'] ?? true;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($cs, $oldGuruId, $newGuruId, $validated, $handoverCpTp) {
+            \App\Models\ClassSubjectTeacherHistory::create([
+                'id_class_subject' => $cs->id_class_subject,
+                'id_guru_lama' => $oldGuruId,
+                'id_guru_baru' => $newGuruId,
+                'tanggal_efektif' => $validated['tanggal_efektif'],
+                'alasan' => $validated['alasan'] ?? null,
+                'handover_cp_tp' => $handoverCpTp,
+                'recorded_by' => \Illuminate\Support\Facades\Auth::id(),
+            ]);
+
+            $cs->update(['id_guru_mutlak' => $newGuruId]);
+
+            if ($handoverCpTp && $oldGuruId) {
+                \App\Models\CurriculumCp::where('id_mapel', $cs->id_mapel)
+                    ->where('id_guru', $oldGuruId)
+                    ->update(['id_guru' => $newGuruId]);
+
+                \App\Models\LearningObjective::where('id_mapel', $cs->id_mapel)
+                    ->where('id_guru', $oldGuruId)
+                    ->update(['id_guru' => $newGuruId]);
+            }
+        });
+
+        return redirect()->back()->with('success', 'Serah terima guru pengampu berhasil dicatat.');
+    }
 }

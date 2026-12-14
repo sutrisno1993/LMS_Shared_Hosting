@@ -553,7 +553,14 @@ class SiswaController extends Controller
 
                 $guruIds = $guruMutlakIds->merge($timetableGuruIds)->unique()->filter();
 
-                $targets = \App\Models\Teacher::whereIn('id_guru', $guruIds)->orderBy('nama_guru')->get();
+                $targets = \App\Models\Teacher::whereIn('id_guru', $guruIds)
+                    ->where(function ($sub) {
+                        $sub->where('is_struktural', false)
+                            ->orWhereNull('struktural_level')
+                            ->orWhere('struktural_level', '!=', 1);
+                    })
+                    ->orderBy('nama_guru')
+                    ->get();
             }
             
             // Ambil id_guru yang sudah dinilai oleh siswa ini untuk kuesioner yang sedang aktif

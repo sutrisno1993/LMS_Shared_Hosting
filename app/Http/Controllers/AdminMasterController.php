@@ -66,6 +66,7 @@ class AdminMasterController extends Controller
             'is_active' => 'boolean',
             'is_honorer' => 'boolean',
             'is_struktural' => 'boolean',
+            'struktural_level' => 'nullable|integer|in:1,2',
             'jabatan_struktural' => 'nullable|string|max:120',
         ]);
 
@@ -95,6 +96,7 @@ class AdminMasterController extends Controller
                 'is_active' => $validated['is_active'] ?? true,
                 'is_honorer' => $validated['is_honorer'] ?? false,
                 'is_struktural' => $validated['is_struktural'] ?? false,
+                'struktural_level' => !empty($validated['is_struktural']) ? ($validated['struktural_level'] ?? 2) : null,
                 'jabatan_struktural' => !empty($validated['is_struktural']) ? ($validated['jabatan_struktural'] ?? null) : null,
             ]);
 
@@ -145,6 +147,7 @@ class AdminMasterController extends Controller
             'is_active' => 'boolean',
             'is_honorer' => 'boolean',
             'is_struktural' => 'boolean',
+            'struktural_level' => 'nullable|integer|in:1,2',
             'jabatan_struktural' => 'nullable|string|max:120',
         ]);
 
@@ -161,6 +164,9 @@ class AdminMasterController extends Controller
                 'hari_tersedia' => !empty($mergedDays) ? $mergedDays : $teacher->hari_tersedia,
                 'is_honorer' => array_key_exists('is_honorer', $validated) ? (bool) $validated['is_honorer'] : $teacher->is_honorer,
                 'is_struktural' => array_key_exists('is_struktural', $validated) ? (bool) $validated['is_struktural'] : $teacher->is_struktural,
+                'struktural_level' => array_key_exists('is_struktural', $validated)
+                    ? ($validated['is_struktural'] ? ($validated['struktural_level'] ?? $teacher->struktural_level ?? 2) : null)
+                    : $teacher->struktural_level,
                 'jabatan_struktural' => array_key_exists('is_struktural', $validated)
                     ? ($validated['is_struktural'] ? ($validated['jabatan_struktural'] ?? null) : null)
                     : $teacher->jabatan_struktural,
@@ -235,6 +241,10 @@ class AdminMasterController extends Controller
             'teachers.*.nama_guru' => 'required|string|max:255',
             'teachers.*.kode_guru' => 'nullable|integer|min:1',
             'teachers.*.no_wa' => 'nullable|string|max:30',
+            'teachers.*.is_honorer' => 'nullable|boolean',
+            'teachers.*.is_struktural' => 'nullable|boolean',
+            'teachers.*.struktural_level' => 'nullable|integer|in:1,2',
+            'teachers.*.jabatan_struktural' => 'nullable|string|max:120',
         ]);
 
         $imported = 0;
@@ -258,6 +268,10 @@ class AdminMasterController extends Controller
                         'hari_tersedia' => ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT'],
                         'source' => 'MANUAL',
                         'is_active' => true,
+                        'is_honorer' => !empty($row['is_honorer']),
+                        'is_struktural' => !empty($row['is_struktural']),
+                        'struktural_level' => !empty($row['is_struktural']) ? ((int) ($row['struktural_level'] ?? 2) === 1 ? 1 : 2) : null,
+                        'jabatan_struktural' => !empty($row['is_struktural']) && !empty($row['jabatan_struktural']) ? trim((string) $row['jabatan_struktural']) : null,
                     ]
                 );
 
@@ -420,6 +434,7 @@ class AdminMasterController extends Controller
                 'is_active' => $validated['is_active'] ?? true,
                 'is_honorer' => $validated['is_honorer'] ?? false,
                 'is_struktural' => $validated['is_struktural'] ?? false,
+                'struktural_level' => !empty($validated['is_struktural']) ? ($validated['struktural_level'] ?? 2) : null,
                 'jabatan_struktural' => !empty($validated['is_struktural']) ? ($validated['jabatan_struktural'] ?? null) : null,
             ]);
 

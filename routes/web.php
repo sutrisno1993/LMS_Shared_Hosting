@@ -112,6 +112,7 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
     // Pengaturan Kurikulum, Sekolah & Integrasi SITAB
     Route::get('/kurikulum-setting', [AdminCurriculumController::class, 'index'])->name('kurikulum-setting');
     Route::post('/kurikulum-setting/mode', [AdminCurriculumController::class, 'updateOperationMode'])->name('kurikulum-setting.mode');
+    Route::post('/kurikulum-kelas/handover', [AdminCurriculumController::class, 'handoverTeacher'])->name('kurikulum-kelas.handover');
     Route::post('/kurikulum-setting/school', [AdminCurriculumController::class, 'updateSettings'])->name('kurikulum-setting.school');
     Route::post('/kurikulum-setting/profile', [AdminCurriculumController::class, 'updateCurriculumProfile'])->name('kurikulum-setting.profile');
     Route::post('/kurikulum-setting/sitab-import', [AdminCurriculumController::class, 'manualSitabImport'])->name('kurikulum-setting.sitab-import');

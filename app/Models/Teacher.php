@@ -14,7 +14,7 @@ class Teacher extends Model
         'allowed_jp_pagi', 'allowed_jp_siang', 'no_wa',
         'piket_pagi', 'piket_siang',
         'source', 'external_ref', 'is_active',
-        'is_honorer', 'is_struktural', 'jabatan_struktural',
+        'is_honorer', 'is_struktural', 'struktural_level', 'jabatan_struktural',
     ];
 
     protected $casts = [
@@ -32,6 +32,7 @@ class Teacher extends Model
         'is_active' => 'boolean',
         'is_honorer' => 'boolean',
         'is_struktural' => 'boolean',
+        'struktural_level' => 'integer',
     ];
 
     protected static function booted()

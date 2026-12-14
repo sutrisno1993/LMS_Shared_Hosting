@@ -29,6 +29,35 @@
       </div>
     </div>
 
+    <!-- PANDUAN LANGKAH PENGISIAN DATA MASTER (STEP 1-6) -->
+    <div v-if="masterSetupChecklist && masterSetupChecklist.length > 0" class="rounded-2xl border border-slate-200 p-4 mb-5" style="background: var(--card)">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <div class="text-xs font-black text-slate-900">🧭 Panduan Urutan Pengisian Data Master</div>
+          <div class="text-[11px] text-slate-600">Ikuti urutan langkah berikut agar relasi Mapel, Guru (Honorer/Struktural), Kelas, dan Jadwal tidak bentrok.</div>
+        </div>
+        <span class="text-[11px] font-bold text-emerald-500">
+          {{ masterSetupChecklist.filter(s => s.done).length }}/{{ masterSetupChecklist.length }} Langkah Terisi
+        </span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <Link
+          v-for="item in masterSetupChecklist"
+          :key="item.step"
+          :href="item.href"
+          class="p-2.5 rounded-xl border transition-colors flex flex-col justify-between gap-1"
+          :class="item.done ? 'border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10' : 'border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10'"
+        >
+          <div class="flex items-center justify-between text-[10px] font-black">
+            <span class="text-slate-500">STEP {{ item.step }}</span>
+            <span :class="item.done ? 'text-emerald-500' : 'text-amber-500'">{{ item.done ? '✓' : '⏳' }}</span>
+          </div>
+          <div class="text-[11px] font-bold text-slate-900 leading-tight">{{ item.label }}</div>
+          <div class="text-[10px] text-slate-600 font-mono">{{ item.count }} data</div>
+        </Link>
+      </div>
+    </div>
+
     <!-- NOTIFIKASI APPROVAL IZIN/SAKIT GURU & KUESIONER AKTIF -->
     <div
       v-if="pendingTeacherLeavesCount > 0 || (activeQuestionnaires && activeQuestionnaires.length > 0)"
@@ -657,6 +686,7 @@ const props = defineProps({
   missedAttendanceSummary: Object,
   pendingTeacherLeavesCount: { type: Number, default: 0 },
   activeQuestionnaires: { type: Array, default: () => [] },
+  masterSetupChecklist: { type: Array, default: () => [] },
 });
 
 const page = usePage();

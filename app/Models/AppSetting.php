@@ -12,6 +12,7 @@ class AppSetting extends Model
         'branch_name',
         'operation_mode',
         'require_student_qr_validation',
+        'kelas_xii_end_date',
         'school_level',
         'academic_year',
         'active_semester',

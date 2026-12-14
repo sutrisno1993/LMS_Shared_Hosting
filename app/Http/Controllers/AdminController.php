@@ -217,6 +217,15 @@ class AdminController extends Controller
         $pendingTeacherLeavesCount = \App\Models\TeacherLeaveRequest::where('status', 'PENDING')->count();
         $activeQuestionnaires = \App\Models\Questionnaire::where('is_active', true)->get(['id_questionnaire', 'judul', 'tipe']);
 
+        $masterSetupChecklist = [
+            ['step' => 1, 'label' => 'Master Mapel & KKM', 'href' => '/admin/mapel', 'count' => \App\Models\Subject::where('is_active', true)->count(), 'done' => \App\Models\Subject::where('is_active', true)->exists()],
+            ['step' => 2, 'label' => 'Master Guru (Honorer & Struktural)', 'href' => '/admin/guru', 'count' => \App\Models\Teacher::where('is_active', true)->count(), 'done' => \App\Models\Teacher::where('is_active', true)->exists()],
+            ['step' => 3, 'label' => 'Master Kelas & Wali Kelas', 'href' => '/admin/kelas', 'count' => \App\Models\Clas::where('is_active', true)->count(), 'done' => \App\Models\Clas::where('is_active', true)->exists()],
+            ['step' => 4, 'label' => 'Alokasi Mengajar (Guru ↔ Mapel ↔ Kelas)', 'href' => '/admin/kurikulum-kelas', 'count' => \App\Models\ClassSubject::count(), 'done' => \App\Models\ClassSubject::exists()],
+            ['step' => 5, 'label' => 'Data Siswa', 'href' => '/admin/siswa', 'count' => \App\Models\Student::count(), 'done' => \App\Models\Student::exists()],
+            ['step' => 6, 'label' => 'Jadwal JP & Timetable', 'href' => '/admin/timetable', 'count' => \App\Models\Timetable::count(), 'done' => \App\Models\Timetable::exists()],
+        ];
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => $stats,
             'live_kbm' => $liveKbm,
@@ -233,6 +242,7 @@ class AdminController extends Controller
             'missedAttendanceSummary' => $missedAttendanceSummary,
             'pendingTeacherLeavesCount' => $pendingTeacherLeavesCount,
             'activeQuestionnaires' => $activeQuestionnaires,
+            'masterSetupChecklist' => $masterSetupChecklist,
         ]);
     }
 
@@ -1093,7 +1103,9 @@ class AdminController extends Controller
             $defaultWeeks = 18;
         }
 
-        $mingguEfektif = max(1, (int) $request->input('minggu_efektif', $defaultWeeks));
+        // Hitung minggu efektif otomatis dari Kalender & Event Libur (bisa di-override manual oleh Admin via request)
+        $autoWeeks = app(\App\Services\EffectiveWeekService::class)->calculateEffectiveWeeks($startDate, $endDate, null, $semester);
+        $mingguEfektif = max(1, (int) $request->input('minggu_efektif', $autoWeeks));
 
         // Ambil semua sesi KBM dalam rentang tanggal
         $kbmPeriode = \App\Models\KbmSession::with('guruAktual')

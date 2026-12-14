@@ -144,7 +144,7 @@
                     Honorer
                   </span>
                   <span v-if="guru.is_struktural" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30" :title="guru.jabatan_struktural || 'Struktural'">
-                    Struktural{{ guru.jabatan_struktural ? `: ${guru.jabatan_struktural}` : '' }}
+                    Struktural Lv.{{ guru.struktural_level || 2 }}{{ guru.jabatan_struktural ? `: ${guru.jabatan_struktural}` : '' }}
                   </span>
                 </div>
               </td>
@@ -339,11 +339,18 @@
                 <span class="text-xs font-semibold text-slate-800">Guru Struktural</span>
               </label>
             </div>
-            <div v-if="form.is_struktural">
+            <div v-if="form.is_struktural" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <select
+                v-model.number="form.struktural_level"
+                class="w-full bg-[#f8fafc] border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-indigo-500"
+              >
+                <option :value="1">Level 1 — Pimpinan (Tidak ikut kuesioner)</option>
+                <option :value="2">Level 2 — Waka / Kaprog (Ikut kuesioner)</option>
+              </select>
               <input
                 v-model="form.jabatan_struktural"
                 type="text"
-                placeholder="Nama Jabatan Struktural (misal: Waka Kurikulum, Kaprog TKJ)..."
+                placeholder="Nama Jabatan Struktural (misal: Waka Kurikulum)..."
                 class="w-full bg-[#f8fafc] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500"
               />
             </div>
@@ -452,6 +459,7 @@ const form = useForm({
   is_active: true,
   is_honorer: false,
   is_struktural: false,
+  struktural_level: 2,
   jabatan_struktural: '',
 });
 
@@ -491,6 +499,7 @@ const openCreateModal = () => {
   form.is_active = true;
   form.is_honorer = false;
   form.is_struktural = false;
+  form.struktural_level = 2;
   form.jabatan_struktural = '';
   subjectSearch.value = '';
   showModal.value = true;
@@ -521,6 +530,7 @@ const openEditModal = (guru) => {
   form.is_active = !!guru.is_active;
   form.is_honorer = !!guru.is_honorer;
   form.is_struktural = !!guru.is_struktural;
+  form.struktural_level = guru.struktural_level || 2;
   form.jabatan_struktural = guru.jabatan_struktural || '';
   subjectSearch.value = '';
   showModal.value = true;

@@ -33,7 +33,11 @@ class PeerAssessmentController extends Controller
             ->orderBy('nama_guru');
 
         if ($group === 'STRUKTURAL') {
-            $q->where('is_struktural', true);
+            // Struktural Level 1 (Pimpinan Puncak) tidak diikutkan dalam kuesioner rekan sejawat
+            $q->where('is_struktural', true)
+                ->where(function ($sub) {
+                    $sub->whereNull('struktural_level')->orWhere('struktural_level', '!=', 1);
+                });
         } elseif ($group === 'HONORER') {
             $q->where('is_honorer', true);
         } else {
