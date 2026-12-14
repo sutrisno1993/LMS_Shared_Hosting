@@ -46,13 +46,18 @@ class PeerAssessmentTest extends TestCase
             'pertanyaan' => 'Bagaimana kerjasama tim rekan Anda?',
         ]);
 
-        // 1. Struktural hanya melihat sesama Struktural (bukan Honorer)
-        $this->actingAs($uPenilai)->get('/guru/penilaian-sejawat')
+        // 1. Struktural hanya melihat 3 rekan Struktural yang di-generate sistem (bukan Honorer)
+        $resIndex = $this->actingAs($uPenilai)->get('/guru/penilaian-sejawat')
             ->assertStatus(200)
             ->assertInertia(fn ($page) => $page
                 ->where('groupLabel', 'STRUKTURAL')
                 ->where('maxPeers', 3)
+                ->has('peers', 3)
             );
+
+        $assignedPeers = $resIndex->viewData('page')['props']['peers'];
+        $assignedIds = array_column($assignedPeers, 'id_guru');
+        $this->assertNotContains($honorer->id_guru, $assignedIds);
 
         // 2. Struktural mencoba menilai Guru Honorer -> 403 Forbidden
         $this->actingAs($uPenilai)->post('/guru/penilaian-sejawat', [
@@ -61,22 +66,25 @@ class PeerAssessmentTest extends TestCase
             'responses' => [$qq->id_q_question => 5],
         ])->assertStatus(403);
 
-        // 3. Menilai 3 rekan Struktural -> Berhasil
-        foreach ([$sTarget1, $sTarget2, $sTarget3] as $t) {
+        // 3. Menilai 3 rekan Struktural yang dipasangkan sistem -> Berhasil
+        foreach ($assignedIds as $targetId) {
             $this->actingAs($uPenilai)->post('/guru/penilaian-sejawat', [
                 'id_questionnaire' => $q->id_questionnaire,
-                'id_guru_target' => $t->id_guru,
+                'id_guru_target' => $targetId,
                 'responses' => [$qq->id_q_question => 5],
                 'komentar' => 'Sangat kolaboratif',
             ])->assertSessionHas('success');
         }
 
-        // 4. Mencoba menilai rekan ke-4 -> Ditolak (batas maksimal 3)
+        // 4. Mencoba menilai rekan ke-4 yang tidak dipasangkan sistem -> 403 Forbidden
+        $unassignedId = collect([$sTarget1->id_guru, $sTarget2->id_guru, $sTarget3->id_guru, $sTarget4->id_guru])
+            ->first(fn ($id) => !in_array($id, $assignedIds, true));
+
         $this->actingAs($uPenilai)->post('/guru/penilaian-sejawat', [
             'id_questionnaire' => $q->id_questionnaire,
-            'id_guru_target' => $sTarget4->id_guru,
+            'id_guru_target' => $unassignedId,
             'responses' => [$qq->id_q_question => 4],
-        ])->assertSessionHas('error');
+        ])->assertStatus(403);
 
         // 5. Laporan Admin menampilkan hasil penilaian rekan sejawat
         $this->actingAs($admin)->get("/admin/kuesioner/{$q->id_questionnaire}/report")

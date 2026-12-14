@@ -18,7 +18,7 @@
             <div class="text-xs font-black uppercase tracking-wider text-indigo-500">{{ questionnaire.judul }}</div>
             <p v-if="questionnaire.deskripsi" class="text-xs text-slate-600 mt-0.5">{{ questionnaire.deskripsi }}</p>
             <div class="text-xs text-slate-700 mt-1">
-              Aturan: Anda berada di kelompok <strong>{{ groupLabel }}</strong> dan menilai maksimal <strong>{{ maxPeers }} rekan</strong> di kelompok yang sama.
+              Aturan: Anda berada di kelompok <strong>{{ groupLabel }}</strong>. Sistem telah memilihkan otomatis <strong>{{ peers.length }} rekan sejawat</strong> yang wajib Anda nilai.
             </div>
           </div>
           <div class="px-4 py-2 rounded-xl text-xs font-black" :class="assessedCount >= maxPeers ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'">

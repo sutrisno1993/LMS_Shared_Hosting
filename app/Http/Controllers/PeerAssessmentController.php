@@ -47,6 +47,33 @@ class PeerAssessmentController extends Controller
         return $q;
     }
 
+    /**
+     * Generate pasangan 3 rekan sejawat secara deterministik & merata oleh sistem
+     * berdasarkan kelompok penilai (Struktural Lv.2, Honorer, Reguler).
+     */
+    private function assignedPeerIds(Teacher $me, int $questionnaireId): array
+    {
+        $allEligibleIds = $this->eligiblePeersQuery($me)
+            ->pluck('id_guru')
+            ->map(fn ($v) => (int) $v)
+            ->values()
+            ->all();
+
+        $total = count($allEligibleIds);
+        if ($total <= self::MAX_PEERS) {
+            return $allEligibleIds;
+        }
+
+        // Rotasi deterministik berbasis id_guru & id_questionnaire agar setiap guru mendapat jatah dinilai merata
+        $offset = ($me->id_guru + $questionnaireId) % $total;
+        $picked = [];
+        for ($i = 0; $i < self::MAX_PEERS; $i++) {
+            $picked[] = $allEligibleIds[($offset + $i) % $total];
+        }
+
+        return $picked;
+    }
+
     public function index()
     {
         $me = Teacher::findOrFail(Auth::user()->id_guru);
@@ -62,6 +89,8 @@ class PeerAssessmentController extends Controller
         $assessedIds = [];
 
         if ($activeQuestionnaire) {
+            $assignedIds = $this->assignedPeerIds($me, (int) $activeQuestionnaire->id_questionnaire);
+
             $assessedIds = PeerAssessmentResponse::where('id_questionnaire', $activeQuestionnaire->id_questionnaire)
                 ->where('id_guru_penilai', $me->id_guru)
                 ->pluck('id_guru_target')
@@ -70,7 +99,8 @@ class PeerAssessmentController extends Controller
                 ->values()
                 ->all();
 
-            $peers = $this->eligiblePeersQuery($me)
+            $peers = Teacher::whereIn('id_guru', $assignedIds)
+                ->orderBy('nama_guru')
                 ->get(['id_guru', 'nama_guru', 'kode_guru', 'is_honorer', 'is_struktural', 'jabatan_struktural'])
                 ->map(fn ($t) => [
                     'id_guru' => $t->id_guru,
@@ -112,9 +142,9 @@ class PeerAssessmentController extends Controller
             abort(403, 'Anda tidak dapat menilai diri sendiri.');
         }
 
-        $isEligible = $this->eligiblePeersQuery($me)->where('id_guru', $targetId)->exists();
-        if (!$isEligible) {
-            abort(403, 'Rekan yang dipilih tidak berada pada kelompok penilaian yang sama dengan Anda.');
+        $assignedIds = $this->assignedPeerIds($me, (int) $q->id_questionnaire);
+        if (!in_array($targetId, $assignedIds, true)) {
+            abort(403, 'Rekan yang dipilih tidak termasuk dalam daftar pasangan penilaian yang ditetapkan sistem untuk Anda.');
         }
 
         $assessedIds = PeerAssessmentResponse::where('id_questionnaire', $q->id_questionnaire)
