@@ -18,7 +18,7 @@
 
     <!-- Portal Card -->
     <div class="relative z-10 w-full max-w-md px-4">
-      <div class="glass-card relative p-10 shadow-2xl shadow-black/50 rounded-3xl animate-fade-in" style="background: rgba(255,255,255,0.9); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.05);">
+      <div class="glass-card relative p-10 shadow-2xl shadow-black/50 rounded-3xl animate-fade-in border border-slate-200" style="background: var(--card); backdrop-filter: blur(20px);">
 
         <!-- Admin Hidden Login -->
         <Link href="/login/admin" class="absolute top-6 right-6 text-slate-500 hover:text-slate-900 transition-colors text-lg opacity-50 hover:opacity-100" title="Admin Login">
@@ -32,8 +32,8 @@
                style="width:80px;height:80px;">
             🎓
           </div>
-          <h1 class="text-2xl font-bold text-slate-900">LMS SMK 11 Maret</h1>
-          <p class="text-sm text-slate-700 mt-2">Portal Pembelajaran Digital ({{ $page.props.app.branch.name }})</p>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ $page.props.app?.branch?.name || 'LMS SMK 11 Maret' }}</h1>
+          <p class="text-xs font-medium text-slate-600 mt-1.5">Portal Pembelajaran Digital Terpadu</p>
         </div>
 
         <!-- Role Selector -->

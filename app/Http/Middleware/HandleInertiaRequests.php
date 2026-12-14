@@ -18,12 +18,21 @@ class HandleInertiaRequests extends Middleware
 
     public function share(Request $request): array
     {
-        $subdomain = strtolower(explode('.', $request->getHost())[0] ?? '');
+        $host = strtolower($request->getHost());
+        $subdomain = strtolower(explode('.', $host)[0] ?? '');
 
-        if (app()->environment(['local', 'development'])) {
-            $isBekasi = !($subdomain === 'jakarta' || $subdomain === 'jkt');
+        if ($subdomain === 'jkt' || $subdomain === 'jakarta' || str_contains($host, 'jkt.')) {
+            $branchCode = 'JKT';
+            $branchName = 'LMS SMK 11 Maret Jakarta';
+        } elseif ($subdomain === 'bks' || $subdomain === 'bekasi' || str_contains($host, 'bks.')) {
+            $branchCode = 'BKS';
+            $branchName = 'LMS SMK 11 Maret Bekasi';
+        } elseif (app()->environment(['local', 'development']) || in_array($host, ['localhost', '127.0.0.1'], true)) {
+            $branchCode = 'LOCAL';
+            $branchName = 'LMS SMK 11 Maret (Lokal)';
         } else {
-            $isBekasi = ($subdomain === 'bekasi' || $subdomain === 'bks');
+            $branchCode = 'JKT';
+            $branchName = 'LMS SMK 11 Maret Jakarta';
         }
 
         $setting = null;
@@ -35,7 +44,6 @@ class HandleInertiaRequests extends Middleware
             $setting = null;
         }
 
-        $branchName = $setting?->branch_name ?: ($isBekasi ? 'LMS 11 Maret Bekasi' : 'LMS 11 Maret Jakarta');
         $terminology = array_merge(
             CurriculumProfile::defaultTerminology(),
             $curriculum?->terminology ?? []
@@ -90,7 +98,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'app' => [
                 'branch' => [
-                    'code' => $isBekasi ? 'BKS' : 'JKT',
+                    'code' => $branchCode,
                     'name' => $branchName,
                 ],
                 'settings' => [
