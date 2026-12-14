@@ -442,3 +442,40 @@ https://kurikulum.kemendikdasmen.go.id/file/1755668120_manage_file.pdf
 Pemisahan formatif dan sumatif, bukti terhadap kriteria ketercapaian, serta pelaporan capaian mengacu pada panduan tersebut. Metode rata-rata, jumlah slot dan penguncian tugas merupakan pilihan desain/kebijakan sekolah, bukan kewajiban universal Kurikulum Merdeka. Tim kurikulum perlu memvalidasi kesesuaian dengan karakter mapel/TP sebelum penggunaan produksi.
 
 **Batas pekerjaan revisi ini:** flow dan juknis Markdown diperbarui; fitur baru, schema, nilai aktif dan database tidak diubah. Implementasi aplikasi mengikuti rencana teknis pada dokumen pendamping.
+
+
+---
+
+## 18. Pembaruan Sistem Terkini (Desember 2026)
+
+Seluruh fitur berikut telah diimplementasikan dan terintegrasi ke dalam alur aplikasi:
+
+1. **Multi-Cabang Otomatis & Tema:**
+   - Deteksi otomatis domain/environment: `jkt.smk11maret.id` (**LMS SMK 11 Maret Jakarta**), `bks.smk11maret.id` (**LMS SMK 11 Maret Bekasi**), dan lokal (**LMS SMK 11 Maret (Lokal)**).
+   - Mendukung Mode Terang dan Mode Gelap secara konsisten di seluruh halaman termasuk Portal & Login.
+2. **Data Master Terstruktur & Panduan Setup:**
+   - **Dashboard Admin** menampilkan **Panduan Urutan Pengisian Data Master (Step 1–6)**: Mapel → Guru → Kelas → Alokasi Mengajar → Data Siswa → Jadwal JP & Timetable.
+   - **Master Guru:** Mendukung pemisahan **Hari Tersedia Shift Pagi vs Shift Siang**, status **Guru Honorer**, serta **Guru Struktural Level 1** (Pimpinan, dikecualikan dari kuesioner) dan **Level 2** (Waka/Kaprog, ikut kuesioner), termasuk pada **Import Excel Guru**.
+   - **Master Mapel:** Mendukung **Nama Resmi Rapor** (`nama_resmi_rapor`) yang otomatis dipakai pada Leger/Rapor, sementara UI harian tetap ringkas.
+   - **Jadwal Pelajaran (`Timetable`):** Deteksi otomatis **Jadwal Guru Bentrok per Shift** (Pagi dan Siang tidak dianggap bentrok), daftar **Slot Kosong Per Kelas**, serta penguncian slot **Non-KBM** (seperti Senin Pagi Jam 1 = Upacara Bendera, Sabtu Siang Jam 7 = Penurunan Bendera Upacara).
+3. **Kehadiran 2 Lapis, Audit Kelewat, & Izin Guru:**
+   - **Petugas Absen Kelas:** Wajib mengunggah minimal 1 foto selfie kelas untuk absensi hari ini; template pesan WA otomatis merinci daftar nama Sakit/Izin/Alfa/Terlambat beserta 1 tautan dinamis `/pantau-kelas/{token}`.
+   - **Auto-Fill Guru:** Guru yang menyimpan presensi sesi KBM otomatis mengisi absensi harian siswa yang belum tercatat (tanpa menimpa Piket/Wali Kelas).
+   - **Akses Susulan:** Default terkunci bagi siswa; Wali Kelas dapat membuka/menutup akses susulan sementara.
+   - **Audit Absensi Kelewat:** Tersedia di Dashboard Admin dan tab 4 `/admin/laporan-kehadiran?tab=KELEWAT` (mengecualikan akhir pekan & libur `events`).
+   - **Toggle Scan QR Validasi Guru Hadir:** Admin dapat menyalakan/mematikan kewajiban scan QR siswa di menu **Mode & Kurikulum**.
+   - **Pengajuan Sakit/Izin Guru (`/guru/izin-sakit` & `/admin/izin-guru`):** Guru mengajukan dengan foto bukti; saat di-ACC Kurikulum, kehadiran harian tercatat `SAKIT`/`IZIN` dan sesi `ALPA`/`PENDING` berubah menjadi `DISPENSASI`.
+4. **Kuesioner Kinerja & Penilaian Rekan Sejawat:**
+   - **Wali Kelas (`WALI_KELAS`):** Dinilai oleh Murid (akun siswa) dan Orang Tua (link publik `/evaluasi-walas/{token}/{id_kelas}` tanpa login) dengan breakdown skor terpisah dan **Export Excel**.
+   - **Rekan Sejawat (`REKAN_SEJAWAT`):** Sistem otomatis memasangkan **3 rekan** per guru dalam kelompok yang sama (Struktural Lv.2 ↔ Lv.2, Honorer ↔ Honorer, Reguler ↔ Reguler).
+5. **Leger STS/SAS, Minggu Efektif, Serah Terima Guru, & Tahun Ajaran:**
+   - **Ekspor Rapor (`/admin/rapor`):** Menampilkan & mengunduh **Leger Nilai Akhir STS/SAS (Excel)**.
+   - **Laporan Performa:** Minggu Efektif dihitung otomatis dari Kalender & Event Libur (termasuk batas khusus **Tingkat XII Semester Genap**).
+   - **Serah Terima Guru (`handover`):** Memindahkan pengampu kelas–mapel di tengah semester beserta kepemilikan CP–TP dan riwayatnya.
+   - **Pergantian Tahun Ajaran:** Import Excel berbasis `NIS` + `Kelas_Status` (`XI TKJ 3`, `LULUS`, `TINGGAL`) dengan Preview sebelum diterapkan dan pencatatan ke `student_class_histories`.
+6. **Manajemen User, Storage Modular, & Dev Tools:**
+   - **Manajemen User (`/admin/users`):** Hak akses granular (`none`, `read`, `write`) per bidang.
+   - **Storage Modular (`MediaStorageService`):** Mendukung Cloudflare R2 dan Disk Lokal `public` dengan fallback otomatis.
+   - **Dev Clear Running Data:** Khusus mode development untuk membersihkan data transaksi simulasi tanpa menyentuh data master.
+
+*Dokumentasi lengkap tersedia di folder [`docs/panduan/`](docs/panduan/README.md) dan [`docs/spesifikasi/`](docs/spesifikasi/README.md).*
