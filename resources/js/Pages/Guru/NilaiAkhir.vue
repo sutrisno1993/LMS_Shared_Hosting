@@ -29,6 +29,25 @@
 
       <button
         type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button
+        type="button"
         @click="downloadNilaiExcel"
         class="px-3 py-1.5 sm:px-4 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
       >
@@ -37,6 +56,16 @@
         <span class="sm:hidden">Excel</span>
       </button>
     </template>
+
+    <!-- PERINGATAN TIMELINE PENGISIAN PTS / PAS -->
+    <div v-if="ptsTimeline?.warning || pasTimeline?.warning" class="mb-4 space-y-2">
+      <div v-if="ptsTimeline?.warning" class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-500">
+        ⚠️ {{ ptsTimeline.warning }}
+      </div>
+      <div v-if="pasTimeline?.warning" class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-500">
+        ⚠️ {{ pasTimeline.warning }}
+      </div>
+    </div>
 
     <div class="space-y-6">
       
@@ -75,7 +104,26 @@
 
       <!-- MAIN TABS NAVIGATION -->
       <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-px">
-        <button 
+        <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button 
           v-for="tab in ['formatif', 'sts', 'sas', 'akhir']" 
           :key="tab"
           @click="activeTab = tab"
@@ -94,7 +142,26 @@
       <div v-if="activeTab === 'formatif'" class="space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold text-slate-800">Daftar Asesmen Formatif (Harian)</h3>
-          <button @click="openCreateAssessmentModal" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all">
+          <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button @click="openCreateAssessmentModal" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all">
             + Tambah Formatif
           </button>
         </div>
@@ -122,10 +189,48 @@
             </div>
 
             <div class="flex gap-2 mt-4 border-t border-slate-200 pt-3">
-              <button @click="openInputScorePanel(asm)" class="flex-1 px-3 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-lg text-xs font-bold text-indigo-400 transition-colors">
+              <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button @click="openInputScorePanel(asm)" class="flex-1 px-3 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-lg text-xs font-bold text-indigo-400 transition-colors">
                 📝 Input Nilai
               </button>
-              <button @click="deleteAssessment(asm.id_assessment)" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 rounded-lg text-xs font-bold text-rose-400 transition-colors">
+              <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button @click="deleteAssessment(asm.id_assessment)" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 rounded-lg text-xs font-bold text-rose-400 transition-colors">
                 🗑️
               </button>
             </div>
@@ -144,7 +249,26 @@
             <h3 class="text-sm font-bold text-slate-800">Input Nilai Sumatif Tengah Semester (STS)</h3>
             <p class="text-xs text-slate-600">STS hanya diinput satu kali dalam semester aktif.</p>
           </div>
-          <button @click="saveStsScores" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all shadow-md">
+          <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button @click="saveStsScores" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all shadow-md">
             Simpan Nilai STS
           </button>
         </div>
@@ -186,7 +310,26 @@
             <h3 class="text-sm font-bold text-slate-800">Input Nilai Sumatif Akhir Semester (SAS)</h3>
             <p class="text-xs text-slate-600">SAS hanya diinput satu kali pada akhir semester.</p>
           </div>
-          <button @click="saveSasScores" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all shadow-md">
+          <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button @click="saveSasScores" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all shadow-md">
             Simpan Nilai SAS
           </button>
         </div>
@@ -225,7 +368,26 @@
       <div v-if="activeTab === 'akhir'" class="space-y-4">
         <!-- Sub-phase tabs -->
         <div class="flex gap-2">
-          <button 
+          <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button 
             @click="activeSubPhase = 'mid'" 
             :class="[
               'px-4 py-1.5 rounded-lg text-xs font-bold transition-all',
@@ -236,7 +398,26 @@
           >
             Rapor Tengah Semester (STS)
           </button>
-          <button 
+          <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button 
             @click="activeSubPhase = 'end'" 
             :class="[
               'px-4 py-1.5 rounded-lg text-xs font-bold transition-all',
@@ -311,6 +492,25 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button
                 type="button"
                 :disabled="raporForm.processing || currentReportApprovalStatus === 'DIKUNCI'"
                 @click="saveRaporSubmission('DRAFT')"
@@ -319,6 +519,25 @@
                 💾 Simpan Draf Deskripsi
               </button>
               <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button
                 type="button"
                 :disabled="raporForm.processing || currentReportApprovalStatus === 'DIKUNCI'"
                 @click="saveRaporSubmission('DITINJAU')"
@@ -383,7 +602,26 @@
       <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
           <h3 class="font-bold text-slate-900 text-sm">➕ Tambah Asesmen Formatif</h3>
-          <button @click="showAssessmentModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
+          <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button @click="showAssessmentModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
         
         <form @submit.prevent="submitAssessmentForm" class="p-6 space-y-4">
@@ -446,8 +684,46 @@
           </div>
 
           <div class="flex justify-end gap-2 border-t border-slate-200 pt-4">
-            <button type="button" @click="showAssessmentModal = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
-            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">Simpan Asesmen</button>
+            <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button type="button" @click="showAssessmentModal = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
+            <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">Simpan Asesmen</button>
           </div>
         </form>
       </div>
@@ -460,7 +736,26 @@
             <h3 class="font-bold text-slate-900 text-sm">📝 Input Nilai Formatif</h3>
             <p class="text-[10px] text-indigo-400 font-semibold">{{ activeAsm?.nama_asesmen }}</p>
           </div>
-          <button @click="showScorePanel = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
+          <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button @click="showScorePanel = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
         
         <form @submit.prevent="submitScoreForm" class="flex flex-col h-[500px]">
@@ -503,8 +798,46 @@
           </div>
 
           <div class="px-6 py-4 border-t border-slate-200 bg-slate-100 flex justify-end gap-2 shrink-0">
-            <button type="button" @click="showScorePanel = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
-            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors shadow-lg shadow-indigo-500/20">
+            <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button type="button" @click="showScorePanel = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
+            <button
+        type="button"
+        @click="exportOfficialExcel('BAYANGAN')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
+        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
+      >
+        📥 Rapor Bayangan
+      </button>
+      <button
+        type="button"
+        @click="exportOfficialExcel('AKHIR')"
+        :disabled="!officialGrades || officialGrades.length === 0"
+        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
+        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
+      >
+        📥 Rapor Akhir
+      </button>
+
+      <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors shadow-lg shadow-indigo-500/20">
               Simpan Semua Nilai
             </button>
           </div>
@@ -545,6 +878,9 @@ const props = defineProps({
   selectedMapel: [String, Number],
   midSemesterData: Object,
   endSemesterData: Object,
+  officialGrades: { type: Array, default: () => [] },
+  ptsTimeline: { type: Object, default: () => ({}) },
+  pasTimeline: { type: Object, default: () => ({}) },
   kkm: Number,
   assessments: Array,
   babs: Array,
@@ -552,6 +888,37 @@ const props = defineProps({
   classSubjectId: Number,
   reportCards: Object,
 });
+
+const exportOfficialExcel = (mode) => {
+  const wb = XLSX.utils.book_new();
+  const rows = (props.officialGrades || []).map((r, i) => {
+    if (mode === 'BAYANGAN') {
+      return {
+        No: i + 1,
+        NIS: r.nis,
+        NISN: r.nisn || '-',
+        'Nama Siswa': r.nama_siswa,
+        'Absensi (10%)': r.absensi,
+        'NH (60%)': r.nh,
+        'PTS (30%)': r.pts,
+        'NR (Rapor Bayangan)': r.nr_bayangan,
+      };
+    }
+    return {
+      No: i + 1,
+      NIS: r.nis,
+      NISN: r.nisn || '-',
+      'Nama Siswa': r.nama_siswa,
+      'NH (60%)': r.nh,
+      'PTS (15%)': r.pts,
+      'PAS (25%)': r.pas,
+      'NR (Nilai Rapor)': r.nr_akhir,
+    };
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, mode === 'BAYANGAN' ? 'Rapor_Bayangan' : 'Rapor_Akhir');
+  XLSX.writeFile(wb, `Daftar_Nilai_${mode === 'BAYANGAN' ? 'Rapor_Bayangan_PTS' : 'Akhir_Semester_PAS'}.xlsx`);
+};
 
 const raporDescriptions = ref({});
 

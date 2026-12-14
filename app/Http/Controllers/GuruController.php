@@ -926,6 +926,25 @@ class GuruController extends Controller
             }
         }
 
+        $setting = \App\Models\AppSetting::current();
+        $today = now()->toDateString();
+        $buildTimeline = function ($start, $end, $label) use ($today) {
+            if (!$start && !$end) {
+                return ['start' => null, 'end' => null, 'is_within' => true, 'warning' => null];
+            }
+            $s = $start ? \Carbon\Carbon::parse($start)->toDateString() : null;
+            $e = $end ? \Carbon\Carbon::parse($end)->toDateString() : null;
+            $within = (!$s || $today >= $s) && (!$e || $today <= $e);
+            $warning = $within
+                ? null
+                : "Peringatan: Saat ini di luar jadwal pengisian nilai {$label} (" . ($s ?? '...') . " s.d. " . ($e ?? '...') . "). Anda tetap dapat menyimpan nilai.";
+            return ['start' => $s, 'end' => $e, 'is_within' => $within, 'warning' => $warning];
+        };
+
+        $officialGrades = ($selectedKelas && $selectedMapel)
+            ? $gradingService->calculateOfficialMidAndFinal((int) $selectedKelas, (int) $selectedMapel)
+            : [];
+
         return Inertia::render('Guru/NilaiAkhir', [
             'kelasList' => $kelasList,
             'mapelList' => $mapelList,
@@ -933,6 +952,9 @@ class GuruController extends Controller
             'selectedMapel' => $selectedMapel,
             'midSemesterData' => $midSemesterData,
             'endSemesterData' => $endSemesterData,
+            'officialGrades' => $officialGrades,
+            'ptsTimeline' => $buildTimeline($setting->pts_input_start ?? null, $setting->pts_input_end ?? null, 'PTS'),
+            'pasTimeline' => $buildTimeline($setting->pas_input_start ?? null, $setting->pas_input_end ?? null, 'PAS'),
             'kkm' => $kkm,
             'assessments' => $assessments,
             'babs' => $babs,

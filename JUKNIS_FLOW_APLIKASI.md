@@ -468,7 +468,11 @@ Seluruh fitur berikut telah diimplementasikan dan terintegrasi ke dalam alur apl
 4. **Kuesioner Kinerja & Penilaian Rekan Sejawat:**
    - **Wali Kelas (`WALI_KELAS`):** Dinilai oleh Murid (akun siswa) dan Orang Tua (link publik `/evaluasi-walas/{token}/{id_kelas}` tanpa login) dengan breakdown skor terpisah dan **Export Excel**.
    - **Rekan Sejawat (`REKAN_SEJAWAT`):** Sistem otomatis memasangkan **3 rekan** per guru dalam kelompok yang sama (Struktural Lv.2 ↔ Lv.2, Honorer ↔ Honorer, Reguler ↔ Reguler).
-5. **Leger STS/SAS, Minggu Efektif, Serah Terima Guru, & Tahun Ajaran:**
+5. **Formasi Nilai Resmi, Leger STS/SAS, Minggu Efektif, Serah Terima Guru, & Tahun Ajaran:**
+   - **Formasi Nilai Mid Semester (Rapor Bayangan):** `10% Absensi Sesi (hanya HADIR=100%) + 60% NH + 30% PTS`.
+   - **Formasi Nilai Akhir Semester (PAS/SAS):** `60% NH + 15% PTS + 25% PAS`.
+   - **Timeline Pengisian PTS/PAS:** Diatur Admin di `app_settings`; menampilkan peringatan jika guru mengisi di luar jadwal (tetap dapat disimpan).
+   - **Nilai Akhir Guru (`/guru/nilai-akhir`):** Dilengkapi tombol **Download Rapor Bayangan (Excel)** dan **Download Rapor Akhir (Excel)**.
    - **Ekspor Rapor (`/admin/rapor`):** Menampilkan & mengunduh **Leger Nilai Akhir STS/SAS (Excel)**.
    - **Laporan Performa:** Minggu Efektif dihitung otomatis dari Kalender & Event Libur (termasuk batas khusus **Tingkat XII Semester Genap**).
    - **Serah Terima Guru (`handover`):** Memindahkan pengampu kelas–mapel di tengah semester beserta kepemilikan CP–TP dan riwayatnya.

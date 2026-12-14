@@ -22,7 +22,10 @@
 ## B. Perangkat Pembelajaran & Penilaian (`/guru/perangkat-pembelajaran` & `/guru/nilai-akhir`)
 1. **Susun CP, Materi, & TP:** Buat Capaian Pembelajaran (CP), unggah materi ajar, lalu buat Tujuan Pembelajaran (TP) beserta slot tugas/ulangannya.
 2. **Tugas Berurutan & Deadline:** Tugas/Ulangan yang dipublikasikan akan muncul di dashboard siswa. Anda dapat memilih deadline: *Hari Ini*, *Tanggal Tertentu*, atau *Tanpa Batas*.
-3. **Penilaian & Nilai Akhir:** Nilai tugas/ulangan per TP dan nilai STS/SAS otomatis dihitung di menu **Nilai Akhir & Rapor** sesuai kebijakan Kurikulum Merdeka sekolah.
+3. **Penilaian & Nilai Akhir (`/guru/nilai-akhir`):**
+   - Nilai PTS dan PAS diinput manual oleh guru mapel (perhatikan banner peringatan jika di luar timeline pengisian dari Kurikulum).
+   - Formasi otomatis: **Rapor Bayangan** (`10% Absensi Sesi + 60% NH + 30% PTS`) dan **Rapor Akhir** (`60% NH + 15% PTS + 25% PAS`).
+   - Klik tombol **📥 Rapor Bayangan** atau **📥 Rapor Akhir** di pojok kanan atas untuk mengunduh format Excel resmi sekolah.
 
 ---
 

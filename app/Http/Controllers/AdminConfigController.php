@@ -86,6 +86,17 @@ class AdminConfigController extends Controller
                 'end.bobot_sumatif_tp' => 'nullable|integer|min:0|max:100',
                 'end.bobot_sts' => 'nullable|integer|min:0|max:100',
                 'end.bobot_sas' => 'nullable|integer|min:0|max:100',
+                'pts_input_start' => 'nullable|date',
+                'pts_input_end' => 'nullable|date',
+                'pas_input_start' => 'nullable|date',
+                'pas_input_end' => 'nullable|date',
+            ]);
+
+            \App\Models\AppSetting::current()->update([
+                'pts_input_start' => $validated['pts_input_start'] ?? null,
+                'pts_input_end' => $validated['pts_input_end'] ?? null,
+                'pas_input_start' => $validated['pas_input_start'] ?? null,
+                'pas_input_end' => $validated['pas_input_end'] ?? null,
             ]);
 
             if ($skema === 'MURNI_TP') {

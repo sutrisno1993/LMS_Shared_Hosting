@@ -453,6 +453,80 @@ class GradingService
      * - KOMBINASI_TP_SAS (Kombinasi Rata-rata Sumatif TP + STS)
      * - LEGACY_BOBOT (Kompatibilitas data historis)
      */
+    /**
+     * Hitung Formasi Nilai Resmi Sekolah:
+     * - Mid Semester (Rapor Bayangan): 10% Absensi Sesi (hanya HADIR=100%) + 60% NH + 30% PTS
+     * - Akhir Semester (PAS/SAS): 60% NH + 15% PTS + 25% PAS
+     */
+    public function calculateOfficialMidAndFinal(int $idKelas, int $idMapel): array
+    {
+        $tpMatrix = $this->calculateClassTpMatrix($idKelas, $idMapel);
+        $students = Student::where('id_kelas', $idKelas)->orderBy('nama_siswa')->get();
+
+        $sessionIds = KbmSession::where('id_kelas', $idKelas)
+            ->where('id_mapel', $idMapel)
+            ->whereIn('status_sesi', ['AKTIF', 'SELESAI'])
+            ->pluck('id');
+
+        $stsAssessment = Assessment::where('id_kelas', $idKelas)
+            ->where('id_mapel', $idMapel)
+            ->where('kategori', 'SUMATIF')
+            ->whereIn('bentuk_asesmen', ['STS', 'Sumatif Tengah Semester'])
+            ->first();
+
+        $sasAssessment = Assessment::where('id_kelas', $idKelas)
+            ->where('id_mapel', $idMapel)
+            ->where('kategori', 'SUMATIF')
+            ->whereIn('bentuk_asesmen', ['SAS', 'Sumatif Akhir Semester'])
+            ->first();
+
+        $stsScores = $stsAssessment
+            ? StudentAssessmentScore::where('id_assessment', $stsAssessment->id_assessment)->pluck('nilai', 'id_siswa')
+            : collect();
+        $sasScores = $sasAssessment
+            ? StudentAssessmentScore::where('id_assessment', $sasAssessment->id_assessment)->pluck('nilai', 'id_siswa')
+            : collect();
+
+        $rows = [];
+        foreach ($students as $s) {
+            $sid = (int) $s->id_siswa;
+            if ($sessionIds->isNotEmpty()) {
+                $totalSesi = \App\Models\StudentAttendance::whereIn('id_kbm_session', $sessionIds)
+                    ->where('id_siswa', $sid)
+                    ->count();
+                $hadirSesi = \App\Models\StudentAttendance::whereIn('id_kbm_session', $sessionIds)
+                    ->where('id_siswa', $sid)
+                    ->where('status', 'HADIR')
+                    ->count();
+                $absensi = $totalSesi > 0 ? round(($hadirSesi / $totalSesi) * 100, 2) : 100.0;
+            } else {
+                $absensi = 100.0;
+            }
+
+            $nh = (float) ($tpMatrix['students'][$sid]['rata_tp'] ?? 0);
+            $pts = $stsScores->has($sid) && $stsScores->get($sid) !== null ? (float) $stsScores->get($sid) : 0.0;
+            $pas = $sasScores->has($sid) && $sasScores->get($sid) !== null ? (float) $sasScores->get($sid) : 0.0;
+
+            $nrBayangan = round((0.10 * $absensi) + (0.60 * $nh) + (0.30 * $pts), 2);
+            $nrAkhir = round((0.60 * $nh) + (0.15 * $pts) + (0.25 * $pas), 2);
+
+            $rows[] = [
+                'id_siswa' => $sid,
+                'nis' => $s->nis,
+                'nisn' => $s->nisn ?? '',
+                'nama_siswa' => $s->nama_siswa,
+                'absensi' => $absensi,
+                'nh' => round($nh, 2),
+                'pts' => $pts,
+                'pas' => $pas,
+                'nr_bayangan' => (int) round($nrBayangan),
+                'nr_akhir' => (int) round($nrAkhir),
+            ];
+        }
+
+        return $rows;
+    }
+
     public function calculateMidSemesterGrades($idKelas, $idMapel)
     {
         $config = SchoolGradingConfig::where('tipe_rapor', 'TENGAH_SEMESTER')

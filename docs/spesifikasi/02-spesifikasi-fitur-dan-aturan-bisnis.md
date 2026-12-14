@@ -20,6 +20,10 @@
 ## 3. Penilaian Kurikulum Merdeka & Leger STS/SAS
 - Tugas & ulangan dalam 1 TP mendukung **Sequential Locking** (tugas berikutnya terkunci sampai tugas sebelumnya dikumpulkan, kecuali diberi dispensasi guru).
 - Penilaian dipisah antara **Formatif** (umpan balik) dan **Sumatif TP / Cross-TP / STS / SAS**.
+- **Formasi Nilai Resmi Sekolah (`GradingService::calculateOfficialMidAndFinal`):**
+  - **Mid Semester (Rapor Bayangan):** `(10% × Absensi Sesi) + (60% × NH) + (30% × PTS)`. Nilai Absensi Sesi dihitung dari `student_attendances` dengan aturan hanya `HADIR = 100%` (`SAKIT`/`IZIN`/`ALPA` = `0%`).
+  - **Akhir Semester (PAS/SAS):** `(60% × NH) + (15% × PTS) + (25% × PAS)`.
+  - **Timeline PTS/PAS (`pts_input_start/end`, `pas_input_start/end`):** Menampilkan peringatan di halaman Nilai Akhir Guru jika di luar rentang tanggal, namun guru tetap dapat menyimpan nilai.
 - **Leger Nilai Akhir (`/admin/rapor`):** Menghasilkan matriks Siswa × Mapel untuk periode **STS** dan **SAS**, menggunakan `nama_resmi_rapor ?: nama_mapel`, lengkap dengan jumlah & rata-rata serta ekspor Excel.
 
 ## 4. Kuesioner Kinerja & Penilaian Rekan Sejawat
