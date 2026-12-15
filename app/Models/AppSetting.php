@@ -12,6 +12,7 @@ class AppSetting extends Model
         'branch_name',
         'operation_mode',
         'allow_global_cp_tp_edit',
+        'global_cp_tp_start_date',
         'global_cp_tp_deadline',
         'shared_cp_tp_token',
         'simple_mode',
@@ -44,6 +45,7 @@ class AppSetting extends Model
 
     protected $casts = [
         'allow_global_cp_tp_edit' => 'boolean',
+        'global_cp_tp_start_date' => 'date:Y-m-d',
         'global_cp_tp_deadline' => 'date:Y-m-d',
         'simple_mode' => 'boolean',
         'require_student_qr_validation' => 'boolean',
@@ -59,6 +61,23 @@ class AppSetting extends Model
     public function activeCurriculum()
     {
         return $this->belongsTo(CurriculumProfile::class, 'active_curriculum_id');
+    }
+
+    public function isGlobalCpTpOpen(): bool
+    {
+        if (! (bool) ($this->allow_global_cp_tp_edit ?? false)) {
+            return false;
+        }
+
+        $today = now()->toDateString();
+        if ($this->global_cp_tp_start_date && $today < $this->global_cp_tp_start_date->format('Y-m-d')) {
+            return false;
+        }
+        if ($this->global_cp_tp_deadline && $today > $this->global_cp_tp_deadline->format('Y-m-d')) {
+            return false;
+        }
+
+        return true;
     }
 
     public static function current(): self

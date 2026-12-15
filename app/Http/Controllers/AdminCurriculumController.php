@@ -127,6 +127,7 @@ class AdminCurriculumController extends Controller
             'simple_mode' => 'nullable|boolean',
             'require_student_qr_validation' => 'nullable|boolean',
             'allow_global_cp_tp_edit' => 'nullable|boolean',
+            'global_cp_tp_start_date' => 'nullable|date',
             'global_cp_tp_deadline' => 'nullable|date',
             'regenerate_shared_token' => 'nullable|boolean',
         ]);
@@ -166,6 +167,9 @@ class AdminCurriculumController extends Controller
         }
         if (!empty($validated['regenerate_shared_token'])) {
             $updates['shared_cp_tp_token'] = Str::random(24);
+        }
+        if (array_key_exists('global_cp_tp_start_date', $validated)) {
+            $updates['global_cp_tp_start_date'] = $validated['global_cp_tp_start_date'];
         }
         if (array_key_exists('global_cp_tp_deadline', $validated)) {
             $updates['global_cp_tp_deadline'] = $validated['global_cp_tp_deadline'];

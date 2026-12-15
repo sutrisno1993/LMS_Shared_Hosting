@@ -477,6 +477,32 @@ class GlobalCpTpAndProduktifGradingTest extends TestCase
             'id_mapel' => $subject->id_mapel,
             'cp_fase_umum' => 'Ditolak',
         ])->assertStatus(403);
+
+        // Uji rentang tanggal: dibuka, tetapi tanggal hari ini di luar rentang -> tetap terkunci
+        AppSetting::current()->update([
+            'allow_global_cp_tp_edit' => true,
+            'global_cp_tp_start_date' => now()->addDays(2)->toDateString(),
+            'global_cp_tp_deadline' => now()->addDays(5)->toDateString(),
+        ]);
+
+        $this->get('/pengisian-bersama/token-besok-123')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('isLocked', true));
+
+        $this->post('/pengisian-bersama/token-besok-123/cp-fase', [
+            'id_mapel' => $subject->id_mapel,
+            'cp_fase_umum' => 'Belum Waktunya',
+        ])->assertStatus(403);
+
+        // Di dalam rentang tanggal -> terbuka kembali
+        AppSetting::current()->update([
+            'global_cp_tp_start_date' => now()->subDay()->toDateString(),
+            'global_cp_tp_deadline' => now()->addDay()->toDateString(),
+        ]);
+
+        $this->get('/pengisian-bersama/token-besok-123')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('isLocked', false));
     }
 
     public function test_only_sutrisno763_owner_can_switch_operation_mode_while_other_admins_are_locked_to_simple(): void

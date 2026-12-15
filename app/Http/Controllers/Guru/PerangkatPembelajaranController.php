@@ -54,8 +54,8 @@ class PerangkatPembelajaranController extends Controller
 
     protected function assertGlobalCpTpEditable(): void
     {
-        if (! (bool) (AppSetting::current()->allow_global_cp_tp_edit ?? false)) {
-            abort(403, 'Kerangka CP–TP global sedang dikunci oleh Admin Kurikulum. Anda tetap dapat mengelola Materi & Tugas kelas Anda.');
+        if (! AppSetting::current()->isGlobalCpTpOpen()) {
+            abort(403, 'Kerangka CP–TP global sedang dikunci atau di luar rentang tanggal penyusunan. Anda tetap dapat mengelola Materi & Tugas kelas Anda.');
         }
     }
 
@@ -291,7 +291,7 @@ class PerangkatPembelajaranController extends Controller
             'tpMatrix' => $tpMatrix,
             'questionBanks' => $questionBanks,
             'defaultAllowedExt' => CpTpLearningService::DEFAULT_ALLOWED_EXT,
-            'allowGlobalCpTpEdit' => (bool) ($setting->allow_global_cp_tp_edit ?? false),
+            'allowGlobalCpTpEdit' => $setting->isGlobalCpTpOpen(),
             'globalCpTpDeadline' => $setting->global_cp_tp_deadline?->format('Y-m-d'),
         ]);
     }

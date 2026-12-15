@@ -21,17 +21,25 @@
             <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
               <div class="h-full bg-emerald-500 transition-all duration-300" :style="{ width: `${progressSummary.percent}%` }"></div>
             </div>
-            <div v-if="deadline" class="text-[11px] text-amber-400 mt-1.5">Batas pengisian: {{ deadline }}</div>
+            <div v-if="startDate || deadline" class="text-[11px] text-amber-400 mt-1.5">
+              Jadwal pengisian: {{ startDate || 'Sekarang' }} s.d. {{ deadline || 'Tanpa batas' }}
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Jika Sudah Ditutup Admin -->
+      <!-- Jika Sudah Ditutup Admin atau Di Luar Rentang Tanggal -->
       <div v-if="isLocked" class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-10 text-center space-y-3">
         <div class="text-5xl">🔒</div>
-        <h2 class="text-xl font-black text-white">Sesi Pengisian Bersama Telah Ditutup</h2>
+        <h2 class="text-xl font-black text-white">Sesi Pengisian Bersama Sedang Ditutup</h2>
         <p class="text-sm text-slate-300 max-w-xl mx-auto">
-          Admin Kurikulum telah mengunci kerangka CP, Elemen, dan TP global. Silakan login ke akun guru masing-masing untuk mengunggah <strong>Materi Ajar</strong> dan mengelola <strong>Tugas/Penilaian</strong> kelas Anda.
+          <template v-if="startDate || deadline">
+            Sesi pengisian bersama hanya terbuka pada rentang tanggal <strong>{{ startDate || '-' }}</strong> s.d. <strong>{{ deadline || '-' }}</strong> saat diaktifkan Admin Kurikulum.
+          </template>
+          <template v-else>
+            Admin Kurikulum telah mengunci kerangka CP, Elemen, dan TP global.
+          </template>
+          Silakan login ke akun guru masing-masing untuk mengunggah <strong>Materi Ajar</strong> dan mengelola <strong>Tugas/Penilaian</strong> kelas Anda.
         </p>
       </div>
 
@@ -295,6 +303,7 @@ const props = defineProps({
   token: String,
   branchName: String,
   isLocked: Boolean,
+  startDate: String,
   deadline: String,
   academicYear: String,
   semester: String,

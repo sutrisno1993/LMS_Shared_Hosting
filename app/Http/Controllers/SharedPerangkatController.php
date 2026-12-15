@@ -31,8 +31,8 @@ class SharedPerangkatController extends Controller
             abort(404, 'Link pengisian bersama tidak valid atau sudah kedaluwarsa.');
         }
 
-        if ($requireOpen && ! (bool) ($setting->allow_global_cp_tp_edit ?? false)) {
-            abort(403, 'Sesi pengisian bersama sudah ditutup oleh Admin Kurikulum.');
+        if ($requireOpen && ! $setting->isGlobalCpTpOpen()) {
+            abort(403, 'Sesi pengisian bersama sedang ditutup atau di luar rentang tanggal yang ditentukan.');
         }
 
         return $setting;
@@ -64,7 +64,7 @@ class SharedPerangkatController extends Controller
         $setting = $this->assertValidToken($token, false);
         $academicYear = $request->input('academic_year', $setting->academic_year ?? '2026/2027');
         $semester = $request->input('semester', $setting->active_semester ?? 'GANJIL');
-        $isLocked = ! (bool) ($setting->allow_global_cp_tp_edit ?? false);
+        $isLocked = ! $setting->isGlobalCpTpOpen();
 
         $rawSubjects = Subject::where('is_active', true)
             ->orderByRaw("CASE tingkat WHEN 'X' THEN 1 WHEN 'XI' THEN 2 WHEN 'XII' THEN 3 ELSE 4 END")
@@ -160,6 +160,7 @@ class SharedPerangkatController extends Controller
             'token' => $token,
             'branchName' => $setting->branch_name ?? 'LMS 11 Maret',
             'isLocked' => $isLocked,
+            'startDate' => $setting->global_cp_tp_start_date?->format('Y-m-d'),
             'deadline' => $setting->global_cp_tp_deadline?->format('Y-m-d'),
             'academicYear' => $academicYear,
             'semester' => $semester,

@@ -112,12 +112,29 @@
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-          <input
-            v-model="cpTpDeadlineInput"
-            type="date"
-            title="Batas tanggal opsional penyusunan CP-TP global"
-            class="bg-[#f8fafc] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 outline-none"
-          />
+          <div class="flex items-center gap-1.5">
+            <input
+              v-model="cpTpStartDateInput"
+              type="date"
+              title="Tanggal mulai dibuka (opsional)"
+              class="bg-[#f8fafc] border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-900 focus:border-indigo-500 outline-none"
+            />
+            <span class="text-xs text-slate-500">s.d.</span>
+            <input
+              v-model="cpTpDeadlineInput"
+              type="date"
+              title="Tanggal batas akhir (opsional)"
+              class="bg-[#f8fafc] border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-900 focus:border-indigo-500 outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            @click="saveGlobalCpTpDates"
+            :disabled="isSwitchingMode"
+            class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 whitespace-nowrap cursor-pointer"
+          >
+            Simpan Tanggal
+          </button>
           <button
             type="button"
             @click="toggleGlobalCpTp"
@@ -636,8 +653,21 @@ const isSwitchingMode = ref(false);
 const currentMode = computed(() => props.setting?.operation_mode || 'PRO');
 const requireQrValidation = computed(() => props.setting?.require_student_qr_validation !== false && props.setting?.require_student_qr_validation !== 0);
 const allowGlobalCpTpEdit = computed(() => !!props.setting?.allow_global_cp_tp_edit);
+const cpTpStartDateInput = ref(props.setting?.global_cp_tp_start_date || '');
 const cpTpDeadlineInput = ref(props.setting?.global_cp_tp_deadline || '');
 const copiedSharedUrl = ref(false);
+
+const saveGlobalCpTpDates = () => {
+  isSwitchingMode.value = true;
+  router.post('/admin/kurikulum-setting/mode', {
+    operation_mode: currentMode.value,
+    global_cp_tp_start_date: cpTpStartDateInput.value || null,
+    global_cp_tp_deadline: cpTpDeadlineInput.value || null,
+  }, {
+    preserveScroll: true,
+    onFinish: () => { isSwitchingMode.value = false; },
+  });
+};
 
 const copySharedUrl = () => {
   if (!props.sharedCpTpUrl) return;
@@ -662,6 +692,7 @@ const toggleGlobalCpTp = () => {
   router.post('/admin/kurikulum-setting/mode', {
     operation_mode: currentMode.value,
     allow_global_cp_tp_edit: !allowGlobalCpTpEdit.value,
+    global_cp_tp_start_date: cpTpStartDateInput.value || null,
     global_cp_tp_deadline: cpTpDeadlineInput.value || null,
   }, {
     preserveScroll: true,
