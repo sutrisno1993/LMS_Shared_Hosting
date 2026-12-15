@@ -9,6 +9,7 @@ use App\Services\SitabSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class AdminCurriculumController extends Controller
@@ -19,6 +20,9 @@ class AdminCurriculumController extends Controller
     public function index()
     {
         $setting = AppSetting::current();
+        if (empty($setting->shared_cp_tp_token)) {
+            $setting->update(['shared_cp_tp_token' => Str::random(24)]);
+        }
         $profiles = CurriculumProfile::orderBy('id')->get();
 
         $effectiveKey = config('services.sitab.key') ?: $setting->sitab_api_key;
@@ -74,6 +78,7 @@ class AdminCurriculumController extends Controller
                     'jurusan' => $s->jurusan,
                 ])->all(),
             ],
+            'sharedCpTpUrl' => $setting->shared_cp_tp_token ? url('/pengisian-bersama/' . $setting->shared_cp_tp_token) : null,
         ]);
     }
 
@@ -120,6 +125,7 @@ class AdminCurriculumController extends Controller
             'require_student_qr_validation' => 'nullable|boolean',
             'allow_global_cp_tp_edit' => 'nullable|boolean',
             'global_cp_tp_deadline' => 'nullable|date',
+            'regenerate_shared_token' => 'nullable|boolean',
         ]);
 
         $setting = AppSetting::current();
@@ -138,6 +144,12 @@ class AdminCurriculumController extends Controller
         }
         if (array_key_exists('allow_global_cp_tp_edit', $validated)) {
             $updates['allow_global_cp_tp_edit'] = (bool) $validated['allow_global_cp_tp_edit'];
+            if ($updates['allow_global_cp_tp_edit'] && empty($setting->shared_cp_tp_token)) {
+                $updates['shared_cp_tp_token'] = Str::random(24);
+            }
+        }
+        if (!empty($validated['regenerate_shared_token'])) {
+            $updates['shared_cp_tp_token'] = Str::random(24);
         }
         if (array_key_exists('global_cp_tp_deadline', $validated)) {
             $updates['global_cp_tp_deadline'] = $validated['global_cp_tp_deadline'];

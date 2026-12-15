@@ -60,6 +60,19 @@ Route::middleware('guest')->group(function () {
 // Portal Publik Pantau Kelas Wali Murid (100% Read-Only via Token Dinamis Harian)
 Route::get('/pantau-kelas/{token}', [\App\Http\Controllers\PublicClassMonitorController::class, 'show'])->name('public.pantau-kelas');
 
+// Link Pengisian Bersama Perangkat Pembelajaran Global (Token-gated, dikontrol sakelar Admin)
+Route::prefix('pengisian-bersama/{token}')->name('public.pengisian-bersama.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\SharedPerangkatController::class, 'show'])->name('show');
+    Route::post('/cp-fase', [\App\Http\Controllers\SharedPerangkatController::class, 'updateCpFase'])->name('cp-fase.update');
+    Route::post('/import-cp-tp', [\App\Http\Controllers\SharedPerangkatController::class, 'importCpTp'])->name('import-cp-tp');
+    Route::post('/cp', [\App\Http\Controllers\SharedPerangkatController::class, 'storeCp'])->name('cp.store');
+    Route::put('/cp/{id_cp}', [\App\Http\Controllers\SharedPerangkatController::class, 'updateCp'])->name('cp.update');
+    Route::delete('/cp/{id_cp}', [\App\Http\Controllers\SharedPerangkatController::class, 'destroyCp'])->name('cp.delete');
+    Route::post('/cp/{id_cp}/tp', [\App\Http\Controllers\SharedPerangkatController::class, 'storeTp'])->name('tp.store');
+    Route::put('/tp/{id_tp}', [\App\Http\Controllers\SharedPerangkatController::class, 'updateTp'])->name('tp.update');
+    Route::delete('/tp/{id_tp}', [\App\Http\Controllers\SharedPerangkatController::class, 'destroyTp'])->name('tp.delete');
+});
+
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 use App\Http\Controllers\AdminController;

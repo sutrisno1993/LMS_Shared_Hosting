@@ -395,4 +395,85 @@ class GlobalCpTpAndProduktifGradingTest extends TestCase
                 ->has('cps.0.tps', 1)
             );
     }
+
+    public function test_shared_public_pengisian_bersama_link_respects_token_and_admin_toggle(): void
+    {
+        AppSetting::current()->update([
+            'academic_year' => '2026/2027',
+            'active_semester' => 'GANJIL',
+            'allow_global_cp_tp_edit' => true,
+            'shared_cp_tp_token' => 'token-besok-123',
+        ]);
+
+        $subject = Subject::create([
+            'nama_mapel' => 'Matematika (X)',
+            'kategori_mapel' => 'UMUM',
+            'tingkat' => 'X',
+            'kkm' => 75,
+            'is_active' => true,
+        ]);
+
+        // Token salah -> 404
+        $this->get('/pengisian-bersama/salah-token')->assertNotFound();
+
+        // Token benar & dibuka -> 200 dengan progres 0%
+        $this->get('/pengisian-bersama/token-besok-123')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Public/PengisianBersama')
+                ->where('isLocked', false)
+                ->where('progressSummary.total_subjects', 1)
+                ->where('progressSummary.complete_subjects', 0)
+            );
+
+        // Isi CP Fase + Elemen + TP melalui link bersama
+        $this->post('/pengisian-bersama/token-besok-123/cp-fase', [
+            'id_mapel' => $subject->id_mapel,
+            'cp_fase_umum' => 'CP Fase E Matematika',
+        ])->assertRedirect();
+
+        $guru = Teacher::create(['nama_guru' => 'Guru Matematika', 'kode_guru' => 501, 'is_active' => true]);
+
+        $this->post('/pengisian-bersama/token-besok-123/cp', [
+            'id_mapel' => $subject->id_mapel,
+            'id_guru' => $guru->id_guru,
+            'academic_year' => '2026/2027',
+            'semester' => 'GANJIL',
+            'kode_cp' => 'EL-1',
+            'elemen' => 'Bilangan',
+            'deskripsi_cp' => 'Memahami bilangan real.',
+        ])->assertRedirect();
+
+        $cp = CurriculumCp::firstOrFail();
+
+        $this->post("/pengisian-bersama/token-besok-123/cp/{$cp->id_cp}/tp", [
+            'id_guru' => $guru->id_guru,
+            'kode_tp' => 'TP-1.1',
+            'deskripsi_tp' => 'Operasi bilangan berpangkat.',
+            'batas_kktp' => 75,
+            'target_penilaian_sumatif' => 1,
+        ])->assertRedirect();
+
+        // Progres naik menjadi 100% (1/1)
+        $this->get('/pengisian-bersama/token-besok-123')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('progressSummary.complete_subjects', 1)
+                ->where('progressSummary.percent', 100)
+                ->where('subjects.0.ganjil_elemen', 1)
+                ->where('subjects.0.ganjil_tp', 1)
+            );
+
+        // Setelah Admin tutup -> GET menampilkan isLocked = true, POST ditolak 403
+        AppSetting::current()->update(['allow_global_cp_tp_edit' => false]);
+
+        $this->get('/pengisian-bersama/token-besok-123')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('isLocked', true));
+
+        $this->post('/pengisian-bersama/token-besok-123/cp-fase', [
+            'id_mapel' => $subject->id_mapel,
+            'cp_fase_umum' => 'Ditolak',
+        ])->assertStatus(403);
+    }
 }

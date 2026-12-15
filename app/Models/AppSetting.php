@@ -13,6 +13,7 @@ class AppSetting extends Model
         'operation_mode',
         'allow_global_cp_tp_edit',
         'global_cp_tp_deadline',
+        'shared_cp_tp_token',
         'simple_mode',
         'require_student_qr_validation',
         'kelas_xii_end_date',

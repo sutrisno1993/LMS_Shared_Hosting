@@ -126,6 +126,33 @@
           </button>
         </div>
       </div>
+
+      <!-- Link Pengisian Bersama (Hanya aktif saat momen dibuka) -->
+      <div v-if="sharedCpTpUrl" class="mt-3 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-[11px] font-bold text-slate-700">
+            🔗 Link Pengisian Bersama (Tanpa Login Guru — Terkontrol oleh Tombol Buka/Tutup di Atas)
+          </div>
+          <div class="text-xs font-mono text-indigo-400 truncate mt-0.5">{{ sharedCpTpUrl }}</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            @click="copySharedUrl"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
+          >
+            {{ copiedSharedUrl ? '✓ Tersalin!' : '📋 Salin Link' }}
+          </button>
+          <button
+            type="button"
+            @click="regenerateSharedToken"
+            :disabled="isSwitchingMode"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 cursor-pointer"
+          >
+            🔄 Ganti Link
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Tabs -->
@@ -554,6 +581,7 @@ const props = defineProps({
   syncEndpoint: String,
   syncLogs: Array,
   cpTpCompleteness: Object,
+  sharedCpTpUrl: String,
 });
 
 const showToken = ref(false);
@@ -604,6 +632,25 @@ const currentMode = computed(() => props.setting?.operation_mode || 'PRO');
 const requireQrValidation = computed(() => props.setting?.require_student_qr_validation !== false && props.setting?.require_student_qr_validation !== 0);
 const allowGlobalCpTpEdit = computed(() => !!props.setting?.allow_global_cp_tp_edit);
 const cpTpDeadlineInput = ref(props.setting?.global_cp_tp_deadline || '');
+const copiedSharedUrl = ref(false);
+
+const copySharedUrl = () => {
+  if (!props.sharedCpTpUrl) return;
+  navigator.clipboard?.writeText(props.sharedCpTpUrl);
+  copiedSharedUrl.value = true;
+  setTimeout(() => { copiedSharedUrl.value = false; }, 2000);
+};
+
+const regenerateSharedToken = () => {
+  isSwitchingMode.value = true;
+  router.post('/admin/kurikulum-setting/mode', {
+    operation_mode: currentMode.value,
+    regenerate_shared_token: true,
+  }, {
+    preserveScroll: true,
+    onFinish: () => { isSwitchingMode.value = false; },
+  });
+};
 
 const toggleGlobalCpTp = () => {
   isSwitchingMode.value = true;
