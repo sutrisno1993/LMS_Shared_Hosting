@@ -19,6 +19,7 @@ class Assignment extends Model
         'max_file_mb' => 'integer',
         'urutan_tp' => 'integer',
         'wajib_urut' => 'boolean',
+        'wajib_tuntas_kkm' => 'boolean',
         'has_deadline' => 'boolean',
         'allow_late_submit' => 'boolean',
         'is_cross_tp' => 'boolean',

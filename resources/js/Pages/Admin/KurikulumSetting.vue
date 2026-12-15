@@ -88,6 +88,44 @@
           {{ requireQrValidation ? '✓ Aktif (Wajib Scan QR)' : '✕ Dimatikan (Langsung Hadir)' }}
         </button>
       </div>
+
+      <!-- Momen Penyusunan Kerangka CP–TP Global -->
+      <div class="mt-4 pt-4 border-t border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold text-slate-900">📚 Momen Penyusunan Kerangka CP, Elemen &amp; TP Global</span>
+            <span
+              class="px-2 py-0.5 rounded-full text-[10px] font-black border"
+              :class="allowGlobalCpTpEdit ? 'bg-amber-500/15 text-amber-600 border-amber-500/30' : 'bg-slate-100 text-slate-600 border-slate-300'"
+            >
+              {{ allowGlobalCpTpEdit ? '🔓 SEDANG DIBUKA BERSAMA' : '🔒 TERKUNCI (HANYA MATERI & TUGAS)' }}
+            </span>
+            <span v-if="cpTpCompleteness" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
+              {{ cpTpCompleteness.complete_subjects }} / {{ cpTpCompleteness.total_subjects }} Mapel Lengkap
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-600 leading-relaxed max-w-2xl">
+            Buka akses ini saat momen rapat/penyusunan perangkat bersama agar guru pengampu dapat mengisi <strong>CP Fase, Elemen, &amp; TP Global</strong> per mapel. Saat ditutup, kerangka CP–TP terkunci aman namun guru tetap bebas mengisi <strong>Materi &amp; Tugas</strong> kelasnya masing-masing.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+          <input
+            v-model="cpTpDeadlineInput"
+            type="date"
+            title="Batas tanggal opsional penyusunan CP-TP global"
+            class="bg-[#f8fafc] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 outline-none"
+          />
+          <button
+            type="button"
+            @click="toggleGlobalCpTp"
+            :disabled="isSwitchingMode"
+            class="px-4 py-2 rounded-xl text-xs font-black whitespace-nowrap transition-colors"
+            :class="allowGlobalCpTpEdit ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'"
+          >
+            {{ allowGlobalCpTpEdit ? '🔒 Tutup & Kunci CP–TP' : '🔓 Buka Penyusunan Global' }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Tabs -->
@@ -515,6 +553,7 @@ const props = defineProps({
   sitabApiKey: String,
   syncEndpoint: String,
   syncLogs: Array,
+  cpTpCompleteness: Object,
 });
 
 const showToken = ref(false);
@@ -563,6 +602,20 @@ const activeTab = ref('curriculum');
 const isSwitchingMode = ref(false);
 const currentMode = computed(() => props.setting?.operation_mode || 'PRO');
 const requireQrValidation = computed(() => props.setting?.require_student_qr_validation !== false && props.setting?.require_student_qr_validation !== 0);
+const allowGlobalCpTpEdit = computed(() => !!props.setting?.allow_global_cp_tp_edit);
+const cpTpDeadlineInput = ref(props.setting?.global_cp_tp_deadline || '');
+
+const toggleGlobalCpTp = () => {
+  isSwitchingMode.value = true;
+  router.post('/admin/kurikulum-setting/mode', {
+    operation_mode: currentMode.value,
+    allow_global_cp_tp_edit: !allowGlobalCpTpEdit.value,
+    global_cp_tp_deadline: cpTpDeadlineInput.value || null,
+  }, {
+    preserveScroll: true,
+    onFinish: () => { isSwitchingMode.value = false; },
+  });
+};
 
 const toggleQrValidation = () => {
   isSwitchingMode.value = true;

@@ -26,6 +26,36 @@ class AdminCurriculumController extends Controller
             ? DataSyncLog::orderByDesc('created_at')->orderByDesc('id')->limit(50)->get()
             : collect();
 
+        $academicYear = $setting->academic_year ?? '2026/2027';
+        $activeSemester = $setting->active_semester ?? 'GANJIL';
+
+        $activeSubjects = Schema::hasTable('subjects')
+            ? DB::table('subjects')->where('is_active', true)->orderBy('nama_mapel')->get(['id_mapel', 'nama_mapel', 'tingkat', 'jurusan', 'grup_rapor_produktif'])
+            : collect();
+
+        $subjectIdsWithCp = Schema::hasTable('curriculum_cps')
+            ? DB::table('curriculum_cps')
+                ->where('academic_year', $academicYear)
+                ->where('semester', $activeSemester)
+                ->distinct()
+                ->pluck('id_mapel')
+                ->all()
+            : [];
+
+        $subjectIdsWithTp = Schema::hasTable('learning_objectives')
+            ? DB::table('learning_objectives')
+                ->where('semester', $activeSemester)
+                ->where(function ($q) use ($academicYear) {
+                    $q->where('academic_year', $academicYear)->orWhereNull('academic_year');
+                })
+                ->distinct()
+                ->pluck('id_mapel')
+                ->all()
+            : [];
+
+        $completeIds = array_values(array_intersect($subjectIdsWithCp, $subjectIdsWithTp));
+        $incompleteSubjects = $activeSubjects->filter(fn ($s) => !in_array($s->id_mapel, $completeIds))->values();
+
         return Inertia::render('Admin/KurikulumSetting', [
             'setting' => $setting,
             'profiles' => $profiles,
@@ -34,6 +64,16 @@ class AdminCurriculumController extends Controller
             'sitabApiKey' => $setting->sitab_api_key ?? '',
             'syncEndpoint' => url('/api/v1/sync-all'),
             'syncLogs' => $syncLogs,
+            'cpTpCompleteness' => [
+                'total_subjects' => $activeSubjects->count(),
+                'complete_subjects' => count($completeIds),
+                'incomplete_subjects' => $incompleteSubjects->map(fn ($s) => [
+                    'id_mapel' => $s->id_mapel,
+                    'nama_mapel' => $s->nama_mapel,
+                    'tingkat' => $s->tingkat,
+                    'jurusan' => $s->jurusan,
+                ])->all(),
+            ],
         ]);
     }
 
@@ -75,19 +115,40 @@ class AdminCurriculumController extends Controller
     public function updateOperationMode(Request $request)
     {
         $validated = $request->validate([
-            'operation_mode' => 'required|in:SIMPLE,PRO',
+            'operation_mode' => 'nullable|in:SIMPLE,PRO',
+            'simple_mode' => 'nullable|boolean',
             'require_student_qr_validation' => 'nullable|boolean',
+            'allow_global_cp_tp_edit' => 'nullable|boolean',
+            'global_cp_tp_deadline' => 'nullable|date',
         ]);
 
         $setting = AppSetting::current();
-        $updates = ['operation_mode' => $validated['operation_mode']];
+        $updates = [];
+
+        if (array_key_exists('operation_mode', $validated) && $validated['operation_mode'] !== null) {
+            $updates['operation_mode'] = $validated['operation_mode'];
+            $updates['simple_mode'] = $validated['operation_mode'] === 'SIMPLE';
+        } elseif (array_key_exists('simple_mode', $validated)) {
+            $updates['simple_mode'] = (bool) $validated['simple_mode'];
+            $updates['operation_mode'] = $updates['simple_mode'] ? 'SIMPLE' : 'PRO';
+        }
+
         if (array_key_exists('require_student_qr_validation', $validated)) {
             $updates['require_student_qr_validation'] = (bool) $validated['require_student_qr_validation'];
         }
-        $setting->update($updates);
+        if (array_key_exists('allow_global_cp_tp_edit', $validated)) {
+            $updates['allow_global_cp_tp_edit'] = (bool) $validated['allow_global_cp_tp_edit'];
+        }
+        if (array_key_exists('global_cp_tp_deadline', $validated)) {
+            $updates['global_cp_tp_deadline'] = $validated['global_cp_tp_deadline'];
+        }
 
-        $label = $validated['operation_mode'] === 'SIMPLE' ? 'Mode Sederhana (Fleksibel)' : 'Mode Pro / Expert (Terjadwal)';
-        return redirect()->back()->with('success', "Mode operasional sistem berhasil diubah ke {$label}!");
+        if (!empty($updates)) {
+            $setting->update($updates);
+        }
+
+        $modeLabel = ($setting->operation_mode === 'SIMPLE') ? 'Mode Sederhana (Fleksibel)' : 'Mode Pro / Expert (Terjadwal)';
+        return redirect()->back()->with('success', "Pengaturan mode ({$modeLabel}) & kontrol CP–TP global berhasil diperbarui!");
     }
 
     /**

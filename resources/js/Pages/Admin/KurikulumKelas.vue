@@ -421,10 +421,11 @@
                   <div class="text-[10px] text-slate-600">{{ cls.shift_operasional }} {{ cls.tingkat ? `• ${cls.tingkat}` : '' }}</div>
                   <div
                     v-if="getOtherOwnerName(cls.id_kelas)"
-                    class="text-[10px] text-amber-300 mt-0.5 truncate"
-                    :title="`Saat ini dipegang oleh ${getOtherOwnerName(cls.id_kelas)}`"
+                    class="text-[10px] mt-0.5 truncate"
+                    :class="isSelectedTeacherSubjectProduktif ? 'text-emerald-400' : 'text-amber-300'"
+                    :title="isSelectedTeacherSubjectProduktif ? `Multi-guru produktif bersama ${getOtherOwnerName(cls.id_kelas)}` : `Saat ini dipegang oleh ${getOtherOwnerName(cls.id_kelas)}`"
                   >
-                    ⚠️ Saat ini: {{ getOtherOwnerName(cls.id_kelas) }}
+                    {{ isSelectedTeacherSubjectProduktif ? `👥 Juga diampu: ${getOtherOwnerName(cls.id_kelas)}` : `⚠️ Saat ini: ${getOtherOwnerName(cls.id_kelas)}` }}
                   </div>
                 </div>
               </label>
@@ -685,6 +686,14 @@ const selectAllFilteredClasses = () => {
   filteredClassesForModal.value.forEach((c) => ids.add(c.id_kelas));
   teacherAssignForm.kelas_ids = Array.from(ids);
 };
+
+const isSelectedTeacherSubjectProduktif = computed(() => {
+  if (!teacherAssignForm.id_mapel) return false;
+  const sub = (props.subjects || []).find((s) => Number(s.id_mapel) === Number(teacherAssignForm.id_mapel));
+  if (!sub) return false;
+  const kat = (sub.kategori_mapel || '').toLowerCase();
+  return kat.includes('kejuruan') || kat.includes('produktif') || !!sub.grup_rapor_produktif;
+});
 
 const getOtherOwnerName = (idKelas) => {
   if (!teacherAssignForm.id_mapel || !teacherAssignForm.id_guru) return null;

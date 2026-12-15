@@ -131,12 +131,12 @@ class CpTpLearningService
                 ];
             }
 
-            $hasValidFirstSubmission = AssignmentSubmission::where('id_tugas', $prev->id_tugas)
+            $prevSubmission = AssignmentSubmission::where('id_tugas', $prev->id_tugas)
                 ->where('id_siswa', $idSiswa)
                 ->whereNotNull('first_submitted_at')
-                ->exists();
+                ->first();
 
-            if (!$hasValidFirstSubmission) {
+            if (!$prevSubmission) {
                 $actionHint = in_array($prev->bentuk_bukti, ['INPUT_GURU', 'UJIAN_LIVE'], true)
                     ? "Menunggu penyelesaian/pengesahan '{$prev->judul}' oleh guru"
                     : "Kumpulkan '{$prev->judul}' terlebih dahulu";
@@ -147,6 +147,18 @@ class CpTpLearningService
                     'blocking_assignment_id' => $prev->id_tugas,
                     'via_dispensation' => false,
                 ];
+            }
+
+            if ((bool) ($prev->wajib_tuntas_kkm ?? false)) {
+                $kkmThreshold = (int) ($assignment->tp?->batas_kktp ?? $assignment->subject?->kkm ?? 75);
+                if ($prevSubmission->status !== 'DINILAI' || $prevSubmission->nilai === null || (float) $prevSubmission->nilai < $kkmThreshold) {
+                    return [
+                        'unlocked' => false,
+                        'reason' => "Prasyarat Tuntas KKM: Nilai '{$prev->judul}' harus mencapai minimal {$kkmThreshold} (atau minta dispensasi guru).",
+                        'blocking_assignment_id' => $prev->id_tugas,
+                        'via_dispensation' => false,
+                    ];
+                }
             }
         }
 

@@ -67,15 +67,18 @@
               <tr class="border-b border-slate-200 bg-slate-100">
                 <th class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase text-center w-10">No</th>
                 <th class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase">NIS</th>
-                <th class="px-4 py-3 text-[10px] font-bold text-slate-600 uppercase min-w-[180px]">Nama Siswa</th>
+                <th class="sticky left-0 z-20 bg-slate-100 px-4 py-3 text-[10px] font-bold text-slate-600 uppercase min-w-[180px] border-r border-slate-200">Nama Siswa</th>
                 <th
                   v-for="sub in legerSubjects"
                   :key="sub.id_mapel"
                   class="px-3 py-3 text-[10px] font-bold text-slate-700 uppercase text-center min-w-[110px]"
-                  :title="sub.nama_resmi !== sub.nama_singkat ? `Singkatan: ${sub.nama_singkat}` : sub.nama_resmi"
+                  :title="sub.is_grouped_produktif ? `Gabungan: ${(sub.sub_mapel_names || []).join(', ')}` : (sub.nama_resmi !== sub.nama_singkat ? `Singkatan: ${sub.nama_singkat}` : sub.nama_resmi)"
                 >
                   <div>{{ sub.nama_resmi }}</div>
-                  <div v-if="sub.nama_resmi !== sub.nama_singkat" class="text-[9px] font-normal text-indigo-500">({{ sub.nama_singkat }})</div>
+                  <div v-if="sub.is_grouped_produktif" class="text-[9px] font-bold text-emerald-600">
+                    🔗 {{ sub.total_sub_mapel }} Sub-Mapel
+                  </div>
+                  <div v-else-if="sub.nama_resmi !== sub.nama_singkat" class="text-[9px] font-normal text-indigo-500">({{ sub.nama_singkat }})</div>
                 </th>
                 <th class="px-4 py-3 text-[10px] font-bold text-slate-700 uppercase text-center bg-slate-200/60">Jumlah</th>
                 <th class="px-4 py-3 text-[10px] font-bold text-slate-700 uppercase text-center bg-slate-200/60">Rata-Rata</th>
@@ -90,14 +93,21 @@
               <tr v-for="(row, idx) in legerRows" :key="row.id_siswa" class="border-b border-slate-200 hover:bg-slate-100/50">
                 <td class="px-4 py-3 text-xs font-mono text-slate-500 text-center">{{ idx + 1 }}</td>
                 <td class="px-4 py-3 text-xs font-mono text-slate-600">{{ row.nis }}</td>
-                <td class="px-4 py-3 text-xs font-bold text-slate-900">{{ row.nama_siswa }}</td>
+                <td class="sticky left-0 z-10 px-4 py-3 text-xs font-bold text-slate-900 border-r border-slate-200" style="background: var(--card)">{{ row.nama_siswa }}</td>
                 <td
                   v-for="sub in legerSubjects"
                   :key="`${row.id_siswa}-${sub.id_mapel}`"
                   class="px-3 py-3 text-xs font-mono font-bold text-center"
                   :class="row.nilai_map[sub.id_mapel] === null ? 'text-slate-400' : (row.nilai_map[sub.id_mapel] < sub.kkm ? 'text-rose-500' : 'text-emerald-600')"
                 >
-                  {{ row.nilai_map[sub.id_mapel] ?? '-' }}
+                  <div>{{ row.nilai_map[sub.id_mapel] ?? '-' }}</div>
+                  <div
+                    v-if="sub.is_grouped_produktif && row.kelengkapan_map?.[sub.id_mapel] && row.kelengkapan_map[sub.id_mapel].filled < row.kelengkapan_map[sub.id_mapel].total"
+                    class="text-[9px] font-sans font-semibold text-amber-600"
+                    :title="`Baru ${row.kelengkapan_map[sub.id_mapel].filled} dari ${row.kelengkapan_map[sub.id_mapel].total} sub-mapel yang terisi`"
+                  >
+                    ({{ row.kelengkapan_map[sub.id_mapel].filled }}/{{ row.kelengkapan_map[sub.id_mapel].total }})
+                  </div>
                 </td>
                 <td class="px-4 py-3 text-xs font-mono font-black text-center text-slate-900 bg-slate-100/60">{{ row.jumlah }}</td>
                 <td class="px-4 py-3 text-xs font-mono font-black text-center text-indigo-600 bg-slate-100/60">{{ row.rata_rata ?? '-' }}</td>

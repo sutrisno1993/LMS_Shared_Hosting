@@ -111,6 +111,19 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
 
     // Pengaturan Kurikulum, Sekolah & Integrasi SITAB
     Route::get('/kurikulum-setting', [AdminCurriculumController::class, 'index'])->name('kurikulum-setting');
+
+    // Input & Kelola Perangkat Pembelajaran Global (CP Fase, Elemen/CP, TP, Import Excel) oleh Admin
+    Route::prefix('perangkat-pembelajaran')->name('perangkat-pembelajaran.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\AdminPerangkatController::class, 'index'])->name('index');
+        Route::post('/cp-fase', [\App\Http\Controllers\AdminPerangkatController::class, 'updateCpFase'])->name('cp-fase.update');
+        Route::post('/import-cp-tp', [\App\Http\Controllers\AdminPerangkatController::class, 'importCpTp'])->name('import-cp-tp');
+        Route::post('/cp', [\App\Http\Controllers\AdminPerangkatController::class, 'storeCp'])->name('cp.store');
+        Route::put('/cp/{id_cp}', [\App\Http\Controllers\AdminPerangkatController::class, 'updateCp'])->name('cp.update');
+        Route::delete('/cp/{id_cp}', [\App\Http\Controllers\AdminPerangkatController::class, 'destroyCp'])->name('cp.delete');
+        Route::post('/cp/{id_cp}/tp', [\App\Http\Controllers\AdminPerangkatController::class, 'storeTp'])->name('tp.store');
+        Route::put('/tp/{id_tp}', [\App\Http\Controllers\AdminPerangkatController::class, 'updateTp'])->name('tp.update');
+        Route::delete('/tp/{id_tp}', [\App\Http\Controllers\AdminPerangkatController::class, 'destroyTp'])->name('tp.delete');
+    });
     Route::post('/kurikulum-setting/mode', [AdminCurriculumController::class, 'updateOperationMode'])->name('kurikulum-setting.mode');
     Route::post('/kurikulum-kelas/handover', [AdminCurriculumController::class, 'handoverTeacher'])->name('kurikulum-kelas.handover');
     Route::post('/kurikulum-setting/school', [AdminCurriculumController::class, 'updateSettings'])->name('kurikulum-setting.school');
@@ -233,6 +246,8 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('guru')->name('guru.')->grou
     // Perangkat Pembelajaran Sederhana CP-TP & Tugas Berurutan (Menggantikan alur ATP/Bab berlapis)
     Route::prefix('perangkat-pembelajaran')->name('perangkat-pembelajaran.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'index'])->name('index');
+        Route::post('/cp-fase', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'updateCpFase'])->name('cp-fase.update');
+        Route::post('/import-cp-tp', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'importCpTp'])->name('import-cp-tp');
         Route::post('/cp', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'storeCp'])->name('cp.store');
         Route::put('/cp/{id_cp}', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'updateCp'])->name('cp.update');
         Route::delete('/cp/{id_cp}', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'destroyCp'])->name('cp.delete');

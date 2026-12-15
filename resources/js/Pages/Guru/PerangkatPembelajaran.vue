@@ -77,13 +77,82 @@
               🎯 + Ulangan Harian Lintas TP
             </button>
             <button
+              v-if="allowGlobalCpTpEdit"
+              type="button"
+              @click="downloadTemplateExcel"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 cursor-pointer"
+            >
+              📄 Download Format Excel
+            </button>
+            <label
+              v-if="allowGlobalCpTpEdit"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-all cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <span>📥 Import Excel CP–TP</span>
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="handleImportCpTp" />
+            </label>
+            <button
+              v-if="allowGlobalCpTpEdit"
               type="button"
               @click="openCpModal()"
               class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
             >
-              + Tambah Capaian Pembelajaran (CP)
+              + Tambah Elemen
             </button>
           </div>
+        </div>
+
+        <!-- Banner Status Momen Penyusunan Kerangka CP-TP Global -->
+        <div
+          v-if="selectedMapelId"
+          class="mt-4 rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+          :class="allowGlobalCpTpEdit ? 'bg-amber-500/10 border-amber-500/30 text-amber-700' : 'bg-slate-100 border-slate-200 text-slate-600'"
+        >
+          <div>
+            <strong v-if="allowGlobalCpTpEdit">🔓 Momen Penyusunan Kerangka CP, Elemen &amp; TP Global Sedang Dibuka</strong>
+            <strong v-else>🔒 Kerangka CP, Elemen &amp; TP Global Dikunci oleh Admin Kurikulum</strong>
+            <span class="block text-[11px] mt-0.5 opacity-90">
+              <template v-if="allowGlobalCpTpEdit">
+                Seluruh guru pengampu mapel ini dapat menyusun/mengimpor kerangka CP–TP bersama{{ globalCpTpDeadline ? ` (Batas: ${globalCpTpDeadline})` : '' }}.
+              </template>
+              <template v-else>
+                Kerangka CP–TP sudah baku. Anda tetap bebas mengunggah <strong>Materi Ajar</strong> &amp; mengelola <strong>Tugas/Ulangan</strong> untuk kelas Anda sendiri.
+              </template>
+            </span>
+          </div>
+        </div>
+
+        <!-- Langkah 1: Rumusan CP Umum Fase -->
+        <div v-if="selectedMapelId" class="mt-3 rounded-xl border border-slate-200 bg-slate-100 p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-black uppercase tracking-wider text-indigo-400">1️⃣ Capaian Pembelajaran (CP) Umum Fase</span>
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                :class="cpFaseText ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'"
+              >
+                {{ cpFaseText ? '✓ CP Terisi' : 'Isi CP Umum Fase terlebih dahulu' }}
+              </span>
+            </div>
+            <button
+              v-if="allowGlobalCpTpEdit"
+              type="button"
+              @click="saveCpFase"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white hover:bg-indigo-500 cursor-pointer"
+            >
+              Simpan CP
+            </button>
+          </div>
+          <textarea
+            v-if="allowGlobalCpTpEdit"
+            v-model="cpFaseText"
+            rows="2"
+            placeholder="Tuliskan rumusan CP Umum Fase mata pelajaran ini di atas daftar Elemen..."
+            class="w-full bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+          ></textarea>
+          <p v-else class="text-xs text-slate-600 whitespace-pre-line">
+            {{ cpFaseText || 'Belum ada rumusan CP Umum Fase.' }}
+          </p>
         </div>
       </div>
 
@@ -97,12 +166,12 @@
       <div v-else-if="activeView === 'perangkat'" class="space-y-6">
         <div v-if="cps.length === 0" class="rounded-2xl border border-dashed border-slate-200 p-10 text-center space-y-3" style="background: var(--card)">
           <div class="text-4xl">🧭</div>
-          <h3 class="text-base font-bold text-slate-900">Belum Ada Capaian Pembelajaran (CP) pada Periode Ini</h3>
+          <h3 class="text-base font-bold text-slate-900">Belum Ada Elemen pada CP Mapel Ini</h3>
           <p class="text-xs text-slate-500 max-w-lg mx-auto">
-            Mulai dengan menambahkan <strong>CP</strong>, unggah <strong>Materi CP</strong>, lalu tambahkan <strong>TP</strong> beserta jumlah kegiatan/penilaian berurutannya (Tugas 1 → Tugas 2 → Ulangan Harian).
+            Pastikan <strong>CP Umum Fase</strong> di atas sudah diisi, lalu tambahkan <strong>Elemen</strong>, unggah <strong>Materi</strong>, dan buat <strong>TP</strong> beserta urutan tugasnya.
           </p>
-          <button type="button" @click="openCpModal()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">
-            + Buat CP Pertama
+          <button v-if="allowGlobalCpTpEdit" type="button" @click="openCpModal()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">
+            + Tambah Elemen Pertama
           </button>
         </div>
 
@@ -116,7 +185,7 @@
                 <span v-if="cp.fase" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">Fase {{ cp.fase }}</span>
                 <span v-if="cp.sumber_acuan" class="text-[11px] text-slate-500">Acuan: {{ cp.sumber_acuan }}</span>
               </div>
-              <h3 class="text-base font-bold text-slate-900">{{ cp.judul_cp }}</h3>
+              <h3 class="text-base font-bold text-slate-900">{{ cp.elemen || cp.judul_cp }}</h3>
               <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">{{ cp.deskripsi_cp }}</p>
             </div>
 
@@ -124,13 +193,13 @@
               <button type="button" @click="openMaterialModal(cp)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30 hover:bg-sky-500/25 cursor-pointer">
                 📖 + Materi CP
               </button>
-              <button type="button" @click="openTpModal(cp)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+              <button v-if="allowGlobalCpTpEdit" type="button" @click="openTpModal(cp)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
                 🎯 + Tambah TP
               </button>
-              <button type="button" @click="openCpModal(cp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 cursor-pointer">
+              <button v-if="allowGlobalCpTpEdit" type="button" @click="openCpModal(cp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 cursor-pointer">
                 ✏️
               </button>
-              <button type="button" @click="deleteCp(cp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 cursor-pointer">
+              <button v-if="allowGlobalCpTpEdit" type="button" @click="deleteCp(cp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 cursor-pointer">
                 🗑️
               </button>
             </div>
@@ -202,10 +271,10 @@
                     >
                       ⚙️ Kelola Urutan &amp; Publikasi ({{ tp.slots.length }})
                     </button>
-                    <button type="button" @click="openTpModal(cp, tp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer">
+                    <button v-if="allowGlobalCpTpEdit" type="button" @click="openTpModal(cp, tp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer">
                       ✏️
                     </button>
-                    <button type="button" @click="deleteTp(tp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 border border-rose-500/20 text-rose-400 cursor-pointer">
+                    <button v-if="allowGlobalCpTpEdit" type="button" @click="deleteTp(tp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 border border-rose-500/20 text-rose-400 cursor-pointer">
                       🗑️
                     </button>
                   </div>
@@ -472,14 +541,14 @@
     <div v-if="cpModal.open" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <form @submit.prevent="submitCp" class="w-full max-w-lg rounded-2xl border border-slate-200 overflow-hidden shadow-2xl" style="background: var(--card)">
         <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h3 class="font-bold text-slate-900 text-sm">{{ cpModal.id_cp ? 'Edit Capaian Pembelajaran (CP)' : 'Tambah Capaian Pembelajaran (CP)' }}</h3>
+          <h3 class="font-bold text-slate-900 text-sm">{{ cpModal.id_cp ? 'Edit Elemen Pembelajaran' : 'Tambah Elemen (di bawah CP)' }}</h3>
           <button type="button" @click="cpModal.open = false" class="text-slate-500 hover:text-slate-900 font-bold cursor-pointer">✕</button>
         </div>
         <div class="p-5 space-y-3.5 max-h-[75vh] overflow-y-auto">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Kode CP *</label>
-              <input v-model="cpForm.kode_cp" required placeholder="CP-1" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
+              <label class="block text-xs font-bold text-slate-600 mb-1">Kode Elemen *</label>
+              <input v-model="cpForm.kode_cp" required placeholder="EL-1" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">Fase (Opsional)</label>
@@ -487,12 +556,12 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Judul Ringkas / Elemen CP *</label>
-            <input v-model="cpForm.judul_cp" required placeholder="Contoh: Administrasi & Konfigurasi Routing Jaringan" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Elemen *</label>
+            <input v-model="cpForm.elemen" required placeholder="Contoh: Jaringan Komputer / Proses Bisnis" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Uraian Capaian Pembelajaran *</label>
-            <textarea v-model="cpForm.deskripsi_cp" required rows="4" placeholder="Salin teks resmi CP akhir fase sesuai SK BSKAP..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900"></textarea>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Uraian Capaian Elemen *</label>
+            <textarea v-model="cpForm.deskripsi_cp" required rows="4" placeholder="Salin uraian capaian elemen sesuai SK BSKAP..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900"></textarea>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Sumber / Versi Acuan (Opsional)</label>
@@ -501,7 +570,7 @@
         </div>
         <div class="px-5 py-3.5 border-t border-slate-200 flex justify-end gap-2 bg-slate-100">
           <button type="button" @click="cpModal.open = false" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 cursor-pointer">Batal</button>
-          <button type="submit" :disabled="cpForm.processing" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white cursor-pointer">Simpan CP</button>
+          <button type="submit" :disabled="cpForm.processing" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white cursor-pointer">Simpan Elemen</button>
         </div>
       </form>
     </div>
@@ -964,6 +1033,8 @@ const props = defineProps({
   tpMatrix: Object,
   questionBanks: { type: Array, default: () => [] },
   defaultAllowedExt: { type: Array, default: () => ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'xlsx', 'zip'] },
+  allowGlobalCpTpEdit: { type: Boolean, default: false },
+  globalCpTpDeadline: { type: String, default: null },
 });
 
 const activeView = ref('perangkat');
@@ -974,6 +1045,143 @@ const ctx = reactive({
   academic_year: props.academicYear || '2026/2027',
   semester: props.semester || 'GANJIL',
 });
+
+const activeSubjectObj = computed(() => props.subjects.find(s => s.id_mapel == ctx.id_mapel) || null);
+const cpFaseText = ref(activeSubjectObj.value?.cp_fase_umum || '');
+
+const saveCpFase = () => {
+  router.post('/guru/perangkat-pembelajaran/cp-fase', {
+    id_mapel: ctx.id_mapel,
+    cp_fase_umum: cpFaseText.value,
+  }, { preserveScroll: true });
+};
+
+const downloadTemplateExcel = () => {
+  const aoa = [
+    ['Kode Elemen', 'Fase', 'Nama Elemen', 'Uraian Capaian Elemen', 'Kode TP', 'Deskripsi TP', 'KKTP', 'Jumlah Tugas'],
+    [
+      'EL-1',
+      'E',
+      'Proses Bisnis Bidang TJKT',
+      'Peserta didik mampu memahami proses bisnis pada bidang teknik jaringan komputer dan telekomunikasi.',
+      'TP-1.1',
+      'Menjelaskan tahapan proses bisnis di bidang TJKT.',
+      75,
+      2,
+    ],
+    [
+      '',
+      '',
+      '',
+      '',
+      'TP-1.2',
+      'Menganalisis peluang usaha di bidang TJKT.',
+      75,
+      1,
+    ],
+    [
+      'EL-2',
+      'E',
+      'Perkembangan Teknologi TJKT',
+      'Peserta didik mampu memahami perkembangan teknologi pada perangkat teknik jaringan komputer dan telekomunikasi.',
+      'TP-2.1',
+      'Mengidentifikasi perkembangan teknologi jaringan 3G/4G/5G dan fiber optik.',
+      75,
+      2,
+    ],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!merges'] = [
+    { s: { r: 1, c: 0 }, e: { r: 2, c: 0 } },
+    { s: { r: 1, c: 1 }, e: { r: 2, c: 1 } },
+    { s: { r: 1, c: 2 }, e: { r: 2, c: 2 } },
+    { s: { r: 1, c: 3 }, e: { r: 2, c: 3 } },
+  ];
+  ws['!cols'] = [
+    { wch: 14 },
+    { wch: 8 },
+    { wch: 30 },
+    { wch: 50 },
+    { wch: 12 },
+    { wch: 45 },
+    { wch: 8 },
+    { wch: 14 },
+  ];
+  ws['!rows'] = [{ hpt: 24 }, { hpt: 32 }, { hpt: 28 }, { hpt: 36 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Format_Elemen_TP');
+  XLSX.writeFile(wb, 'Format_Import_Elemen_TP.xlsx');
+};
+
+const handleImportCpTp = (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const wb = XLSX.read(e.target.result, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+
+    // Isi otomatis sel hasil merge (cell gabungan) agar semua baris TP di bawahnya terbaca
+    if (Array.isArray(ws['!merges'])) {
+      for (const merge of ws['!merges']) {
+        const masterAddr = XLSX.utils.encode_cell(merge.s);
+        const masterCell = ws[masterAddr];
+        if (!masterCell) continue;
+        for (let R = merge.s.r; R <= merge.e.r; ++R) {
+          for (let C = merge.s.c; C <= merge.e.c; ++C) {
+            const addr = XLSX.utils.encode_cell({ r: R, c: C });
+            if (!ws[addr]) ws[addr] = { ...masterCell };
+          }
+        }
+      }
+    }
+
+    const rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+    let lastKode = '';
+    let lastFase = '';
+    let lastElemen = '';
+    let lastDesc = '';
+
+    const rows = rawRows.map((r) => {
+      const rawKode = String(r.kode_cp || r['Kode Elemen'] || r['Kode CP'] || '').trim();
+      const rawFase = String(r.fase || r.Fase || '').trim();
+      const rawElemen = String(r.elemen || r['Nama Elemen'] || r.Elemen || '').trim();
+      const rawDesc = String(r.deskripsi_cp || r['Uraian Capaian Elemen'] || r['Deskripsi CP'] || '').trim();
+
+      if (rawKode) lastKode = rawKode;
+      if (rawFase) lastFase = rawFase;
+      if (rawElemen) lastElemen = rawElemen;
+      if (rawDesc) lastDesc = rawDesc;
+
+      const kode_cp = rawKode || lastKode || 'EL-1';
+      const elemen = rawElemen || lastElemen;
+      const judul_cp = String(r.judul_cp || r['Judul CP'] || elemen || 'Elemen Pembelajaran').trim();
+      const deskripsi_cp = rawDesc || lastDesc || judul_cp;
+
+      return {
+        elemen,
+        fase: rawFase || lastFase,
+        kode_cp,
+        judul_cp,
+        deskripsi_cp,
+        kode_tp: String(r.kode_tp || r['Kode TP'] || '').trim(),
+        deskripsi_tp: String(r.deskripsi_tp || r['Deskripsi TP'] || '').trim(),
+        batas_kktp: r.batas_kktp || r.KKTP ? Number(r.batas_kktp || r.KKTP) : null,
+        target_penilaian_sumatif: Number(r.target_penilaian_sumatif || r['Jumlah Tugas'] || 1),
+      };
+    }).filter((r) => r.kode_cp && (r.elemen || r.kode_tp));
+
+    if (!rows.length) return;
+    router.post('/guru/perangkat-pembelajaran/import-cp-tp', {
+      id_mapel: ctx.id_mapel,
+      academic_year: ctx.academic_year,
+      semester: ctx.semester,
+      rows,
+    }, { preserveScroll: true });
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = '';
+};
 
 const activeSubjectClasses = computed(() => {
   const found = props.subjects.find(s => s.id_mapel == ctx.id_mapel);
@@ -1099,6 +1307,7 @@ const cpForm = useForm({
   academic_year: '',
   semester: '',
   fase: '',
+  elemen: '',
   kode_cp: '',
   judul_cp: '',
   deskripsi_cp: '',
@@ -1111,7 +1320,8 @@ const openCpModal = (cp = null) => {
   cpForm.academic_year = ctx.academic_year;
   cpForm.semester = ctx.semester;
   cpForm.fase = cp?.fase || '';
-  cpForm.kode_cp = cp?.kode_cp || `CP-${props.cps.length + 1}`;
+  cpForm.elemen = cp?.elemen || cp?.judul_cp || '';
+  cpForm.kode_cp = cp?.kode_cp || `EL-${props.cps.length + 1}`;
   cpForm.judul_cp = cp?.judul_cp || '';
   cpForm.deskripsi_cp = cp?.deskripsi_cp || '';
   cpForm.sumber_acuan = cp?.sumber_acuan || '';

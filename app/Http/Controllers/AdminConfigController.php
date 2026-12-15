@@ -380,16 +380,33 @@ class AdminConfigController extends Controller
 
             $gradingService = new \App\Services\GradingService();
             $scoresBySubject = [];
+            $groupedColumns = [];
 
             foreach ($classSubjects as $cs) {
                 $subj = $cs->subject;
-                $officialName = $subj->nama_resmi_rapor ?: $subj->nama_mapel;
-                $legerSubjects[] = [
-                    'id_mapel' => $subj->id_mapel,
-                    'nama_singkat' => $subj->nama_mapel,
-                    'nama_resmi' => $officialName,
-                    'kkm' => (int) ($subj->kkm ?? 75),
-                ];
+                $grupName = !empty($subj->grup_rapor_produktif) ? trim((string) $subj->grup_rapor_produktif) : null;
+                $colKey = $grupName ? ('grup:' . mb_strtolower($grupName)) : ('mapel:' . $subj->id_mapel);
+
+                if (!isset($groupedColumns[$colKey])) {
+                    $officialName = $grupName ?: ($subj->nama_resmi_rapor ?: $subj->nama_mapel);
+                    $groupedColumns[$colKey] = [
+                        'col_key' => $colKey,
+                        'id_mapel' => $subj->id_mapel,
+                        'nama_singkat' => $grupName ?: $subj->nama_mapel,
+                        'nama_resmi' => $officialName,
+                        'kkm' => (int) ($subj->kkm ?? 75),
+                        'is_grouped_produktif' => (bool) $grupName,
+                        'sub_mapel_ids' => [],
+                        'sub_mapel_names' => [],
+                    ];
+                }
+
+                if (in_array((int) $subj->id_mapel, $groupedColumns[$colKey]['sub_mapel_ids'], true)) {
+                    continue;
+                }
+
+                $groupedColumns[$colKey]['sub_mapel_ids'][] = (int) $subj->id_mapel;
+                $groupedColumns[$colKey]['sub_mapel_names'][] = $subj->nama_mapel;
 
                 $calc = $tipe === 'STS'
                     ? $gradingService->calculateMidSemesterGrades($selectedKelasId, $subj->id_mapel)
@@ -400,16 +417,38 @@ class AdminConfigController extends Controller
                     $val = $tipe === 'STS' ? ($st['nilai_sts'] ?? null) : ($st['nilai_rapor'] ?? null);
                     $map[(int) $st['id_siswa']] = $val !== null ? (int) round($val) : null;
                 }
-                $scoresBySubject[$subj->id_mapel] = $map;
+                $scoresBySubject[(int) $subj->id_mapel] = $map;
             }
+
+            $legerSubjects = array_values(array_map(function ($col) {
+                $col['total_sub_mapel'] = count($col['sub_mapel_ids']);
+                return $col;
+            }, $groupedColumns));
 
             foreach ($students as $s) {
                 $nilaiMap = [];
+                $kelengkapanMap = [];
                 $sum = 0;
                 $cnt = 0;
                 foreach ($legerSubjects as $ls) {
-                    $v = $scoresBySubject[$ls['id_mapel']][$s->id_siswa] ?? null;
+                    $subScores = [];
+                    foreach ($ls['sub_mapel_ids'] as $subId) {
+                        $val = $scoresBySubject[$subId][$s->id_siswa] ?? null;
+                        if ($val !== null) {
+                            $subScores[] = $val;
+                        }
+                    }
+
+                    $filledCount = count($subScores);
+                    $totalCount = count($ls['sub_mapel_ids']);
+                    $v = $filledCount > 0 ? (int) round(array_sum($subScores) / $filledCount) : null;
+
                     $nilaiMap[$ls['id_mapel']] = $v;
+                    $kelengkapanMap[$ls['id_mapel']] = [
+                        'filled' => $filledCount,
+                        'total' => $totalCount,
+                    ];
+
                     if ($v !== null) {
                         $sum += $v;
                         $cnt++;
@@ -420,6 +459,7 @@ class AdminConfigController extends Controller
                     'nis' => $s->nis,
                     'nama_siswa' => $s->nama_siswa,
                     'nilai_map' => $nilaiMap,
+                    'kelengkapan_map' => $kelengkapanMap,
                     'jumlah' => $sum,
                     'rata_rata' => $cnt > 0 ? round($sum / $cnt, 2) : null,
                 ];

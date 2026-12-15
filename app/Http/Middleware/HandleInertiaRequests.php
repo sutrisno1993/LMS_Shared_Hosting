@@ -103,6 +103,9 @@ class HandleInertiaRequests extends Middleware
                 ],
                 'settings' => [
                     'operation_mode' => $setting?->operation_mode ?? 'PRO',
+                    'simple_mode' => (bool) ($setting?->simple_mode ?? ($setting?->operation_mode === 'SIMPLE')),
+                    'allow_global_cp_tp_edit' => (bool) ($setting?->allow_global_cp_tp_edit ?? false),
+                    'global_cp_tp_deadline' => $setting?->global_cp_tp_deadline?->format('Y-m-d'),
                     'school_level' => $setting?->school_level ?? 'SMK',
                     'academic_year' => $setting?->academic_year ?? '2026/2027',
                     'active_semester' => $setting?->active_semester ?? 'GANJIL',

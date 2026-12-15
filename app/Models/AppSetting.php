@@ -11,6 +11,9 @@ class AppSetting extends Model
     protected $fillable = [
         'branch_name',
         'operation_mode',
+        'allow_global_cp_tp_edit',
+        'global_cp_tp_deadline',
+        'simple_mode',
         'require_student_qr_validation',
         'kelas_xii_end_date',
         'pts_input_start',
@@ -39,6 +42,10 @@ class AppSetting extends Model
     ];
 
     protected $casts = [
+        'allow_global_cp_tp_edit' => 'boolean',
+        'global_cp_tp_deadline' => 'date:Y-m-d',
+        'simple_mode' => 'boolean',
+        'require_student_qr_validation' => 'boolean',
         'default_kkm' => 'integer',
         'tingkat_options' => 'array',
         'jurusan_options' => 'array',

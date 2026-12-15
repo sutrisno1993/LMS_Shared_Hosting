@@ -8,7 +8,7 @@ class Subject extends Model
 {
     protected $primaryKey = 'id_mapel';
     protected $fillable = [
-        'nama_mapel', 'nama_resmi_rapor', 'kategori_mapel', 'tingkat', 'jurusan', 'kkm',
+        'nama_mapel', 'nama_resmi_rapor', 'cp_fase_umum', 'grup_rapor_produktif', 'kategori_mapel', 'tingkat', 'jurusan', 'kkm',
         'source', 'external_ref', 'is_active',
     ];
 

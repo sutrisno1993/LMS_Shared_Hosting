@@ -462,7 +462,7 @@ const props = defineProps({
 });
 
 const page = usePage();
-const isSimpleMode = computed(() => page.props.app?.settings?.operation_mode === 'SIMPLE');
+const isSimpleMode = computed(() => !!(page.props.app?.settings?.simple_mode || page.props.app?.settings?.operation_mode === 'SIMPLE'));
 
 const resolvedNavigation = computed(() => {
   const url = page.url;
@@ -491,6 +491,7 @@ const resolvedNavigation = computed(() => {
         label: simple ? 'Kurikulum & Pengaturan' : 'Kurikulum & Jadwal',
         items: [
           { href: '/admin/kurikulum-kelas', icon: simple ? '👨‍🏫' : '🧩', label: simple ? 'Alokasi Mengajar' : 'Alokasi Mengajar & Kelas' },
+          { href: '/admin/perangkat-pembelajaran', icon: '🧭', label: 'Perangkat Pembelajaran' },
           { href: '/admin/kurikulum-setting', icon: '⚙️', label: 'Mode & Kurikulum' },
           ...(!simple ? [
             { href: '/admin/timetable', icon: '🗓️', label: 'Jadwal Pelajaran' },
@@ -503,10 +504,10 @@ const resolvedNavigation = computed(() => {
       {
         label: 'Operasional Sekolah',
         items: [
-          { href: '/admin/piket', icon: '👮', label: 'Manajemen Piket' },
+          ...(!simple ? [{ href: '/admin/piket', icon: '👮', label: 'Manajemen Piket' }] : []),
           { href: '/admin/events', icon: '🎉', label: 'Event & Libur' },
           { href: '/admin/timeline', icon: '📅', label: 'Timeline Akademik' },
-          { href: '/admin/kuesioner', icon: '⭐', label: 'Kuesioner Kinerja' },
+          ...(!simple ? [{ href: '/admin/kuesioner', icon: '⭐', label: 'Kuesioner Kinerja' }] : []),
           { href: '/admin/izin-guru', icon: '🏥', label: 'Izin & Sakit Guru' },
           { href: '/admin/reset-requests', icon: '🔑', label: 'Reset Password Guru' },
         ],
@@ -528,8 +529,8 @@ const resolvedNavigation = computed(() => {
           { href: '/admin/kehadiran-guru', icon: '📅', label: 'Kehadiran Guru' },
           ...(!simple ? [
             { href: '/admin/kepatuhan-guru', icon: '📋', label: 'Kepatuhan KBM' },
+            { href: '/admin/laporan-kasus-siswa', icon: '⚡', label: 'Laporan Kasus' },
           ] : []),
-          { href: '/admin/laporan-kasus-siswa', icon: '⚡', label: 'Laporan Kasus' },
         ],
       },
     ];
@@ -538,26 +539,28 @@ const resolvedNavigation = computed(() => {
       {
         label: 'KBM (Kegiatan Belajar Mengajar)',
         items: [
-          { href: '/guru/dashboard', icon: '📊', label: 'Dashboard' },
-          ...(!simple ? [{ href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' }] : []),
+          { href: '/guru/dashboard', icon: '📊', label: simple ? 'Mulai Mengajar' : 'Dashboard' },
+          ...(!simple ? [
+            { href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' },
+            { href: '/guru/penilaian-sejawat', icon: '🤝', label: 'Penilaian Rekan Sejawat' },
+            { href: '/guru/materi', icon: '📁', label: 'Materi Pembelajaran' },
+          ] : []),
           { href: '/guru/izin-sakit', icon: '🏥', label: 'Pengajuan Sakit / Izin' },
-          { href: '/guru/penilaian-sejawat', icon: '🤝', label: 'Penilaian Rekan Sejawat' },
           { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Jurnal Mengajar' },
-          { href: '/guru/materi', icon: '📁', label: 'Materi Pembelajaran' },
         ],
       },
-      {
+      ...(!simple ? [{
         label: 'Tugas Khusus',
         items: [
           { href: '/guru/tugas-piket', icon: '👮', label: 'Tugas Piket Harian' },
         ],
-      },
+      }] : []),
     ];
 
     guruMenu.push({
       label: 'Perangkat & Penilaian',
       items: [
-        { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: 'Perangkat Pembelajaran' },
+        { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: simple ? 'Perangkat, Materi & Tugas' : 'Perangkat Pembelajaran' },
         { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
         { href: '/guru/nilai-akhir', icon: '📋', label: 'Kelola Nilai & Rapor' },
         { href: '/guru/rapor-preview', icon: '📑', label: 'Rapor Preview' },
@@ -600,16 +603,18 @@ const resolvedNavigation = computed(() => {
             { href: '/siswa/absen-harian', icon: '📋', label: 'Input Absen Kelas', badge: 'Petugas' },
           ] : []),
           { href: '/siswa/ujian-live', icon: '📝', label: 'Ujian Live', badge: 'Asesmen' },
-          ...(!simple ? [{ href: '/siswa/scan-qr', icon: '📷', label: 'Scan QR Presensi', badge: 'Live' }] : []),
-          { href: '/siswa/materi', icon: '📁', label: 'Materi Tambahan' },
-          ...(!simple ? [{ href: '/siswa/jadwal', icon: '📅', label: 'Jadwal Kelas' }] : []),
+          ...(!simple ? [
+            { href: '/siswa/scan-qr', icon: '📷', label: 'Scan QR Presensi', badge: 'Live' },
+            { href: '/siswa/materi', icon: '📁', label: 'Materi Tambahan' },
+            { href: '/siswa/jadwal', icon: '📅', label: 'Jadwal Kelas' },
+          ] : []),
         ],
       },
       {
         label: 'Laporan',
         items: [
           { href: '/siswa/nilai', icon: '📊', label: 'Nilai & Capaian' },
-          { href: '/siswa/kuesioner', icon: '📝', label: 'Evaluasi Pembelajaran' },
+          ...(!simple ? [{ href: '/siswa/kuesioner', icon: '📝', label: 'Evaluasi Pembelajaran' }] : []),
         ],
       },
     ];

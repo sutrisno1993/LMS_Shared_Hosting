@@ -84,6 +84,9 @@
                 <div v-if="sub.nama_resmi_rapor" class="text-[11px] text-indigo-500 font-semibold mt-0.5">
                   Rapor: {{ sub.nama_resmi_rapor }}
                 </div>
+                <div v-if="sub.grup_rapor_produktif" class="text-[10px] text-emerald-600 font-bold mt-0.5">
+                  🔗 Grup 1 Nilai Produktif: {{ sub.grup_rapor_produktif }}
+                </div>
                 <div class="flex items-center gap-2 mt-0.5">
                   <span class="text-[10px] text-slate-600">Dipakai di {{ sub.class_subjects_count ?? 0 }} kelas</span>
                 </div>
@@ -164,6 +167,17 @@
             />
           </div>
 
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Grup Rapor Produktif / 1 Nilai Rapor (Opsional)</label>
+            <input
+              v-model="form.grup_rapor_produktif"
+              type="text"
+              placeholder="Contoh: Dasar-Dasar TJKT atau Konsentrasi Keahlian TKJ (samakan nama grup antar sub-mapel)"
+              class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none"
+            />
+            <p class="text-[10px] text-slate-500 mt-1">Jika beberapa sub-mapel produktif memiliki nama grup yang sama, nilainya otomatis dirata-ratakan menjadi 1 nilai di Leger &amp; Rapor.</p>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="sm:col-span-2">
               <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Mata Pelajaran *</label>
@@ -196,6 +210,17 @@
               placeholder="Contoh: Produk Kreatif dan Kewirausahaan (jika kosong, memakai nama mapel di atas)"
               class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none"
             />
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Grup Rapor Produktif / 1 Nilai Rapor (Opsional)</label>
+            <input
+              v-model="form.grup_rapor_produktif"
+              type="text"
+              placeholder="Contoh: Dasar-Dasar TJKT atau Konsentrasi Keahlian TKJ (samakan nama grup antar sub-mapel)"
+              class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none"
+            />
+            <p class="text-[10px] text-slate-500 mt-1">Jika beberapa sub-mapel produktif memiliki nama grup yang sama, nilainya otomatis dirata-ratakan menjadi 1 nilai di Leger &amp; Rapor.</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -317,6 +342,7 @@ const kategoriOptions = computed(() => page.props.app?.settings?.kategori_mapel_
 const form = useForm({
   nama_mapel: '',
   nama_resmi_rapor: '',
+  grup_rapor_produktif: '',
   kategori_mapel: 'Umum',
   tingkat: '',
   jurusan: '',
@@ -369,6 +395,7 @@ const openEditModal = (sub) => {
   editingId.value = sub.id_mapel;
   form.nama_mapel = sub.nama_mapel;
   form.nama_resmi_rapor = sub.nama_resmi_rapor || '';
+  form.grup_rapor_produktif = sub.grup_rapor_produktif || '';
   form.kategori_mapel = sub.kategori_mapel || 'Umum';
   form.tingkat = sub.tingkat || '';
   form.jurusan = sub.jurusan || '';

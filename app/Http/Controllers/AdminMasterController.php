@@ -413,6 +413,7 @@ class AdminMasterController extends Controller
         $validated = $request->validate([
             'nama_mapel' => 'required|string|max:150|unique:subjects,nama_mapel',
             'nama_resmi_rapor' => 'nullable|string|max:255',
+            'grup_rapor_produktif' => 'nullable|string|max:150',
             'kategori_mapel' => 'required|string|max:100',
             'tingkat' => 'nullable|string|max:50',
             'jurusan' => 'nullable|string|max:100',
@@ -426,6 +427,7 @@ class AdminMasterController extends Controller
             $subject = Subject::create([
                 'nama_mapel' => trim($validated['nama_mapel']),
                 'nama_resmi_rapor' => !empty($validated['nama_resmi_rapor']) ? trim($validated['nama_resmi_rapor']) : null,
+                'grup_rapor_produktif' => !empty($validated['grup_rapor_produktif']) ? trim($validated['grup_rapor_produktif']) : null,
                 'kategori_mapel' => $validated['kategori_mapel'],
                 'tingkat' => $validated['tingkat'] ?? null,
                 'jurusan' => $validated['jurusan'] ?? null,
@@ -457,6 +459,7 @@ class AdminMasterController extends Controller
         $validated = $request->validate([
             'nama_mapel' => ['required', 'string', 'max:150', Rule::unique('subjects', 'nama_mapel')->ignore($subject->id_mapel, 'id_mapel')],
             'nama_resmi_rapor' => 'nullable|string|max:255',
+            'grup_rapor_produktif' => 'nullable|string|max:150',
             'kategori_mapel' => 'required|string|max:100',
             'tingkat' => 'nullable|string|max:50',
             'jurusan' => 'nullable|string|max:100',
@@ -472,6 +475,9 @@ class AdminMasterController extends Controller
                 'nama_resmi_rapor' => array_key_exists('nama_resmi_rapor', $validated)
                     ? (!empty($validated['nama_resmi_rapor']) ? trim($validated['nama_resmi_rapor']) : null)
                     : $subject->nama_resmi_rapor,
+                'grup_rapor_produktif' => array_key_exists('grup_rapor_produktif', $validated)
+                    ? (!empty($validated['grup_rapor_produktif']) ? trim($validated['grup_rapor_produktif']) : null)
+                    : $subject->grup_rapor_produktif,
                 'kategori_mapel' => $validated['kategori_mapel'],
                 'tingkat' => $validated['tingkat'] ?? null,
                 'jurusan' => $validated['jurusan'] ?? null,
@@ -698,12 +704,16 @@ class AdminMasterController extends Controller
             }
 
             // Upsert kelas yang dipilih untuk guru & mapel ini
+            $subject = Subject::find($idMapel);
+            $isMultiGuru = $this->isProduktifSubject($subject);
+
             foreach ($kelasIds as $idKelas) {
+                $lookup = $isMultiGuru
+                    ? ['id_kelas' => $idKelas, 'id_mapel' => $idMapel, 'id_guru_mutlak' => $idGuru]
+                    : ['id_kelas' => $idKelas, 'id_mapel' => $idMapel];
+
                 ClassSubject::updateOrCreate(
-                    [
-                        'id_kelas' => $idKelas,
-                        'id_mapel' => $idMapel,
-                    ],
+                    $lookup,
                     [
                         'durasi_jp' => $durasiJp,
                         'id_guru_mutlak' => $idGuru,
@@ -719,6 +729,17 @@ class AdminMasterController extends Controller
         return redirect()->back()->with('success', "Alokasi mengajar {$guru?->nama_guru} untuk mapel {$mapel?->nama_mapel} ({$kelasIds->count()} kelas) berhasil disimpan!");
     }
 
+    private function isProduktifSubject(?Subject $subject): bool
+    {
+        if (!$subject) {
+            return false;
+        }
+        $kat = mb_strtolower((string) ($subject->kategori_mapel ?? ''));
+        return str_contains($kat, 'kejuruan')
+            || str_contains($kat, 'produktif')
+            || !empty($subject->grup_rapor_produktif);
+    }
+
     public function storeClassSubject(Request $request)
     {
         $validated = $request->validate([
@@ -728,11 +749,21 @@ class AdminMasterController extends Controller
             'id_guru_mutlak' => 'nullable|exists:teachers,id_guru',
         ]);
 
-        ClassSubject::updateOrCreate(
-            [
+        $subject = Subject::find($validated['id_mapel']);
+        $isMultiGuru = $this->isProduktifSubject($subject) && !empty($validated['id_guru_mutlak']);
+        $lookup = $isMultiGuru
+            ? [
                 'id_kelas' => $validated['id_kelas'],
                 'id_mapel' => $validated['id_mapel'],
-            ],
+                'id_guru_mutlak' => $validated['id_guru_mutlak'],
+            ]
+            : [
+                'id_kelas' => $validated['id_kelas'],
+                'id_mapel' => $validated['id_mapel'],
+            ];
+
+        ClassSubject::updateOrCreate(
+            $lookup,
             [
                 'durasi_jp' => $validated['durasi_jp'],
                 'id_guru_mutlak' => $validated['id_guru_mutlak'] ?? null,
