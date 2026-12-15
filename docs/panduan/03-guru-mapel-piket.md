@@ -47,4 +47,3 @@ Menu: **Mulai Mengajar / Dashboard** (`/guru/dashboard`)
    - **Rumus Rapor Bayangan (STS):** `10% Absensi Sesi + 60% NH + 30% PTS`.
    - **Rumus Rapor Akhir (SAS):** `60% NH + 15% PTS + 25% PAS`.
 3. **Ekspor & Pengajuan:** Unduh **Daftar Nilai Rapor Bayangan / Rapor Akhir (`.xlsx`)** atau ajukan rapor ke Wali Kelas/Admin.
-4. *(Khusus Mode Pro)* Guru yang dijadwalkan piket memiliki menu **Tugas Piket Harian** (`/guru/tugas-piket`), dan seluruh guru mengisi **Penilaian Rekan Sejawat** (`/guru/penilaian-sejawat`) saat periode evaluasi dibuka.

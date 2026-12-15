@@ -1,6 +1,6 @@
-# Panduan Penggunaan LMS SMK 11 Maret (Mode Sederhana & Mode Pro)
+# Panduan Penggunaan LMS SMK 11 Maret
 
-Dokumentasi operasional ini disusun per role sesuai pembaruan terbaru sistem (fokus pada **Mode Sederhana: Administrasi Pembelajaran & Asesmen Penilaian**, **CP Umum Fase → Elemen → TP**, **Multi-Guru Mapel Produktif**, dan **Link Pengisian Bersama**).
+Dokumentasi operasional ini disusun per role sesuai alur **Administrasi Pembelajaran & Asesmen Penilaian** (**CP Umum Fase → Elemen → TP**, **Multi-Guru Mapel Produktif**, dan **Link Pengisian Bersama**).
 
 ---
 

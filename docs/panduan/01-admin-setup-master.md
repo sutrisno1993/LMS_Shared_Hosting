@@ -4,18 +4,15 @@
 
 ---
 
-## Langkah 1 — Pengaturan Mode, Tahun Ajaran & Semester
+## Langkah 1 — Pengaturan Tahun Ajaran, Semester & KKM
 Menu: **Kurikulum & Pengaturan → Mode & Kurikulum** (`/admin/kurikulum-setting`)
-1. Pilih **Mode Operasional**:
-   - **⚡ Mode Sederhana (Direkomendasikan):** Fokus pada alur Guru ↔ Kelas ↔ Mapel, perangkat pembelajaran, tugas, dan penilaian rapor tanpa kerumitan jadwal JP mingguan, piket, atau kuesioner.
-   - **🚀 Mode Pro / Expert:** Mengaktifkan jadwal pelajaran mingguan (JP), guru piket, kuesioner, dan validasi QR.
-2. Atur **Tahun Ajaran** (misal `2026/2027`), **Semester Aktif** (`GANJIL`/`GENAP`), dan **KKM Default** (`75`).
-3. Atur toggle **Scan QR Siswa** sesuai kebijakan sekolah (dapat dimatikan agar saat guru klik *Mulai Mengajar* otomatis tercatat `HADIR`).
+1. Atur **Tahun Ajaran** (misal `2026/2027`), **Semester Aktif** (`GANJIL`/`GENAP`), dan **KKM Default** (`75`).
+2. Atur toggle **Scan QR Siswa** sesuai kebijakan sekolah (dapat dimatikan agar saat guru klik *Mulai Mengajar* otomatis tercatat `HADIR`).
 
 ## Langkah 2 — Master Guru
 Menu: **Data Master → Master Guru** (`/admin/guru`)
 - Pastikan setiap guru memiliki **Nama Lengkap** dan **No. HP / WhatsApp** yang valid (dipakai untuk login guru).
-- Tandai status **Honorer** / **Struktural (Level 1 / Level 2)** jika menggunakan fitur rekap performa & kuesioner di Mode Pro.
+- Tandai status **Honorer** / **Struktural (Level 1 / Level 2)** sesuai jabatan guru bila diperlukan untuk rekap data guru.
 
 ## Langkah 3 — Master Kelas
 Menu: **Data Master → Master Kelas** (`/admin/kelas`)
@@ -42,7 +39,8 @@ Menu: **Kurikulum & Pengaturan → Alokasi Mengajar** (`/admin/kurikulum-kelas`)
 
 ## Langkah 7 — Membuka Sesi Pengisian Bersama (CP → Elemen → TP)
 Menu: **Kurikulum & Pengaturan → Mode & Kurikulum** (`/admin/kurikulum-setting`)
-1. Pada kartu **📚 Momen Penyusunan Kerangka CP, Elemen & TP Global**, isi tanggal batas (opsional) lalu klik **🔓 Buka Penyusunan Global**.
+1. Pada kartu **📚 Momen Penyusunan Kerangka CP, Elemen & TP Global**, atur **rentang tanggal (`Tanggal Mulai` s.d. `Tanggal Selesai`)** lalu klik **Simpan Tanggal** (opsional — jika diisi, link otomatis hanya terbuka pada rentang tanggal tersebut).
+2. Klik **🔓 Buka Penyusunan Global**.
 2. Salin **🔗 Link Pengisian Bersama** (`/pengisian-bersama/{token}`) dengan tombol **📋 Salin Link** dan bagikan ke grup guru.
 3. Guru dapat mengisi langsung tanpa login, atau Admin juga dapat mengisi/mengedit kapan saja lewat menu **🧭 Perangkat Pembelajaran** (`/admin/perangkat-pembelajaran`).
 4. Setelah progres mencapai **100%**, klik **🔒 Tutup & Kunci CP–TP** agar kerangka baku terkunci aman.

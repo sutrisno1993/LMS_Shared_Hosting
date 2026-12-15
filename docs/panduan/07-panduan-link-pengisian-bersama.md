@@ -12,7 +12,7 @@ Panduan ini khusus membahas alur teknis dari awal hingga selesai untuk **acara p
 
 1. Login sebagai **Admin**, lalu buka menu **Kurikulum & Pengaturan → Mode & Kurikulum** (`/admin/kurikulum-setting`).
 2. Gulir ke kartu **📚 Momen Penyusunan Kerangka CP, Elemen & TP Global**.
-3. *(Opsional)* Isi kolom tanggal batas pengisian di sebelah tombol.
+3. *(Opsional)* Isi **Rentang Tanggal (`Tanggal Mulai` s.d. `Tanggal Selesai`)** lalu klik **Simpan Tanggal**. Jika diisi, link pengisian bersama otomatis hanya aktif pada rentang tanggal tersebut (di luar tanggal itu, halaman otomatis terkunci).
 4. Klik tombol **🔓 Buka Penyusunan Global**.
    - Status akan berubah menjadi **`🔓 SEDANG DIBUKA BERSAMA`**.
 5. Di bawah kartu tersebut akan tampil kotak **🔗 Link Pengisian Bersama**:
