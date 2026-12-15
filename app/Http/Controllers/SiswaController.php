@@ -443,37 +443,113 @@ class SiswaController extends Controller
         if ($siswa && $siswa->id_kelas) {
             $classSubjects = \App\Models\ClassSubject::with(['subject', 'guruMutlak'])
                 ->where('id_kelas', $siswa->id_kelas)
-                ->get();
+                ->get()
+                ->filter(fn ($cs) => $cs->subject !== null)
+                ->groupBy('id_mapel');
 
             $gradingService = new \App\Services\GradingService();
 
-            foreach ($classSubjects as $cs) {
-                // Tentukan guru untuk mapel ini
-                $idGuru = $cs->id_guru_mutlak;
-                $guru = $cs->guruMutlak;
+            foreach ($classSubjects as $idMapel => $group) {
+                $cs = $group->first();
+                $guruNames = $group->map(fn ($row) => $row->guruMutlak?->nama_guru)
+                    ->filter()
+                    ->unique()
+                    ->values();
 
-                if (!$idGuru) {
+                if ($guruNames->isEmpty()) {
                     $timetableEntry = \App\Models\Timetable::with('teacher')
-                        ->where('id_class_subject', $cs->id_class_subject)
+                        ->whereIn('id_class_subject', $group->pluck('id_class_subject'))
                         ->whereNotNull('id_guru')
                         ->first();
-                    if ($timetableEntry) {
-                        $idGuru = $timetableEntry->id_guru;
-                        $guru = $timetableEntry->teacher;
+                    if ($timetableEntry?->teacher) {
+                        $guruNames->push($timetableEntry->teacher->nama_guru);
                     }
                 }
 
+                $guruDisplay = $guruNames->isNotEmpty() ? $guruNames->implode(', ') : 'Unknown';
+                $mapelKkm = (int) ($cs->subject->kkm ?? $defaultKkm);
+
                 // Hitung nilai akhir semester via GradingService
-                $endGrades = $gradingService->calculateEndSemesterGrades($siswa->id_kelas, $cs->id_mapel);
+                $endGrades = $gradingService->calculateEndSemesterGrades($siswa->id_kelas, $idMapel);
                 $studentEndGrade = collect($endGrades['students'])->firstWhere('id_siswa', $siswa->id_siswa);
 
                 // Hitung nilai tengah semester via GradingService
-                $midGrades = $gradingService->calculateMidSemesterGrades($siswa->id_kelas, $cs->id_mapel);
+                $midGrades = $gradingService->calculateMidSemesterGrades($siswa->id_kelas, $idMapel);
                 $studentMidGrade = collect($midGrades['students'])->firstWhere('id_siswa', $siswa->id_siswa);
 
                 // TP progress breakdown
-                $tpProgressData = $gradingService->calculateStudentTpProgress($siswa->id_siswa, $cs->id_mapel);
+                $tpProgressData = $gradingService->calculateStudentTpProgress($siswa->id_siswa, $idMapel);
                 $tpProgressList = $tpProgressData['tps'] ?? [];
+
+                // Rincian Tugas & Penilaian per Mapel (Tugas 1, Tugas 2, Ulangan, dll.)
+                $assignments = \App\Models\Assignment::with([
+                    'tp:id_tp,kode_tp,deskripsi_tp,batas_kktp',
+                    'slot:id_slot,urutan,jenis_kegiatan',
+                ])
+                    ->where('id_kelas', $siswa->id_kelas)
+                    ->where('id_mapel', $idMapel)
+                    ->where('status', '<>', 'DRAFT')
+                    ->orderBy('urutan_tp')
+                    ->orderBy('id_tugas')
+                    ->get();
+
+                $submissionsByTask = $assignments->isNotEmpty()
+                    ? \App\Models\AssignmentSubmission::where('id_siswa', $siswa->id_siswa)
+                        ->whereIn('id_tugas', $assignments->pluck('id_tugas'))
+                        ->get()
+                        ->keyBy('id_tugas')
+                    : collect();
+
+                $emptyCount = 0;
+                $belowKkmCount = 0;
+                $waitingGradeCount = 0;
+
+                $tasksDetail = $assignments->map(function ($task) use ($submissionsByTask, $mapelKkm, &$emptyCount, &$belowKkmCount, &$waitingGradeCount) {
+                    $sub = $submissionsByTask->get($task->id_tugas);
+                    $kktp = (int) ($task->tp?->batas_kktp ?? $mapelKkm);
+                    $isSubmitted = $sub && ($sub->first_submitted_at !== null || $sub->submitted_at !== null || $sub->nilai !== null);
+                    $nilai = ($sub && $sub->nilai !== null) ? (float) $sub->nilai : null;
+
+                    if (!$isSubmitted) {
+                        $statusKey = 'KOSONG';
+                        $statusLabel = 'Belum Dikerjakan / Kosong';
+                        $emptyCount++;
+                    } elseif ($sub->status !== 'DINILAI' && $nilai === null) {
+                        $statusKey = 'MENUNGGU_NILAI';
+                        $statusLabel = 'Menunggu Koreksi Guru';
+                        $waitingGradeCount++;
+                    } elseif ($nilai !== null && $nilai < $kktp) {
+                        $statusKey = 'DIBAWAH_KKM';
+                        $statusLabel = 'Di Bawah KKM (Perlu Remedial)';
+                        $belowKkmCount++;
+                    } else {
+                        $statusKey = 'TUNTAS';
+                        $statusLabel = 'Tuntas';
+                    }
+
+                    return [
+                        'id_tugas' => (int) $task->id_tugas,
+                        'judul' => $task->judul,
+                        'kode_tp' => $task->tp?->kode_tp ?? 'Lintas TP',
+                        'deskripsi_tp' => $task->tp?->deskripsi_tp,
+                        'jenis_kegiatan' => $task->jenis_kegiatan ?? $task->slot?->jenis_kegiatan ?? 'TUGAS',
+                        'fungsi_asesmen' => $task->fungsi_asesmen ?? 'SUMATIF',
+                        'kktp' => $kktp,
+                        'nilai' => $nilai !== null ? (int) round($nilai) : null,
+                        'status_key' => $statusKey,
+                        'status_label' => $statusLabel,
+                        'catatan_guru' => $sub?->catatan_guru,
+                        'deadline_display' => $task->deadline ? $task->deadline->format('d M Y H:i') : 'Tanpa Batas',
+                    ];
+                })->values();
+
+                // Cek juga jika nilai STS atau SAS yang sudah diisi ternyata di bawah KKM
+                if ($studentMidGrade && $studentMidGrade['sts'] !== null && (float) $studentMidGrade['sts'] < $mapelKkm) {
+                    $belowKkmCount++;
+                }
+                if ($studentEndGrade && $studentEndGrade['sas'] !== null && (float) $studentEndGrade['sas'] < $mapelKkm) {
+                    $belowKkmCount++;
+                }
 
                 // Generate deskripsi capaian dinamis berbahasa positif
                 $desc = $tpProgressData['deskripsi_draft'] ?? '';
@@ -491,9 +567,15 @@ class SiswaController extends Controller
 
                 $nilaiList[] = [
                     'id' => $cs->id_class_subject,
-                    'nama' => $cs->subject->nama_mapel ?? 'Unknown',
-                    'guru' => $guru->nama_guru ?? 'Unknown',
-                    'kkm' => $cs->subject->kkm ?? $defaultKkm,
+                    'id_mapel' => (int) $idMapel,
+                    'nama' => $cs->subject->nama_resmi_rapor ?: ($cs->subject->nama_mapel ?? 'Unknown'),
+                    'guru' => $guruDisplay,
+                    'kkm' => $mapelKkm,
+                    'empty_count' => $emptyCount,
+                    'below_kkm_count' => $belowKkmCount,
+                    'waiting_grade_count' => $waitingGradeCount,
+                    'has_warning' => ($emptyCount > 0 || $belowKkmCount > 0),
+                    'tasks' => $tasksDetail,
                     'mid' => [
                         'absensi' => $studentMidGrade ? $studentMidGrade['absensi'] : 100,
                         'formatif' => $studentMidGrade ? $studentMidGrade['formatif'] : null,

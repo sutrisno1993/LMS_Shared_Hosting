@@ -8,21 +8,64 @@
   >
     <div class="max-w-5xl mx-auto space-y-6">
 
-      <!-- Header -->
-      <div class="flex items-center justify-between border-b border-slate-200 pb-4">
-        <h2 class="text-lg font-bold text-slate-900">Nilai Akademik Anda</h2>
-        <span class="text-xs text-slate-600">TA {{ academicYear }} ({{ currTerms.curriculum_badge }})</span>
+      <!-- Header + Filter Cepat -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Nilai Akademik Anda</h2>
+          <span class="text-xs text-slate-600">TA {{ academicYear }} ({{ currTerms.curriculum_badge }}) — Klik kartu mapel untuk melihat rincian Tugas 1, Tugas 2, &amp; TP</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            @click="activeFilter = 'ALL'"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer"
+            :class="activeFilter === 'ALL' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-100 text-slate-700 border-slate-200'"
+          >
+            Semua ({{ nilaiList.length }})
+          </button>
+          <button
+            type="button"
+            @click="activeFilter = 'KOSONG'"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer"
+            :class="activeFilter === 'KOSONG' ? 'bg-amber-600 text-white border-amber-600' : 'bg-slate-100 text-amber-600 border-slate-200'"
+          >
+            ⚠️ Ada Tugas Kosong ({{ countWithEmpty }})
+          </button>
+          <button
+            type="button"
+            @click="activeFilter = 'DIBAWAH_KKM'"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer"
+            :class="activeFilter === 'DIBAWAH_KKM' ? 'bg-rose-600 text-white border-rose-600' : 'bg-slate-100 text-rose-500 border-slate-200'"
+          >
+            📉 Di Bawah KKM ({{ countBelowKkm }})
+          </button>
+        </div>
       </div>
 
       <!-- Detail Nilai per Mapel -->
       <div class="space-y-4">
-        <div v-for="mapel in nilaiList" :key="mapel.id"
-             class="rounded-2xl border border-slate-200 overflow-hidden transition-all hover:border-indigo-500/20"
+        <div v-for="mapel in filteredNilaiList" :key="mapel.id"
+             class="rounded-2xl border overflow-hidden transition-all"
+             :class="mapel.has_warning ? 'border-amber-500/40' : 'border-slate-200 hover:border-indigo-500/20'"
              style="background: var(--card)">
           
-          <div class="px-5 py-4 border-b border-slate-200 flex items-start justify-between cursor-pointer hover:bg-slate-100" @click="mapel.expanded = !mapel.expanded">
-            <div class="space-y-1">
-              <h3 class="font-bold text-base text-slate-900 hover:text-indigo-400 transition-colors">{{ mapel.nama }}</h3>
+          <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:bg-slate-100" @click="mapel.expanded = !mapel.expanded">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-bold text-base text-slate-900 hover:text-indigo-400 transition-colors">{{ mapel.nama }}</h3>
+                <span v-if="mapel.empty_count > 0" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                  ⚠️ {{ mapel.empty_count }} Tugas Kosong
+                </span>
+                <span v-if="mapel.below_kkm_count > 0" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500/15 text-rose-500 border border-rose-500/30">
+                  📉 {{ mapel.below_kkm_count }} Di Bawah KKM
+                </span>
+                <span v-if="mapel.waiting_grade_count > 0" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30">
+                  ⏳ {{ mapel.waiting_grade_count }} Menunggu Nilai
+                </span>
+                <span v-if="!mapel.has_warning && (mapel.tasks?.length || 0) > 0 && mapel.waiting_grade_count === 0" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                  ✓ Semua Tuntas
+                </span>
+              </div>
               <p class="text-xs text-slate-600">Guru: {{ mapel.guru }} | KKM: <span class="text-indigo-400 font-bold">{{ mapel.kkm }}</span></p>
             </div>
             
@@ -101,6 +144,73 @@
                   <div class="bg-black/20 p-2 rounded">
                     <span class="block text-[8px] text-slate-500 uppercase">Absensi ({{ endWeights.bobot_absensi }}%)</span>
                     <span class="font-bold text-slate-700">{{ endWeights.bobot_absensi > 0 ? (mapel.end?.absensi ?? 100) + '%' : '-' }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rincian Per Tugas & Ulangan (Tugas 1, Tugas 2, dst.) -->
+            <div class="pt-4 border-t border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-slate-600 text-[10px] uppercase tracking-wider">
+                  📝 Rincian Penilaian per Tugas ({{ mapel.tasks?.length || 0 }} Tugas)
+                </h4>
+                <a
+                  v-if="mapel.empty_count > 0 || mapel.below_kkm_count > 0"
+                  :href="`/siswa/tugas?id_mapel=${mapel.id_mapel}`"
+                  class="px-3 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white"
+                >
+                  Kerjakan / Perbaiki Tugas →
+                </a>
+              </div>
+
+              <div v-if="!mapel.tasks || mapel.tasks.length === 0" class="text-xs text-slate-500 italic bg-slate-100 px-4 py-3 rounded-xl border border-slate-200">
+                Belum ada tugas yang dipublikasikan oleh guru pada mata pelajaran ini.
+              </div>
+
+              <div v-else class="space-y-2">
+                <div
+                  v-for="t in mapel.tasks"
+                  :key="t.id_tugas"
+                  class="rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-100"
+                  :class="t.status_key === 'KOSONG' ? 'border-amber-500/40' : (t.status_key === 'DIBAWAH_KKM' ? 'border-rose-500/40' : 'border-slate-200')"
+                >
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-black bg-indigo-600 text-white font-mono">{{ t.kode_tp }}</span>
+                      <span class="font-bold text-xs text-slate-900">{{ t.judul }}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-200 text-slate-700">{{ t.jenis_kegiatan }}</span>
+                      <span class="text-[10px] text-slate-500">KKTP: {{ t.kktp }}</span>
+                    </div>
+                    <div v-if="t.catatan_guru" class="text-[11px] text-slate-600 italic">Catatan guru: {{ t.catatan_guru }}</div>
+                    <div class="text-[10px] text-slate-500">Batas: {{ t.deadline_display }}</div>
+                  </div>
+
+                  <div class="flex items-center gap-2.5 shrink-0">
+                    <span
+                      v-if="t.status_key === 'KOSONG'"
+                      class="px-2.5 py-1 text-[10px] font-black rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/30"
+                    >
+                      ⚠️ Belum Dikerjakan / Kosong
+                    </span>
+                    <span
+                      v-else-if="t.status_key === 'MENUNGGU_NILAI'"
+                      class="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-sky-500/15 text-sky-500 border border-sky-500/30"
+                    >
+                      ⏳ Menunggu Nilai
+                    </span>
+                    <span
+                      v-else-if="t.status_key === 'DIBAWAH_KKM'"
+                      class="px-2.5 py-1 text-[10px] font-black rounded-lg bg-rose-500/15 text-rose-500 border border-rose-500/30"
+                    >
+                      🔴 {{ t.nilai }} (Di Bawah KKM {{ t.kktp }})
+                    </span>
+                    <span
+                      v-else
+                      class="px-2.5 py-1 text-[10px] font-black rounded-lg bg-emerald-500/15 text-emerald-500 border border-emerald-500/30"
+                    >
+                      🟢 {{ t.nilai }} (Tuntas)
+                    </span>
                   </div>
                 </div>
               </div>
@@ -191,6 +301,20 @@ const navigation = [
 ];
 
 const nilaiList = ref([]);
+const activeFilter = ref('ALL');
+
+const countWithEmpty = computed(() => nilaiList.value.filter(n => n.empty_count > 0).length);
+const countBelowKkm = computed(() => nilaiList.value.filter(n => n.below_kkm_count > 0).length);
+
+const filteredNilaiList = computed(() => {
+  if (activeFilter.value === 'KOSONG') {
+    return nilaiList.value.filter(n => n.empty_count > 0);
+  }
+  if (activeFilter.value === 'DIBAWAH_KKM') {
+    return nilaiList.value.filter(n => n.below_kkm_count > 0);
+  }
+  return nilaiList.value;
+});
 
 watch(() => props.nilaiList, (newVal) => {
   if (newVal) {
