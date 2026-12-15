@@ -41,6 +41,10 @@ class JakartaUpdateTeacherPhoneNumbersSeeder extends Seeder
             'WIDJAYANTI' => '085880209972',
             'WIDONI SANTOSO' => '087889255259',
             'WISNU NARA UTAMA' => '08158133530',
+            'SUHARNO' => '081316523015',
+            'TAMAN SASTRA' => '081384395825',
+            'SAMSUL HUDA' => '08128067454',
+            'SUTRISNO' => '085725424166',
         ];
 
         $teachers = DB::table('teachers')->get(['id_guru', 'nama_guru']);
