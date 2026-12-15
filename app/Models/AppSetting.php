@@ -68,7 +68,8 @@ class AppSetting extends Model
         if (!$setting) {
             $setting = static::create([
                 'branch_name' => 'LMS 11 Maret',
-                'operation_mode' => 'PRO',
+                'operation_mode' => 'SIMPLE',
+                'simple_mode' => true,
                 'school_level' => 'SMK',
                 'academic_year' => '2026/2027',
                 'active_semester' => 'GANJIL',

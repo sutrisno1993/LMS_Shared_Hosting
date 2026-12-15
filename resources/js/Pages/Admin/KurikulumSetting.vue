@@ -35,7 +35,7 @@
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:w-[430px] flex-shrink-0">
+        <div v-if="isOwner" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:w-[430px] flex-shrink-0">
           <button
             type="button"
             @click="switchMode('SIMPLE')"
@@ -67,6 +67,9 @@
             </div>
             <div class="text-[10px] mt-1 opacity-80">Terikat Timetable, JP, Piket &amp; QR</div>
           </button>
+        </div>
+        <div v-else class="px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs font-bold text-emerald-500 flex-shrink-0">
+          🔒 Mode Dikunci ke Mode Sederhana oleh Pengelola Utama
         </div>
       </div>
 
@@ -568,7 +571,7 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { Head, useForm, router } from '@inertiajs/vue3';
+import { Head, useForm, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
 
@@ -626,6 +629,8 @@ const submitSitabToken = () => {
   tokenForm.post('/admin/kurikulum-setting/sitab-token', { preserveScroll: true });
 };
 
+const page = usePage();
+const isOwner = computed(() => !!page.props.auth?.user?.is_owner);
 const activeTab = ref('curriculum');
 const isSwitchingMode = ref(false);
 const currentMode = computed(() => props.setting?.operation_mode || 'PRO');

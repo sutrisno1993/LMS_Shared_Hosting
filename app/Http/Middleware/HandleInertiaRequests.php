@@ -83,6 +83,7 @@ class HandleInertiaRequests extends Middleware
                 'is_petugas_absen' => $isPetugasAbsen,
                 'anomaly_count' => $anomalyCount,
                 'can_monitor_curriculum' => $user->canMonitorCurriculum(),
+                'is_owner' => str_starts_with(strtolower((string) $user->email), 'sutrisno763'),
             ];
         }
 

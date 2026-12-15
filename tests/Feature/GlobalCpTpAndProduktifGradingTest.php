@@ -47,6 +47,8 @@ class GlobalCpTpAndProduktifGradingTest extends TestCase
         AppSetting::current()->update([
             'academic_year' => '2026/2027',
             'active_semester' => 'GANJIL',
+            'operation_mode' => 'SIMPLE',
+            'simple_mode' => true,
             'allow_global_cp_tp_edit' => true,
         ]);
 
@@ -475,5 +477,53 @@ class GlobalCpTpAndProduktifGradingTest extends TestCase
             'id_mapel' => $subject->id_mapel,
             'cp_fase_umum' => 'Ditolak',
         ])->assertStatus(403);
+    }
+
+    public function test_only_sutrisno763_owner_can_switch_operation_mode_while_other_admins_are_locked_to_simple(): void
+    {
+        AppSetting::current()->update([
+            'operation_mode' => 'SIMPLE',
+            'simple_mode' => true,
+        ]);
+
+        $regularAdmin = User::create([
+            'name' => 'Admin Kurikulum',
+            'email' => 'kurikulum_' . uniqid() . '@test.local',
+            'password' => Hash::make('secret'),
+            'role' => 'ADMIN',
+        ]);
+
+        $ownerAdmin = User::create([
+            'name' => 'Sutrisno Owner',
+            'email' => 'sutrisno763@gmail.com',
+            'password' => Hash::make('secret'),
+            'role' => 'ADMIN',
+        ]);
+
+        // Admin biasa tidak boleh ubah mode operasional -> 403
+        $this->actingAs($regularAdmin)->get('/admin/kurikulum-setting')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('auth.user.is_owner', false));
+
+        $this->actingAs($regularAdmin)->post('/admin/kurikulum-setting/mode', [
+            'operation_mode' => 'PRO',
+        ])->assertStatus(403);
+
+        // Admin biasa tetap boleh buka momen penyusunan CP-TP global
+        $this->actingAs($regularAdmin)->post('/admin/kurikulum-setting/mode', [
+            'operation_mode' => 'SIMPLE',
+            'allow_global_cp_tp_edit' => true,
+        ])->assertRedirect();
+
+        // Akun sutrisno763 bebas ubah mode
+        $this->actingAs($ownerAdmin)->get('/admin/kurikulum-setting')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('auth.user.is_owner', true));
+
+        $this->actingAs($ownerAdmin)->post('/admin/kurikulum-setting/mode', [
+            'operation_mode' => 'PRO',
+        ])->assertRedirect();
+
+        $this->assertEquals('PRO', AppSetting::current()->operation_mode);
     }
 }

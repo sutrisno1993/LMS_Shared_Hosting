@@ -7,6 +7,7 @@ use App\Models\CurriculumProfile;
 use App\Models\DataSyncLog;
 use App\Services\SitabSyncService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -106,9 +107,11 @@ class AdminCurriculumController extends Controller
         ]);
 
         $setting = AppSetting::current();
-        if (empty($validated['operation_mode'])) {
-            $validated['operation_mode'] = $setting->operation_mode ?? 'PRO';
+        $isOwner = str_starts_with(strtolower((string) (Auth::user()?->email ?? '')), 'sutrisno763');
+        if (!$isOwner || empty($validated['operation_mode'])) {
+            $validated['operation_mode'] = $setting->operation_mode ?? 'SIMPLE';
         }
+        $validated['simple_mode'] = $validated['operation_mode'] === 'SIMPLE';
         $setting->update($validated);
 
         return redirect()->back()->with('success', 'Pengaturan sekolah, tahun ajaran, dan opsi master berhasil disimpan!');
@@ -129,14 +132,27 @@ class AdminCurriculumController extends Controller
         ]);
 
         $setting = AppSetting::current();
+        $isOwner = str_starts_with(strtolower((string) (Auth::user()?->email ?? '')), 'sutrisno763');
+        $currentMode = $setting->operation_mode ?? 'SIMPLE';
         $updates = [];
 
         if (array_key_exists('operation_mode', $validated) && $validated['operation_mode'] !== null) {
-            $updates['operation_mode'] = $validated['operation_mode'];
-            $updates['simple_mode'] = $validated['operation_mode'] === 'SIMPLE';
+            if ($validated['operation_mode'] !== $currentMode && !$isOwner) {
+                abort(403, 'Hanya akun pengelola utama (sutrisno763) yang dapat mengubah Mode Operasional LMS.');
+            }
+            if ($isOwner) {
+                $updates['operation_mode'] = $validated['operation_mode'];
+                $updates['simple_mode'] = $validated['operation_mode'] === 'SIMPLE';
+            }
         } elseif (array_key_exists('simple_mode', $validated)) {
-            $updates['simple_mode'] = (bool) $validated['simple_mode'];
-            $updates['operation_mode'] = $updates['simple_mode'] ? 'SIMPLE' : 'PRO';
+            $targetMode = $validated['simple_mode'] ? 'SIMPLE' : 'PRO';
+            if ($targetMode !== $currentMode && !$isOwner) {
+                abort(403, 'Hanya akun pengelola utama (sutrisno763) yang dapat mengubah Mode Operasional LMS.');
+            }
+            if ($isOwner) {
+                $updates['simple_mode'] = (bool) $validated['simple_mode'];
+                $updates['operation_mode'] = $targetMode;
+            }
         }
 
         if (array_key_exists('require_student_qr_validation', $validated)) {
