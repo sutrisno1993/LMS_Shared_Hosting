@@ -1,48 +1,50 @@
-# 03. Panduan Guru Mapel & Guru Piket
+# 03 — Panduan Guru Mata Pelajaran
+
+Panduan lengkap untuk Guru Mapel mulai dari sesi pengisian perangkat bersama hingga input nilai rapor.
 
 ---
 
-## A. Alur Mengajar Guru Mapel
-
-### 1. Memulai Sesi KBM (`/guru/dashboard`)
-- **Mode Sederhana:** Pilih **Kelas** dan **Mata Pelajaran** yang Anda ampu pada hari itu, lalu klik **Masuk Kelas**.
-- **Mode Pro / Expert:** Klik tombol **Mulai Mengajar** pada jadwal sesi hari ini.
-  - Jika admin mengaktifkan **Wajib Scan QR Siswa**, sistem menampilkan QR Code untuk di-scan oleh siswa agar status guru menjadi `HADIR`.
-  - Jika admin mematikan fitur Scan QR, sesi langsung **AKTIF** dan Anda otomatis tercatat **HADIR**.
-
-### 2. Mengisi Presensi & Jurnal KBM
-1. Di halaman **Sesi KBM Aktif**, pilih CP/TP/Materi atau Tugas Fokus yang sedang dibahas.
-2. Periksa daftar kehadiran siswa (otomatis mewarisi status Absensi Harian pagi seperti Sakit/Izin/Terlambat). Ubah hanya siswa yang statusnya berbeda.
-3. Isi **Ringkasan Materi / Catatan KBM**, lalu klik **💾 Simpan Presensi & Jurnal**.
-   - **Auto-Fill Absen Harian:** Jika kelas belum mengisi absensi harian hari itu, sistem otomatis mengisikan absensi harian siswa berdasarkan presensi sesi Anda (tanpa menimpa catatan Piket/Wali Kelas jika sudah ada).
-4. Jika kelas selesai, klik **Akhiri Sesi KBM (Selesai)** agar kunci navigasi samping terbuka kembali.
+## Bagian A — Sesi Pengisian Bersama (Sebelum KBM / Rapat Kurikulum)
+Saat Admin membagikan **Link Pengisian Bersama** (`/pengisian-bersama/{token}`):
+1. Buka link tersebut di browser HP/Laptop (tidak perlu login akun guru).
+2. Di tabel atas, lihat daftar semua mapel beserta status **CP Fase**, **Semester Ganjil (`El • TP`)**, dan **Semester Genap (`El • TP`)**.
+3. Klik **✏️ Isi / Edit** pada mapel Anda, pilih **Nama Guru Pengisi**, lalu isi berurutan:
+   - **1️⃣ CP Umum Fase:** Isi rumusan CP besar mapel → klik **Simpan CP**.
+   - **2️⃣ Elemen:** Klik **+ Tambah Elemen** (Kode `EL-1`, Fase, Nama Elemen, Uraian Capaian Elemen) **atau** gunakan **📄 Download Format Excel** → isi di Excel (boleh pakai *merged cells* / sel gabungan) → unggah lewat **📥 Import Excel CP–TP**.
+   - **3️⃣ TP:** Di dalam kartu Elemen, klik **🎯 + Tambah TP** (Kode TP, Deskripsi TP, KKTP, dan Jumlah Tugas).
 
 ---
 
-## B. Perangkat Pembelajaran & Penilaian (`/guru/perangkat-pembelajaran` & `/guru/nilai-akhir`)
-1. **Susun CP, Materi, & TP:** Buat Capaian Pembelajaran (CP), unggah materi ajar, lalu buat Tujuan Pembelajaran (TP) beserta slot tugas/ulangannya.
-2. **Tugas Berurutan & Deadline:** Tugas/Ulangan yang dipublikasikan akan muncul di dashboard siswa. Anda dapat memilih deadline: *Hari Ini*, *Tanggal Tertentu*, atau *Tanpa Batas*.
-3. **Penilaian & Nilai Akhir (`/guru/nilai-akhir`):**
-   - Nilai PTS dan PAS diinput manual oleh guru mapel (perhatikan banner peringatan jika di luar timeline pengisian dari Kurikulum).
-   - Formasi otomatis: **Rapor Bayangan** (`10% Absensi Sesi + 60% NH + 30% PTS`) dan **Rapor Akhir** (`60% NH + 15% PTS + 25% PAS`).
-   - Klik tombol **📥 Rapor Bayangan** atau **📥 Rapor Akhir** di pojok kanan atas untuk mengunduh format Excel resmi sekolah.
+## Bagian B — Pengelolaan Materi, Tugas & Penilaian Harian
+Login guru menggunakan **No. WhatsApp** & **Password/PIN**.
+
+### 1. Perangkat, Materi & Tugas (`/guru/perangkat-pembelajaran`)
+- **Kerangka CP–Elemen–TP:** Sudah tampil otomatis secara global untuk seluruh guru pengampu mapel tersebut (terkunci jika Admin sudah menutup momen penyusunan global).
+- **Materi Ajar (Personal per Guru):** Klik **📖 + Materi CP** pada Elemen terkait untuk mengunggah modul PDF/PPT/dokumen atau tautan video/materi khusus kelas Anda.
+- **Urutan Tugas & Ulangan per TP:** Klik **⚙️ Kelola Urutan & Publikasi** pada TP terkait untuk mengatur judul tugas, instruksi, jenis (`SUMATIF` / `FORMATIF`), dan memilih **Preset Deadline** (*Hari Ini*, *Tanggal Tertentu*, atau *Tanpa Batas*).
+  - Secara default, tugas terbuka berurutan berdasarkan **pengumpulan (`SUBMITTED`)** agar kelas tidak macet.
+  - Centang **Wajib Tuntas KKM** hanya jika tugas tertentu benar-benar mengharuskan nilai >= KKTP sebelum lanjut.
+
+### 2. Menjalankan Sesi KBM (`Mulai Mengajar`)
+Menu: **Mulai Mengajar / Dashboard** (`/guru/dashboard`)
+1. Pilih **Kelas** & **Mata Pelajaran**, lalu klik **Mulai Mengajar**.
+2. Pada layar Sesi KBM:
+   - Pilih **TP / Materi** yang diajarkan dan tulis catatan ringkas.
+   - Cek **Kehadiran Siswa** (default semua `HADIR`; ubah hanya siswa yang `SAKIT`, `IZIN`, atau `ALPA`).
+   - Klik **Simpan Presensi & Akhiri Sesi**.
+
+### 3. Mengoreksi Tugas & Remedial (`/guru/perangkat-pembelajaran`)
+- Klik jumlah pengumpulan pada kartu tugas untuk membuka daftar jawaban siswa.
+- Masukkan **Nilai (0–100)** dan catatan.
+- Jika nilai di bawah KKTP, status siswa menjadi **`Perlu Remedial`**; siswa dapat mengirim perbaikan, dan guru dapat langsung memperbarui nilainya sesuai kebijakan remedial sekolah selama rapor belum dikunci.
+- Gunakan tombol **🔓 Dispensasi** bila ingin membuka paksa tugas berikutnya untuk siswa tertentu.
 
 ---
 
-## C. Pengajuan Sakit / Izin Guru (`/guru/izin-sakit`)
-1. Buka menu **Pengajuan Sakit / Izin**.
-2. Pilih jenis (**Sakit** atau **Izin**), tentukan rentang tanggal, tulis alasan, dan **wajib unggah foto bukti** (surat dokter/keterangan).
-3. Setelah dikirim (`PENDING`), tunggu persetujuan Admin Kurikulum. Jika disetujui, sesi KBM Anda yang terlewat pada tanggal tersebut otomatis berubah dari `ALPA` menjadi `DISPENSASI`.
-
----
-
-## D. Penilaian Rekan Sejawat (`/guru/penilaian-sejawat`)
-1. Saat periode kuesioner **Rekan Sejawat** dibuka oleh Admin, buka menu **Penilaian Rekan Sejawat**.
-2. Anda akan melihat daftar rekan sejawat sesuai kelompok Anda (**Struktural Lv.2**, **Honorer**, atau **Reguler**).
-3. Pilih dan nilai maksimal **3 rekan sejawat** (rating bintang 1–5 + komentar opsional).
-
----
-
-## E. Tugas Guru Piket (`/guru/tugas-piket`)
-- **Catat Siswa Terlambat:** Pilih siswa yang datang terlambat, isi alasan dan tindakan. Jika siswa tersebut sebelumnya ditandai **ALPA** di absensi harian kelas, sistem otomatis mengubahnya menjadi **HADIR (Terlambat)** dan mencatat jam datangnya.
-- **Absensi Guru Harian:** Mencatat kehadiran guru di sekolah sesuai shift piket.
+## Bagian C — Input Nilai PTS, PAS & Rapor (`/guru/nilai-akhir` & `/guru/rapor-preview`)
+1. **Nilai Harian (NH) & Absensi Sesi:** Terhitung otomatis oleh sistem dari tugas sumatif TP dan presensi sesi KBM.
+2. **Input Manual Nilai PTS & PAS:** Masukkan nilai **PTS** (Mid Semester) dan **PAS** (Akhir Semester) sesuai **Timeline Pengisian** dari Kurikulum.
+   - **Rumus Rapor Bayangan (STS):** `10% Absensi Sesi + 60% NH + 30% PTS`.
+   - **Rumus Rapor Akhir (SAS):** `60% NH + 15% PTS + 25% PAS`.
+3. **Ekspor & Pengajuan:** Unduh **Daftar Nilai Rapor Bayangan / Rapor Akhir (`.xlsx`)** atau ajukan rapor ke Wali Kelas/Admin.
+4. *(Khusus Mode Pro)* Guru yang dijadwalkan piket memiliki menu **Tugas Piket Harian** (`/guru/tugas-piket`), dan seluruh guru mengisi **Penilaian Rekan Sejawat** (`/guru/penilaian-sejawat`) saat periode evaluasi dibuka.

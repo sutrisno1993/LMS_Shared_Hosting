@@ -1,37 +1,25 @@
-# 05. Panduan Siswa, Petugas Absen Kelas, & Wali Murid
+# 05 — Panduan Siswa & Orang Tua (Wali Murid)
 
 ---
 
-## A. Panduan Siswa (`/siswa/...`)
-1. **Login:** Masuk melalui jalur **Siswa** menggunakan **NIS** dan password Anda.
-2. **Alur Belajar & Tugas (`/siswa/tugas`):**
-   - Buka mata pelajaran untuk melihat **CP, Materi Ajar, dan Daftar Tugas / Ulangan**.
-   - Tugas berurutan mengharuskan Anda menyelesaikan tugas/slot sebelumnya sebelum tugas berikutnya terbuka.
-   - Unggah file sesuai format yang diizinkan (PDF, DOC, JPG, PNG, dll.) sebelum batas waktu (*deadline*).
-3. **Scan QR KBM (`/siswa/scan-qr`):** Jika fitur Scan QR diaktifkan sekolah, scan QR yang ditampilkan guru di kelas saat sesi KBM dimulai.
-4. **Kuesioner Evaluasi (`/siswa/kuesioner`):** Saat kuesioner **Guru Mapel** atau **Wali Kelas** aktif, berikan penilaian bintang (1–5) dan masukan yang membangun.
+## Bagian A — Panduan Siswa
+
+### 1. Login Siswa
+- Masuk melalui portal **Siswa** menggunakan **NIS** dan **Password** (default awal sesuai pengaturan sekolah; hubungi Wali Kelas jika lupa password).
+
+### 2. Menu Utama Siswa
+- **🏠 Beranda (`/siswa/dashboard`):** Ringkasan tugas yang belum dikerjakan, status nilai terbaru, dan aktivitas kelas hari ini.
+- **🧭 Alur Belajar & Tugas (`/siswa/tugas`):**
+  1. Pilih **Mata Pelajaran** → lihat daftar **Elemen / CP** dan **TP**.
+  2. Baca/unduh **Materi Pembelajaran** yang diunggah guru terlebih dahulu (materi selalu terbuka untuk dibaca kapan saja).
+  3. Kerjakan **Tugas / Ulangan** secara berurutan (Tugas 1 → Tugas 2 → Ulangan).
+  4. Begitu tugas sebelumnya sudah dikumpulkan (`SUBMITTED`), tugas berikutnya otomatis terbuka tanpa harus menunggu dikoreksi guru (kecuali pada tugas khusus bertanda *Wajib Tuntas KKM*).
+  5. Jika mendapat nilai di bawah KKM, muncul badge **`Perlu Remedial`** dan tombol untuk mengirim perbaikan tugas.
+- **📝 Ujian Live (`/siswa/ujian-live`):** Mengikuti ujian CBT/Live saat dijadwalkan guru.
+- **📊 Nilai & Capaian (`/siswa/nilai`):** Melihat rekap nilai tugas, STS, PAS, dan ketuntasan KKM per mapel.
+- **📋 Input Absen Kelas (`/siswa/absen-harian`):** Khusus muncul bagi 1–2 siswa yang ditunjuk Wali Kelas sebagai Petugas Absen.
 
 ---
 
-## B. Panduan Khusus Petugas Absen Kelas (`/siswa/absen-harian`)
-*(Hanya tampil bagi 1–2 siswa yang ditunjuk oleh Wali Kelas.)*
-
-1. **Wajib Foto Selfie Kelas (Hari Ini):**
-   - Sebelum menyimpan absensi hari ini, klik **🤳 Ambil / Unggah Foto Selfie Kelas** bersama teman sekelas (maksimal 3 foto) dan isi keterangan kegiatan pagi jika perlu.
-   - Tombol **Simpan Absen** baru aktif setelah minimal 1 foto selfie terunggah.
-2. **Input Kehadiran:**
-   - Seluruh teman sekelas otomatis berstatus **HADIR**. Cukup ubah siswa yang tidak hadir menjadi **SAKIT**, **IZIN**, atau **ALPA**.
-   - Status siswa yang sudah dikoreksi Wali Kelas atau dicatat Terlambat oleh Piket otomatis terkunci (`🔒`) dan tidak dapat diubah.
-3. **Bagikan ke Grup WA Wali Murid:**
-   - Setelah menyimpan absensi, klik **💬 Share ke Grup WA Wali Murid**.
-   - Pesan WhatsApp otomatis terisi lengkap dengan **rekap angka, daftar nama siswa Sakit/Izin/Alfa/Terlambat, serta 1 tautan dinamis** (`/pantau-kelas/{token}`).
-4. **Absensi Susulan:** Jika Wali Kelas membuka akses susulan sementara, akan muncul pilihan **Tanggal Kelewat** di bagian atas halaman untuk dilengkapi.
-
----
-
-## C. Panduan Wali Murid (Tanpa Login)
-1. **Portal Live Pantau Kelas (`/pantau-kelas/{token}`):**
-   - Cukup klik tautan yang dibagikan di grup WA kelas.
-   - Orang tua dapat melihat foto kegiatan kelas, daftar kehadiran & keterlambatan hari itu, sesi KBM guru yang sedang berjalan, serta memantau nilai & peringkat (jika diaktifkan Wali Kelas) secara **Read-Only**.
-2. **Evaluasi Wali Kelas (`/evaluasi-walas/{token}/{id_kelas}`):**
-   - Saat kuesioner **Wali Kelas** dibuka, klik tautan evaluasi kelas dari grup WA, pilih nama putra/putri Anda, isi nama orang tua/wali, berikan rating bintang (1–5), dan kirim masukan.
+## Bagian B — Panduan Orang Tua / Wali Murid
+- Orang tua dapat memantau kehadiran dan perkembangan belajar kelas secara langsung melalui **Link Pantau Kelas** (`/pantau-kelas/{token}`) yang dibagikan oleh Wali Kelas / Admin (tanpa perlu akun login).

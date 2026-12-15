@@ -481,5 +481,12 @@ Seluruh fitur berikut telah diimplementasikan dan terintegrasi ke dalam alur apl
    - **Manajemen User (`/admin/users`):** Hak akses granular (`none`, `read`, `write`) per bidang.
    - **Storage Modular (`MediaStorageService`):** Mendukung Cloudflare R2 dan Disk Lokal `public` dengan fallback otomatis.
    - **Dev Clear Running Data:** Khusus mode development untuk membersihkan data transaksi simulasi tanpa menyentuh data master.
+7. **Restrukturisasi Mode Sederhana, CP–Elemen–TP Global, Multi-Guru Produktif, & Link Pengisian Bersama:**
+   - **Hirarki Kurikulum Merdeka (`CP Umum Fase → Elemen → TP`):** `subjects.cp_fase_umum` menyimpan CP besar per mapel/fase; `curriculum_cps` menyimpan Elemen (`elemen`, `kode_cp`, `deskripsi_cp`) beserta daftar `learning_objectives` (TP) yang dibagi bersama seluruh guru pengampu `id_mapel`.
+   - **Kontrol Momen Global & Link Pengisian Bersama:** Admin membuka/mengunci akses penyusunan kerangka global melalui `allow_global_cp_tp_edit` di `/admin/kurikulum-setting` dan dapat membagikan tautan bertoken `/pengisian-bersama/{token}` (dilengkapi progres kelengkapan seluruh mapel Ganjil/Genap, Download Format Excel, dan Import Excel yang mendukung *merged cells*).
+   - **Menu Khusus Admin (`/admin/perangkat-pembelajaran`):** Admin dapat mengisi/mengedit kerangka CP–Elemen–TP kapan saja meskipun akses guru dikunci.
+   - **Materi Personal & Sequential Locking:** `cp_materials` tetap personal per `id_guru` dan bebas dikelola kapan saja; tugas berurutan di siswa terbuka otomatis berdasarkan status pengumpulan (`SUBMITTED`), dengan opsi `wajib_tuntas_kkm` untuk tugas prasyarat KKM.
+   - **Multi-Guru Produktif & 1 Nilai Produktif:** `class_subjects` mendukung multi-guru pada kombinasi `(id_kelas, id_mapel)` khusus mapel kategori Produktif/Kejuruan; penggabungan sub-mapel via `grup_rapor_produktif` di Leger `/admin/rapor` dilengkapi pengaman `NULL` vs `0`.
+   - **Penyederhanaan Sidebar Mode Sederhana:** Saat `simple_mode` (`SIMPLE`) aktif, menu Admin, Guru, dan Siswa otomatis diringkas ke menu inti administrasi pembelajaran dan asesmen penilaian.
 
 *Dokumentasi lengkap tersedia di folder [`docs/panduan/`](docs/panduan/README.md) dan [`docs/spesifikasi/`](docs/spesifikasi/README.md).*
