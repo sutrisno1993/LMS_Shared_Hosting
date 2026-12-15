@@ -14,6 +14,7 @@ Dokumentasi operasional ini disusun per role sesuai pembaruan terbaru sistem (fo
 | 4 | [04-wali-kelas.md](04-wali-kelas.md) | **Wali Kelas** | Monitoring nilai kelas, petugas absen harian, jurnal kelas, & pembinaan siswa |
 | 5 | [05-siswa-dan-wali-murid.md](05-siswa-dan-wali-murid.md) | **Siswa & Orang Tua** | Alur Belajar & Tugas berurutan, remedial, Nilai Saya, & Pantau Kelas Orang Tua |
 | 6 | [06-panduan-cepat-share-wa.md](06-panduan-cepat-share-wa.md) | **Semua Role (Ringkas)** | Template pesan siap salin ke grup WhatsApp untuk pengisian bersama & KBM |
+| 7 | [07-panduan-link-pengisian-bersama.md](07-panduan-link-pengisian-bersama.md) | **Admin & Guru (Acara Bersama)** | Panduan detail langkah demi langkah penggunaan Link Pengisian Bersama |
 
 ---
 
