@@ -53,6 +53,14 @@ class JakartaConsolidateSubjectsSeeder extends Seeder
                 }
             }
 
+            // Pastikan Mapel Pilihan seperti Artificial Intelligence tidak ikut digabung ke Kejuruan
+            DB::table('subjects')
+                ->where(function ($q) {
+                    $q->where('nama_mapel', 'like', '%Artificial Intelligence%')
+                      ->orWhere('nama_resmi_rapor', 'like', '%Pilihan%');
+                })
+                ->update(['kategori_mapel' => 'Pilihan', 'updated_at' => now()]);
+
             $oldKejuruanIds = DB::table('subjects')
                 ->where('kategori_mapel', 'Kejuruan')
                 ->whereNotIn('id_mapel', $targetIds)
