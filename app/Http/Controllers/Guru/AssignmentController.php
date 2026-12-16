@@ -10,20 +10,41 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
+use App\Models\ClassSubject;
 use App\Models\KbmSession;
 use App\Models\Student;
 use App\Models\Teacher;
 
 class AssignmentController extends Controller
 {
+    /**
+     * Izinkan guru pengampu sesi (terjadwal/aktual) maupun guru lain yang tercatat mengampu
+     * pasangan kelas + mapel yang sama di class_subjects (multi-guru produktif).
+     */
+    private function canAccessSession($user, KbmSession $session): bool
+    {
+        $idGuru = (int) ($user->id_guru ?? 0);
+        if ($idGuru <= 0) {
+            return false;
+        }
+
+        if ((int) $session->id_guru_aktual === $idGuru || (int) $session->id_guru_terjadwal === $idGuru) {
+            return true;
+        }
+
+        return ClassSubject::where('id_kelas', $session->id_kelas)
+            ->where('id_mapel', $session->id_mapel)
+            ->where('id_guru_mutlak', $idGuru)
+            ->exists();
+    }
+
     // Guru: Daftar tugas di sesi KBM
     public function index($sessionId)
     {
         $user = Auth::user();
         $session = KbmSession::with(['clas', 'subject'])->findOrFail($sessionId);
 
-        // Authorization: hanya guru pengampu sesi ini
-        if ((int) $session->id_guru_aktual !== (int) $user->id_guru && (int) $session->id_guru_terjadwal !== (int) $user->id_guru) {
+        if (!$this->canAccessSession($user, $session)) {
             abort(403);
         }
 
@@ -52,7 +73,7 @@ class AssignmentController extends Controller
         $user = Auth::user();
         $session = KbmSession::findOrFail($sessionId);
 
-        if ((int) $session->id_guru_aktual !== (int) $user->id_guru && (int) $session->id_guru_terjadwal !== (int) $user->id_guru) {
+        if (!$this->canAccessSession($user, $session)) {
             abort(403);
         }
 
@@ -89,7 +110,7 @@ class AssignmentController extends Controller
             ->where('id_kbm_session', $sessionId)
             ->findOrFail($assignmentId);
 
-        if ((int) $assignment->id_guru !== (int) $user->id_guru) {
+        if ((int) $assignment->id_guru !== (int) $user->id_guru && !$this->canAccessSession($user, $session)) {
             abort(403);
         }
 
@@ -140,9 +161,10 @@ class AssignmentController extends Controller
     public function update(Request $request, $sessionId, $assignmentId)
     {
         $user = Auth::user();
+        $session = KbmSession::findOrFail($sessionId);
         $assignment = Assignment::where('id_kbm_session', $sessionId)->findOrFail($assignmentId);
 
-        if ((int) $assignment->id_guru !== (int) $user->id_guru) {
+        if ((int) $assignment->id_guru !== (int) $user->id_guru && !$this->canAccessSession($user, $session)) {
             abort(403);
         }
 
@@ -166,9 +188,10 @@ class AssignmentController extends Controller
     public function destroy($sessionId, $assignmentId)
     {
         $user = Auth::user();
+        $session = KbmSession::findOrFail($sessionId);
         $assignment = Assignment::where('id_kbm_session', $sessionId)->findOrFail($assignmentId);
 
-        if ((int) $assignment->id_guru !== (int) $user->id_guru) {
+        if ((int) $assignment->id_guru !== (int) $user->id_guru && !$this->canAccessSession($user, $session)) {
             abort(403);
         }
 
@@ -188,9 +211,10 @@ class AssignmentController extends Controller
     public function toggleStatus(Request $request, $sessionId, $assignmentId)
     {
         $user = Auth::user();
+        $session = KbmSession::findOrFail($sessionId);
         $assignment = Assignment::where('id_kbm_session', $sessionId)->findOrFail($assignmentId);
 
-        if ((int) $assignment->id_guru !== (int) $user->id_guru) {
+        if ((int) $assignment->id_guru !== (int) $user->id_guru && !$this->canAccessSession($user, $session)) {
             abort(403);
         }
 
@@ -205,10 +229,11 @@ class AssignmentController extends Controller
     public function grade(Request $request, $sessionId, $assignmentId, $submissionId)
     {
         $user = Auth::user();
+        $session = KbmSession::findOrFail($sessionId);
         $assignment = Assignment::where('id_kbm_session', $sessionId)->findOrFail($assignmentId);
         $submission = AssignmentSubmission::where('id_tugas', $assignmentId)->findOrFail($submissionId);
 
-        if ((int) $assignment->id_guru !== (int) $user->id_guru) {
+        if ((int) $assignment->id_guru !== (int) $user->id_guru && !$this->canAccessSession($user, $session)) {
             abort(403);
         }
 
