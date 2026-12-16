@@ -244,7 +244,6 @@ class PerangkatPembelajaranController extends Controller
                         'submissions as submitted_count' => fn ($sq) => $sq->whereNotNull('first_submitted_at'),
                         'submissions as graded_count' => fn ($sq) => $sq->where('status', 'DINILAI'),
                     ])
-                    ->where('id_guru', $idGuru)
                     ->where('id_mapel', $selectedMapelId)
                     ->where('id_kelas', $selectedKelasId)
                     ->where('is_cross_tp', true)
@@ -799,9 +798,8 @@ class PerangkatPembelajaranController extends Controller
     {
         $user = Auth::user();
         $tp = LearningObjective::with('cp')->findOrFail($idTp);
-        if ((int) ($tp->id_guru ?? $tp->cp?->id_guru) !== (int) $user->id_guru) {
-            abort(403);
-        }
+        $idMapelTp = (int) ($tp->id_mapel ?? $tp->cp?->id_mapel);
+        $this->assertTeachesSubject((int) $user->id_guru, $idMapelTp);
 
         $validated = $request->validate([
             'slots' => 'required|array|min:1|max:20',
@@ -885,9 +883,9 @@ class PerangkatPembelajaranController extends Controller
 
         $existingAssignment = null;
         if (!empty($validated['id_tugas'])) {
-            $existingAssignment = Assignment::where('id_guru', $user->id_guru)
-                ->where('is_cross_tp', true)
+            $existingAssignment = Assignment::where('is_cross_tp', true)
                 ->findOrFail($validated['id_tugas']);
+            $this->assertTeachesClassSubject((int) $user->id_guru, (int) $existingAssignment->id_kelas, (int) $existingAssignment->id_mapel);
 
             if ($existingAssignment->submissions()->exists()) {
                 $scopeErrors = [];
@@ -911,7 +909,7 @@ class PerangkatPembelajaranController extends Controller
 
         $this->assertTeachesClassSubject((int) $user->id_guru, (int) $validated['id_kelas'], (int) $validated['id_mapel']);
 
-        // Pastikan seluruh TP yang dipetakan berada dalam scope guru, mapel, tahun ajaran, dan semester yang sama
+        // Pastikan seluruh TP yang dipetakan berada dalam scope mapel, tahun ajaran, dan semester yang sama
         $uniqueTpIds = array_values(array_unique(array_map('intval', $validated['tp_ids'])));
         $validTpIds = LearningObjective::whereIn('id_tp', $uniqueTpIds)
             ->where('academic_year', $validated['academic_year'])
@@ -920,16 +918,12 @@ class PerangkatPembelajaranController extends Controller
                 $q->where('id_mapel', $validated['id_mapel'])
                     ->orWhereHas('cp', fn ($cq) => $cq->where('id_mapel', $validated['id_mapel']));
             })
-            ->where(function ($q) use ($user) {
-                $q->where('id_guru', $user->id_guru)
-                    ->orWhereHas('cp', fn ($cq) => $cq->where('id_guru', $user->id_guru));
-            })
             ->pluck('id_tp')
             ->all();
 
         if (count($validTpIds) !== count($uniqueTpIds) || count($validTpIds) < 2) {
             throw ValidationException::withMessages([
-                'tp_ids' => ['Semua TP yang dipilih harus berasal dari guru, mata pelajaran, tahun ajaran, dan semester yang sama (minimal 2 TP).'],
+                'tp_ids' => ['Semua TP yang dipilih harus berasal dari mata pelajaran, tahun ajaran, dan semester yang sama (minimal 2 TP).'],
             ]);
         }
 
@@ -987,7 +981,7 @@ class PerangkatPembelajaranController extends Controller
         ])->findOrFail($idTugas);
 
         if ((int) $assignment->id_guru !== (int) $user->id_guru) {
-            abort(403);
+            $this->assertTeachesClassSubject((int) $user->id_guru, (int) $assignment->id_kelas, (int) $assignment->id_mapel);
         }
 
         $students = Student::where('id_kelas', $assignment->id_kelas)
@@ -1073,7 +1067,7 @@ class PerangkatPembelajaranController extends Controller
         $assignment = Assignment::with('mappedTps')->findOrFail($idTugas);
 
         if ((int) $assignment->id_guru !== (int) $user->id_guru) {
-            abort(403);
+            $this->assertTeachesClassSubject((int) $user->id_guru, (int) $assignment->id_kelas, (int) $assignment->id_mapel);
         }
 
         $validated = $request->validate([
@@ -1254,7 +1248,7 @@ class PerangkatPembelajaranController extends Controller
         $user = Auth::user();
         $assignment = Assignment::findOrFail($idTugas);
         if ((int) $assignment->id_guru !== (int) $user->id_guru) {
-            abort(403);
+            $this->assertTeachesClassSubject((int) $user->id_guru, (int) $assignment->id_kelas, (int) $assignment->id_mapel);
         }
 
         $validated = $request->validate([
@@ -1302,7 +1296,7 @@ class PerangkatPembelajaranController extends Controller
         $session = \App\Models\KbmSession::findOrFail($sessionId);
 
         if ((int) $session->id_guru_aktual !== (int) $user->id_guru && (int) $session->id_guru_terjadwal !== (int) $user->id_guru) {
-            abort(403, 'Hanya guru pengampu sesi ini yang dapat menugaskan kegiatan.');
+            $this->assertTeachesClassSubject((int) $user->id_guru, (int) $session->id_kelas, (int) $session->id_mapel);
         }
 
         $validated = $request->validate([
@@ -1349,7 +1343,7 @@ class PerangkatPembelajaranController extends Controller
         $session = \App\Models\KbmSession::findOrFail($sessionId);
 
         if ((int) $session->id_guru_aktual !== (int) $user->id_guru && (int) $session->id_guru_terjadwal !== (int) $user->id_guru) {
-            abort(403, 'Hanya guru pengampu sesi ini yang dapat membuat tugas.');
+            $this->assertTeachesClassSubject((int) $user->id_guru, (int) $session->id_kelas, (int) $session->id_mapel);
         }
 
         $validated = $request->validate([

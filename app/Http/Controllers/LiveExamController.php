@@ -193,10 +193,9 @@ class LiveExamController extends Controller
             ->get();
 
         $tps = LearningObjective::with('topics')
-            ->where('id_guru', $user->id_guru)
-            ->where('id_mapel', $session->id_mapel)
-            ->whereHas('classes', function($q) use ($session) {
-                $q->where('classes.id_kelas', $session->id_kelas);
+            ->where(function ($q) use ($session) {
+                $q->where('id_mapel', $session->id_mapel)
+                    ->orWhereHas('cp', fn ($cq) => $cq->where('id_mapel', $session->id_mapel));
             })
             ->orderBy('kode_tp')
             ->get()

@@ -74,16 +74,12 @@ class GradingService
 
         $students = Student::where('id_kelas', $idKelas)->orderBy('nama_siswa')->get();
 
-        $allocatedTeacherId = $idGuruOverride ?: ClassSubject::where('id_kelas', $idKelas)
-            ->where('id_mapel', $idMapel)
-            ->value('id_guru_mutlak');
-
-        // Ambil CP untuk mapel & periode ini
+        // CP & TP bersifat global per mapel; bila idGuruOverride diberikan eksplisit, saring per guru tsb
         $cps = CurriculumCp::with(['materials'])
             ->where('id_mapel', $idMapel)
             ->where('academic_year', $academicYear)
             ->where('semester', $semester)
-            ->when($allocatedTeacherId, fn ($q) => $q->where('id_guru', $allocatedTeacherId))
+            ->when($idGuruOverride, fn ($q) => $q->where('id_guru', $idGuruOverride))
             ->orderBy('urutan')
             ->orderBy('id_cp')
             ->get();
@@ -99,7 +95,7 @@ class GradingService
             })
             ->where('academic_year', $academicYear)
             ->where('semester', $semester)
-            ->when($allocatedTeacherId, fn ($q) => $q->where('id_guru', $allocatedTeacherId))
+            ->when($idGuruOverride, fn ($q) => $q->where('id_guru', $idGuruOverride))
             ->orderBy('id_cp')
             ->orderBy('urutan')
             ->orderBy('id_tp')
@@ -117,7 +113,7 @@ class GradingService
             ->where(function ($q) use ($semester) {
                 $q->whereNull('semester')->orWhere('semester', $semester);
             })
-            ->when($allocatedTeacherId, fn ($q) => $q->where('id_guru', $allocatedTeacherId))
+            ->when($idGuruOverride, fn ($q) => $q->where('id_guru', $idGuruOverride))
             ->where(function ($q) use ($tpIds) {
                 $q->whereIn('id_tp', $tpIds)
                     ->orWhereHas('mappedTps', fn ($mq) => $mq->whereIn('learning_objectives.id_tp', $tpIds));
@@ -956,7 +952,9 @@ class GradingService
             $csQuery->where('id_guru_mutlak', (int) $filters['id_guru']);
         }
 
-        $allocations = $csQuery->get();
+        $groupedAllocations = $csQuery->get()
+            ->filter(fn ($cs) => $cs->clas && $cs->subject)
+            ->groupBy(fn ($cs) => $cs->id_kelas . '-' . $cs->id_mapel);
 
         // Akumulator 3 Panel Terpisah (menggunakan denominator pasangan siswa-tugas wajib / siswa-TP agar tidak bias!)
         $panelAktivitas = [
@@ -993,12 +991,14 @@ class GradingService
 
         $selectedAllocId = !empty($filters['drill_kelas']) && !empty($filters['drill_mapel'])
             ? ((int) $filters['drill_kelas'] . '-' . (int) $filters['drill_mapel'])
-            : ($allocations->count() === 1 ? ($allocations->first()->id_kelas . '-' . $allocations->first()->id_mapel) : null);
+            : ($groupedAllocations->count() === 1 ? $groupedAllocations->keys()->first() : null);
 
-        foreach ($allocations as $cs) {
-            if (!$cs->clas || !$cs->subject) {
-                continue;
-            }
+        foreach ($groupedAllocations as $rowKey => $allocGroup) {
+            $cs = $allocGroup->first();
+            $teacherNamesJoined = $allocGroup->map(fn ($a) => $a->guruMutlak?->nama_guru)
+                ->filter()
+                ->unique()
+                ->implode(', ') ?: '-';
 
             $matrix = $this->calculateClassTpMatrix((int) $cs->id_kelas, (int) $cs->id_mapel, $academicYear, $semester);
             $studentCount = count($matrix['students']);
@@ -1110,7 +1110,6 @@ class GradingService
                 ? round(array_sum($allocSubjectMeans) / count($allocSubjectMeans), 1)
                 : null;
 
-            $rowKey = $cs->id_kelas . '-' . $cs->id_mapel;
             $rows[] = [
                 'key' => $rowKey,
                 'id_kelas' => (int) $cs->id_kelas,
@@ -1118,7 +1117,7 @@ class GradingService
                 'id_mapel' => (int) $cs->id_mapel,
                 'nama_mapel' => $cs->subject->nama_mapel,
                 'id_guru' => $cs->id_guru_mutlak ? (int) $cs->id_guru_mutlak : null,
-                'nama_guru' => $cs->guruMutlak?->nama_guru ?? '-',
+                'nama_guru' => $teacherNamesJoined,
                 'jumlah_siswa' => $studentCount,
                 'jumlah_cp' => $matrix['cps']->count(),
                 'jumlah_tp' => count($matrix['tps']),
@@ -1161,7 +1160,7 @@ class GradingService
                     'nama_kelas' => $cs->clas->nama_kelas,
                     'id_mapel' => (int) $cs->id_mapel,
                     'nama_mapel' => $cs->subject->nama_mapel,
-                    'nama_guru' => $cs->guruMutlak?->nama_guru ?? '-',
+                    'nama_guru' => $teacherNamesJoined,
                     'kkm' => $matrix['kkm'],
                     'tps' => $matrix['tps'],
                     'students' => array_values($matrix['students']),

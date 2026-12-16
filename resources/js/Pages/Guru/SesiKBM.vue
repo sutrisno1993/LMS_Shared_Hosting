@@ -284,7 +284,7 @@
           </div>
 
           <div v-if="questionBanks && questionBanks.length > 0" class="space-y-3">
-            <select v-model="selectedBankId" required @change="onBankChange" class="w-full bg-black/50 border border-indigo-500/30 rounded-xl px-3 py-2.5 text-xs text-slate-900 outline-none focus:border-indigo-400">
+            <select v-model="selectedBankId" required @change="onBankChange" class="w-full bg-slate-100 border border-indigo-500/30 rounded-xl px-3 py-2.5 text-xs text-slate-900 outline-none focus:border-indigo-400">
               <option value="" disabled>Pilih Paket Soal...</option>
               <option v-for="bank in questionBanks" :key="bank.id_bank" :value="bank.id_bank">{{ bank.judul }} ({{ bank.questions_count ?? '?' }} butir)</option>
             </select>
@@ -534,7 +534,7 @@
         <!-- ===================== MODAL PRA-UJIAN ===================== -->
         <Teleport to="body">
           <div v-if="showPreExamModal" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);">
-            <div class="w-full max-w-lg rounded-2xl border border-slate-200 p-6 space-y-5 overflow-y-auto max-h-[90vh]" style="background: #f8fafc;">
+            <div class="w-full max-w-lg rounded-2xl border border-slate-200 p-6 space-y-5 overflow-y-auto max-h-[90vh] shadow-2xl" style="background: var(--card)">
               <!-- Header -->
               <div class="flex items-center justify-between">
                 <h2 class="text-base font-black text-slate-900">⚙️ Pengaturan Ujian Live</h2>
@@ -563,7 +563,7 @@
                   </label>
                   <div v-if="examSettings.useLimitSoal" class="mt-2 flex items-center gap-3">
                     <input type="number" v-model="examSettings.limit_soal" :max="selectedBankQuestionCount" min="1"
-                      class="w-24 bg-black/50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500">
+                      class="w-24 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500">
                     <span class="text-xs text-slate-500">dari {{ selectedBankQuestionCount }} soal tersedia</span>
                   </div>
                 </div>
@@ -610,7 +610,7 @@
                   <!-- Pilih Bab (TP) -->
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Bab / Tujuan Pembelajaran (TP)</label>
-                    <select v-model="examSettings.id_tp" @change="onTpChange" class="w-full bg-black/50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-green-500">
+                    <select v-model="examSettings.id_tp" @change="onTpChange" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-green-500">
                       <option value="" disabled>Pilih Bab...</option>
                       <option v-for="tp in tpList" :key="tp.id_tp" :value="tp.id_tp">{{ tp.kode_tp }} — {{ tp.deskripsi_tp }}</option>
                     </select>
@@ -619,13 +619,13 @@
                   <!-- Pilih Topik Penilaian -->
                   <div v-if="examSettings.id_tp">
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Topik / Judul Penilaian</label>
-                    <select v-model="examSettings.id_topic" class="w-full bg-black/50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-green-500 mb-2">
+                    <select v-model="examSettings.id_topic" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-green-500 mb-2">
                       <option value="">— Pilih Topik Lama —</option>
                       <option v-for="t in selectedTpTopics" :key="t.id_topic" :value="t.id_topic">{{ t.nama_topik }}</option>
                     </select>
                     <div v-if="!examSettings.id_topic" class="flex gap-2 items-center">
                       <input type="text" v-model="examSettings.nama_topik_baru" placeholder="Atau ketik nama topik baru (misal: UH 2)..."
-                        class="flex-1 bg-black/50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-green-500">
+                        class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-green-500">
                     </div>
                     <p class="text-[10px] text-slate-500 mt-1">Jika Topik belum ada, ketik nama baru. Sistem akan membuatnya otomatis.</p>
                   </div>

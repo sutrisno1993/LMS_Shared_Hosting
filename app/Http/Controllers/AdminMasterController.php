@@ -789,18 +789,27 @@ class AdminMasterController extends Controller
             'target_kelas_id' => 'required|exists:classes,id_kelas',
         ]);
 
-        $sourceAllocations = ClassSubject::where('id_kelas', $validated['source_kelas_id'])->get();
+        $sourceAllocations = ClassSubject::with('subject')->where('id_kelas', $validated['source_kelas_id'])->get();
         if ($sourceAllocations->isEmpty()) {
             return redirect()->back()->with('error', 'Kelas sumber belum memiliki alokasi mata pelajaran.');
         }
 
         $copied = 0;
         foreach ($sourceAllocations as $item) {
-            ClassSubject::updateOrCreate(
-                [
+            $isMultiGuru = $this->isProduktifSubject($item->subject) && !empty($item->id_guru_mutlak);
+            $lookup = $isMultiGuru
+                ? [
                     'id_kelas' => $validated['target_kelas_id'],
                     'id_mapel' => $item->id_mapel,
-                ],
+                    'id_guru_mutlak' => $item->id_guru_mutlak,
+                ]
+                : [
+                    'id_kelas' => $validated['target_kelas_id'],
+                    'id_mapel' => $item->id_mapel,
+                ];
+
+            ClassSubject::updateOrCreate(
+                $lookup,
                 [
                     'durasi_jp' => $item->durasi_jp,
                     'id_guru_mutlak' => $item->id_guru_mutlak,
@@ -1078,11 +1087,12 @@ class AdminMasterController extends Controller
         $alreadyExists = KbmSession::where('tanggal', $today)
             ->where('id_kelas', $cs->id_kelas)
             ->where('id_mapel', $cs->id_mapel)
+            ->when($cs->id_guru_mutlak, fn ($q) => $q->where('id_guru_terjadwal', $cs->id_guru_mutlak))
             ->whereNotIn('status_sesi', ['KOSONG'])
             ->exists();
 
         if ($alreadyExists) {
-            return redirect()->back()->with('error', "Sesi untuk {$cs->clas?->nama_kelas} - {$cs->subject?->nama_mapel} sudah dibuka hari ini (maksimal 1 sesi per Kelas + Mapel per hari).");
+            return redirect()->back()->with('error', "Sesi untuk {$cs->clas?->nama_kelas} - {$cs->subject?->nama_mapel} milik guru tersebut sudah dibuka hari ini.");
         }
 
         DB::transaction(function () use ($cs, $validated, $today) {

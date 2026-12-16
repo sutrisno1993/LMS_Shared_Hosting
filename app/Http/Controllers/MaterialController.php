@@ -21,18 +21,26 @@ class MaterialController extends Controller
     {
         $user = Auth::user();
 
-        // Ambil daftar kelas dan mapel yang diajar guru melalui Timetable
+        // Ambil daftar kelas dan mapel yang diajar guru melalui Timetable maupun Alokasi Mengajar
         $timetableList = Timetable::with(['classSubject.clas', 'classSubject.subject'])
             ->where('id_guru', $user->id_guru)
             ->get();
 
-        $kelasList = $timetableList->map(function($t) {
-            return $t->classSubject->clas ?? null;
-        })->filter()->unique('id_kelas')->values();
+        $allocList = ClassSubject::with(['clas', 'subject'])
+            ->where('id_guru_mutlak', $user->id_guru)
+            ->get();
 
-        $mapelList = $timetableList->map(function($t) {
-            return $t->classSubject->subject ?? null;
-        })->filter()->unique('id_mapel')->values();
+        $kelasList = $timetableList->map(fn ($t) => $t->classSubject->clas ?? null)
+            ->merge($allocList->pluck('clas'))
+            ->filter()
+            ->unique('id_kelas')
+            ->values();
+
+        $mapelList = $timetableList->map(fn ($t) => $t->classSubject->subject ?? null)
+            ->merge($allocList->pluck('subject'))
+            ->filter()
+            ->unique('id_mapel')
+            ->values();
 
         // Ambil materi yang diupload oleh guru ini
         $materials = Material::with(['clas', 'subject'])

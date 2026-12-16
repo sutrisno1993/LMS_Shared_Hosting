@@ -303,11 +303,15 @@ class AdminConfigController extends Controller
             abort(403, 'Kelas berada di luar cakupan kewenangan Anda.');
         }
 
-        $cs = ClassSubject::where('id_kelas', $validated['id_kelas'])
+        $csIds = ClassSubject::where('id_kelas', $validated['id_kelas'])
             ->where('id_mapel', $validated['id_mapel'])
-            ->firstOrFail();
+            ->pluck('id_class_subject');
 
-        $cards = ReportCard::where('id_class_subject', $cs->id_class_subject)->get();
+        if ($csIds->isEmpty()) {
+            abort(404, 'Alokasi kelas dan mata pelajaran tidak ditemukan.');
+        }
+
+        $cards = ReportCard::whereIn('id_class_subject', $csIds)->get();
         if ($cards->isEmpty()) {
             return back()->with('error', 'Guru mapel belum mengajukan draf rapor untuk kelas & mata pelajaran ini.');
         }

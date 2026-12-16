@@ -329,7 +329,19 @@ class AdminCurriculumController extends Controller
                 'recorded_by' => \Illuminate\Support\Facades\Auth::id(),
             ]);
 
-            $cs->update(['id_guru_mutlak' => $newGuruId]);
+            $duplicateTarget = \App\Models\ClassSubject::where('id_kelas', $cs->id_kelas)
+                ->where('id_mapel', $cs->id_mapel)
+                ->where('id_guru_mutlak', $newGuruId)
+                ->where('id_class_subject', '!=', $cs->id_class_subject)
+                ->first();
+
+            if ($duplicateTarget) {
+                \App\Models\Timetable::where('id_class_subject', $cs->id_class_subject)
+                    ->update(['id_class_subject' => $duplicateTarget->id_class_subject]);
+                $cs->delete();
+            } else {
+                $cs->update(['id_guru_mutlak' => $newGuruId]);
+            }
 
             if ($handoverCpTp && $oldGuruId) {
                 \App\Models\CurriculumCp::where('id_mapel', $cs->id_mapel)

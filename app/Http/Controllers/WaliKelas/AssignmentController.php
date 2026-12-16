@@ -26,7 +26,7 @@ class AssignmentController extends Controller
         }
 
         // Ambil semua mapel di kelas ini
-        $classSubjects = ClassSubject::with(['subject', 'teacherMutlak'])
+        $classSubjects = ClassSubject::with(['subject', 'guruMutlak'])
             ->where('id_kelas', $waliKelas->id_kelas)
             ->get();
 
@@ -54,10 +54,16 @@ class AssignmentController extends Controller
             ]);
         });
 
-        // Summary per mapel
-        $summaryPerMapel = $classSubjects->map(function ($cs) use ($waliKelas) {
+        // Summary per mapel (gabungkan multi-guru dalam 1 baris per mapel)
+        $summaryPerMapel = $classSubjects->groupBy('id_mapel')->map(function ($group) use ($waliKelas) {
+            $first = $group->first();
+            $guruNames = $group->map(fn ($cs) => $cs->guruMutlak?->nama_guru)
+                ->filter()
+                ->unique()
+                ->implode(', ');
+
             $mapelAssignments = Assignment::where('id_kelas', $waliKelas->id_kelas)
-                ->where('id_mapel', $cs->id_mapel)
+                ->where('id_mapel', $first->id_mapel)
                 ->whereIn('status', ['AKTIF', 'SELESAI', 'DITUTUP'])
                 ->get();
 
@@ -75,9 +81,9 @@ class AssignmentController extends Controller
             }
 
             return [
-                'id_mapel' => $cs->id_mapel,
-                'nama_mapel' => $cs->subject?->nama_mapel,
-                'guru' => $cs->teacherMutlak?->nama_guru,
+                'id_mapel' => $first->id_mapel,
+                'nama_mapel' => $first->subject?->nama_mapel,
+                'guru' => $guruNames ?: '-',
                 'total_tugas' => $totalTugas,
                 'total_siswa' => $totalSiswa,
                 'total_pengumpulan' => $totalSubmissions,
@@ -86,7 +92,7 @@ class AssignmentController extends Controller
                     : 0,
                 'rata_rata_nilai' => $totalGraded > 0 ? round($sumNilai / $totalGraded, 1) : null,
             ];
-        });
+        })->values();
 
         return Inertia::render('WaliKelas/Tugas/Index', [
             'kelas' => $waliKelas,

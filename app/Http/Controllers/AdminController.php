@@ -146,17 +146,15 @@ class AdminController extends Controller
         // 4. MONITORING KUALITAS KBM & ASESMEN GURU (BARU)
         // -------------------------------------------------------------
         
-        // A. Guru yang mengajar mapel di kelas, tapi BELUM membuat Pemetaan Pembelajaran (Tujuan Pembelajaran/TP)
+        // A. Guru yang mengajar mapel di kelas, tapi mapel tsb BELUM memiliki Perangkat Tujuan Pembelajaran (TP Global)
         $noTpMapping = \App\Models\ClassSubject::with(['clas', 'subject', 'guruMutlak'])
             ->whereNotNull('id_guru_mutlak')
             ->get()
             ->filter(function ($cs) {
-                // Cek apakah guru ini sudah membuat TP untuk mapel & kelas terkait
-                $hasTp = \App\Models\LearningObjective::where('id_guru', $cs->id_guru_mutlak)
-                    ->where('id_mapel', $cs->id_mapel)
-                    ->whereHas('classes', function($q) use ($cs) {
-                        $q->where('classes.id_kelas', $cs->id_kelas);
-                    })->exists();
+                $hasTp = \App\Models\LearningObjective::where(function ($q) use ($cs) {
+                    $q->where('id_mapel', $cs->id_mapel)
+                        ->orWhereHas('cp', fn ($cq) => $cq->where('id_mapel', $cs->id_mapel));
+                })->exists();
                 return !$hasTp;
             })
             ->map(function ($cs) {
@@ -168,23 +166,25 @@ class AdminController extends Controller
                 ];
             })->values()->toArray();
 
-        // B. Guru yang SUDAH membuat Pemetaan Pembelajaran (TP), tapi Nilai Siswa (StudentGrade) masih KOSONG (Belum Asesmen)
-        $emptyGrades = \App\Models\LearningObjective::with(['teacher', 'subject', 'classes'])
+        // B. TP yang sudah ada di Perangkat, tapi belum memiliki satu pun penilaian/nilai siswa
+        $emptyGrades = \App\Models\LearningObjective::with(['teacher', 'subject', 'classes', 'cp.subject'])
             ->get()
             ->filter(function ($tp) {
-                // Cari apakah ada nilai siswa yang diinputkan untuk TP ini
+                $hasTaskGrade = \App\Models\AssignmentSubmission::where('status', 'DINILAI')
+                    ->whereNotNull('nilai')
+                    ->whereHas('assignment', fn ($aq) => $aq->where('id_tp', $tp->id_tp))
+                    ->exists();
                 $hasNewGrade = \App\Models\Assessment::whereHas('learningObjectives', function ($query) use ($tp) {
                     $query->where('assessment_tp.id_tp', $tp->id_tp);
                 })->whereHas('scores')->exists();
                 $hasLegacyGrade = \App\Models\StudentGrade::where('id_tp', $tp->id_tp)->exists();
-                $hasGrade = $hasNewGrade || $hasLegacyGrade;
-                return !$hasGrade;
+                return !($hasTaskGrade || $hasNewGrade || $hasLegacyGrade);
             })
             ->map(function ($tp) {
                 return [
-                    'nama_guru' => $tp->teacher->nama_guru ?? 'Unknown',
-                    'nama_kelas' => $tp->classes->pluck('nama_kelas')->implode(', ') ?: '—',
-                    'nama_mapel' => $tp->subject->nama_mapel ?? '—',
+                    'nama_guru' => $tp->teacher->nama_guru ?? 'Perangkat Global',
+                    'nama_kelas' => $tp->classes->pluck('nama_kelas')->implode(', ') ?: 'Semua Kelas',
+                    'nama_mapel' => $tp->subject->nama_mapel ?? $tp->cp?->subject?->nama_mapel ?? '—',
                     'deskripsi_tp' => $tp->deskripsi_tp,
                     'no_wa' => $tp->teacher->no_wa ?? null,
                 ];
@@ -1696,16 +1696,15 @@ class AdminController extends Controller
 
     public function kepatuhanGuru()
     {
-        // 1. Belum membuat Pemetaan Pembelajaran (TP)
+        // 1. Belum memiliki Pemetaan Pembelajaran (TP Global) pada mapel yang diajar
         $noTpMapping = \App\Models\ClassSubject::with(['clas', 'subject', 'guruMutlak'])
             ->whereNotNull('id_guru_mutlak')
             ->get()
             ->filter(function ($cs) {
-                $hasTp = \App\Models\LearningObjective::where('id_guru', $cs->id_guru_mutlak)
-                    ->where('id_mapel', $cs->id_mapel)
-                    ->whereHas('classes', function($q) use ($cs) {
-                        $q->where('classes.id_kelas', $cs->id_kelas);
-                    })->exists();
+                $hasTp = \App\Models\LearningObjective::where(function ($q) use ($cs) {
+                    $q->where('id_mapel', $cs->id_mapel)
+                        ->orWhereHas('cp', fn ($cq) => $cq->where('id_mapel', $cs->id_mapel));
+                })->exists();
                 return !$hasTp;
             })
             ->map(function ($cs) {
@@ -1718,21 +1717,24 @@ class AdminController extends Controller
             })->values()->toArray();
 
         // 2. Belum melakukan asesmen (nilai kosong)
-        $emptyGrades = \App\Models\LearningObjective::with(['teacher', 'subject', 'classes'])
+        $emptyGrades = \App\Models\LearningObjective::with(['teacher', 'subject', 'classes', 'cp.subject'])
             ->get()
             ->filter(function ($tp) {
+                $hasTaskGrade = \App\Models\AssignmentSubmission::where('status', 'DINILAI')
+                    ->whereNotNull('nilai')
+                    ->whereHas('assignment', fn ($aq) => $aq->where('id_tp', $tp->id_tp))
+                    ->exists();
                 $hasNewGrade = \App\Models\Assessment::whereHas('learningObjectives', function ($query) use ($tp) {
                     $query->where('assessment_tp.id_tp', $tp->id_tp);
                 })->whereHas('scores')->exists();
                 $hasLegacyGrade = \App\Models\StudentGrade::where('id_tp', $tp->id_tp)->exists();
-                $hasGrade = $hasNewGrade || $hasLegacyGrade;
-                return !$hasGrade;
+                return !($hasTaskGrade || $hasNewGrade || $hasLegacyGrade);
             })
             ->map(function ($tp) {
                 return [
-                    'nama_guru' => $tp->teacher->nama_guru ?? 'Unknown',
-                    'nama_kelas' => $tp->classes->pluck('nama_kelas')->implode(', ') ?: '—',
-                    'nama_mapel' => $tp->subject->nama_mapel ?? '—',
+                    'nama_guru' => $tp->teacher->nama_guru ?? 'Perangkat Global',
+                    'nama_kelas' => $tp->classes->pluck('nama_kelas')->implode(', ') ?: 'Semua Kelas',
+                    'nama_mapel' => $tp->subject->nama_mapel ?? $tp->cp?->subject?->nama_mapel ?? '—',
                     'deskripsi_tp' => $tp->deskripsi_tp,
                     'no_wa' => $tp->teacher->no_wa ?? null,
                 ];

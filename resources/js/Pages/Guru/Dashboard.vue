@@ -799,10 +799,10 @@ const mapelDiampu = computed(() => {
 });
 
 const quickLinks = [
-  { href: '/guru/pemetaan-materi', icon: '🗺️', label: 'Pemetaan CP & TP' },
-  { href: '/guru/nilai-sumatif', icon: '📊', label: 'Input Nilai Siswa' },
+  { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: 'Perangkat, Materi & Tugas' },
+  { href: '/guru/nilai-akhir', icon: '📊', label: 'Kelola Nilai & Rapor' },
+  { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
   { href: '/guru/rapor-preview', icon: '📄', label: 'Preview Rapor' },
-  { href: '/guru/asesmen-formatif', icon: '📝', label: 'Catatan Formatif' },
 ];
 
 const statusBadge = (s) => ({

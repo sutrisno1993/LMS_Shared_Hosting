@@ -160,7 +160,7 @@ const form = useForm({
 });
 
 const submit = () => {
-  form.post('/admin/event', {
+  form.post('/admin/events', {
     preserveScroll: true,
     onSuccess: () => form.reset(),
   });
@@ -168,7 +168,7 @@ const submit = () => {
 
 const deleteEvent = (id) => {
   if (confirm('Yakin ingin menghapus event ini?')) {
-    router.delete(`/admin/event/${id}`, { preserveScroll: true });
+    router.delete(`/admin/events/${id}`, { preserveScroll: true });
   }
 };
 

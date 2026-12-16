@@ -26,16 +26,29 @@ class BankSoalController extends Controller
         ]);
     }
 
+    private function getTeacherSubjects(int $idGuru)
+    {
+        $fromPivot = TeacherSubject::with('subject')
+            ->where('id_guru', $idGuru)
+            ->get()
+            ->pluck('subject');
+
+        $fromAllocations = \App\Models\ClassSubject::with('subject')
+            ->where('id_guru_mutlak', $idGuru)
+            ->get()
+            ->pluck('subject');
+
+        return $fromPivot->merge($fromAllocations)
+            ->filter()
+            ->unique('id_mapel')
+            ->sortBy('nama_mapel')
+            ->values();
+    }
+
     public function create()
     {
         $user = Auth::user();
-        
-        $mapelList = TeacherSubject::with('subject')
-            ->where('id_guru', $user->id_guru)
-            ->get()
-            ->pluck('subject')
-            ->unique('id_mapel')
-            ->values();
+        $mapelList = $this->getTeacherSubjects((int) $user->id_guru);
 
         return Inertia::render('Guru/BankSoal/Form', [
             'mapelList' => $mapelList,
@@ -147,13 +160,7 @@ class BankSoalController extends Controller
         
         $bank = QuestionBank::where('id_guru', $user->id_guru)->findOrFail($id);
         $questions = Question::where('id_bank', $id)->get();
-        
-        $mapelList = TeacherSubject::with('subject')
-            ->where('id_guru', $user->id_guru)
-            ->get()
-            ->pluck('subject')
-            ->unique('id_mapel')
-            ->values();
+        $mapelList = $this->getTeacherSubjects((int) $user->id_guru);
 
         return Inertia::render('Guru/BankSoal/Form', [
             'mapelList' => $mapelList,

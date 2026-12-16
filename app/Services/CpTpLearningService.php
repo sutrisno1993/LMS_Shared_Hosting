@@ -79,7 +79,6 @@ class CpTpLearningService
         // 2. Ambil seluruh tugas kelas pada (id_kelas, id_tp) dengan urutan < urutan saat ini
         $precedingClassAssignments = Assignment::where('id_kelas', $assignment->id_kelas)
             ->where('id_tp', $assignment->id_tp)
-            ->where('id_guru', $assignment->id_guru)
             ->when(
                 $assignment->academic_year !== null,
                 fn ($q) => $q->where('academic_year', $assignment->academic_year),

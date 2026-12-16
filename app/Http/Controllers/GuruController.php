@@ -132,12 +132,19 @@ class GuruController extends Controller
             ->whereHas('clas', fn ($q) => $q->where('is_active', true))
             ->get()
             ->map(function ($cs) use ($todayClassSessions, $user) {
-                $todaySession = $todayClassSessions
+                $sessionsForAlloc = $todayClassSessions
                     ->where('id_kelas', $cs->id_kelas)
-                    ->where('id_mapel', $cs->id_mapel)
-                    ->first();
+                    ->where('id_mapel', $cs->id_mapel);
 
-                $isInvalOther = $todaySession && (int) $todaySession->id_guru_aktual !== (int) $user->id_guru;
+                // Prioritaskan sesi milik guru sendiri (aktual atau terjadwal); dukung multi-guru produktif
+                $todaySession = $sessionsForAlloc->first(function ($s) use ($user) {
+                    return (int) $s->id_guru_aktual === (int) $user->id_guru
+                        || (int) $s->id_guru_terjadwal === (int) $user->id_guru;
+                });
+
+                $isInvalOther = $todaySession
+                    && (int) $todaySession->id_guru_terjadwal === (int) $user->id_guru
+                    && (int) $todaySession->id_guru_aktual !== (int) $user->id_guru;
 
                 return [
                     'id_class_subject' => $cs->id_class_subject,
@@ -854,12 +861,12 @@ class GuruController extends Controller
 
     public function nilaiSumatif(Request $request)
     {
-        return redirect()->route('nilai-akhir');
+        return redirect()->route('guru.nilai-akhir');
     }
 
     public function simpanNilaiSumatif(Request $request)
     {
-        return redirect()->route('nilai-akhir');
+        return redirect()->route('guru.nilai-akhir');
     }
 
     public function nilaiAkhir(Request $request)
@@ -915,12 +922,13 @@ class GuruController extends Controller
         $reportCards = [];
         $classSubjectId = null;
         if ($selectedKelas && $selectedMapel) {
-            $csRec = \App\Models\ClassSubject::where('id_kelas', $selectedKelas)
+            $csIds = \App\Models\ClassSubject::where('id_kelas', $selectedKelas)
                 ->where('id_mapel', $selectedMapel)
-                ->first();
-            $classSubjectId = $csRec?->id_class_subject;
-            if ($classSubjectId) {
-                $reportCards = \App\Models\ReportCard::where('id_class_subject', $classSubjectId)
+                ->orderBy('id_class_subject')
+                ->pluck('id_class_subject');
+            $classSubjectId = $csIds->first();
+            if ($csIds->isNotEmpty()) {
+                $reportCards = \App\Models\ReportCard::whereIn('id_class_subject', $csIds)
                     ->get()
                     ->keyBy('id_siswa');
             }
@@ -979,18 +987,26 @@ class GuruController extends Controller
         ]);
 
         $user = Auth::user();
-        $cs = \App\Models\ClassSubject::where('id_kelas', $validated['id_kelas'])
+        $matchingClassSubjects = \App\Models\ClassSubject::where('id_kelas', $validated['id_kelas'])
             ->where('id_mapel', $validated['id_mapel'])
-            ->firstOrFail();
+            ->orderBy('id_class_subject')
+            ->get();
 
-        $teaches = ((int) $cs->id_guru_mutlak === (int) $user->id_guru)
-            || \App\Models\Timetable::where('id_class_subject', $cs->id_class_subject)->where('id_guru', $user->id_guru)->exists();
+        if ($matchingClassSubjects->isEmpty()) {
+            abort(404, 'Alokasi kelas dan mata pelajaran tidak ditemukan.');
+        }
+
+        $cs = $matchingClassSubjects->first();
+        $csIds = $matchingClassSubjects->pluck('id_class_subject');
+
+        $teaches = $matchingClassSubjects->contains(fn ($row) => (int) $row->id_guru_mutlak === (int) $user->id_guru)
+            || \App\Models\Timetable::whereIn('id_class_subject', $csIds)->where('id_guru', $user->id_guru)->exists();
 
         if (!$teaches) {
             abort(403, 'Anda tidak mengampu kelas dan mata pelajaran ini.');
         }
 
-        $lockedExists = \App\Models\ReportCard::where('id_class_subject', $cs->id_class_subject)
+        $lockedExists = \App\Models\ReportCard::whereIn('id_class_subject', $csIds)
             ->where('status_approval', 'DIKUNCI')
             ->exists();
 
@@ -1150,6 +1166,10 @@ class GuruController extends Controller
         $existing = \App\Models\KbmSession::where('tanggal', $today)
             ->where('id_kelas', $cs->id_kelas)
             ->where('id_mapel', $cs->id_mapel)
+            ->where(function ($q) use ($user) {
+                $q->where('id_guru_aktual', $user->id_guru)
+                  ->orWhere('id_guru_terjadwal', $user->id_guru);
+            })
             ->whereNotIn('status_sesi', ['KOSONG'])
             ->first();
 
@@ -1157,7 +1177,7 @@ class GuruController extends Controller
             if ((int) $existing->id_guru_aktual === (int) $user->id_guru && $existing->status_sesi === 'AKTIF') {
                 return redirect()->route('guru.sesi-kbm', $existing->id);
             }
-            return redirect()->back()->with('error', 'Maksimal 1 sesi per Kelas + Mapel per hari. Sesi untuk kelas dan mata pelajaran ini sudah dibuka hari ini.');
+            return redirect()->back()->with('error', 'Maksimal 1 sesi per guru pada kelas & mata pelajaran ini per hari.');
         }
 
         $session = \Illuminate\Support\Facades\DB::transaction(function () use ($cs, $user, $today) {
