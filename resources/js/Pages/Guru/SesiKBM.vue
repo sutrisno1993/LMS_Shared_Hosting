@@ -199,6 +199,9 @@
               </label>
             </div>
           </div>
+          <div v-else class="p-3 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-500">
+            Belum ada CP–TP di Perangkat Pembelajaran untuk mapel ini. Setelah CP &amp; TP diisi, pilihan <strong>CP, Materi, TP, dan Tugas Terkait</strong> akan muncul di sini.
+          </div>
 
           <div class="space-y-1.5">
             <label class="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Ringkasan Materi / Catatan KBM</label>
