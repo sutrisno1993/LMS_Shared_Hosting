@@ -5,7 +5,6 @@
     :title="`Sesi KBM Aktif`"
     :subtitle="`${session?.mapel} — ${session?.kelas}`"
     :navigation="navigation"
-    :lockSidebar="sessionStatus === 'AKTIF'"
   >
     <template #topbar-actions>
       <span class="text-xs font-mono" :class="sessionStatus === 'AKTIF' ? 'text-green-400' : sessionStatus === 'SELESAI' ? 'text-blue-400' : sessionStatus === 'SCANNING' ? 'text-indigo-400' : 'text-yellow-400'">
