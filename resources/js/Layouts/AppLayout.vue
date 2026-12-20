@@ -261,6 +261,39 @@
 
     <!-- Page content -->
     <main class="flex-1 p-7 relative">
+      <!-- Pengingat Admin: Semester Kalender vs Semester Aktif -->
+      <div
+        v-if="showAdminSemesterReminder"
+        class="mb-5 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div class="text-xs text-slate-900">
+          <div class="font-extrabold text-amber-600 flex items-center gap-1.5">
+            <span>📅</span>
+            <span>Pengingat Pergantian Semester Aktif</span>
+          </div>
+          <p class="mt-0.5 text-slate-700">
+            Kalender saat ini sudah memasuki periode <strong>Semester {{ expectedSemesterLabel }} ({{ $page.props.app?.settings?.expected_academic_year }})</strong>, sedangkan sistem masih aktif di <strong>Semester {{ activeSemesterLabel }}</strong>.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            @click="switchToExpectedSemester"
+            :disabled="isSwitchingSemester"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all cursor-pointer disabled:opacity-50"
+          >
+            {{ isSwitchingSemester ? 'Memproses...' : `🔄 Pindahkan ke Semester ${expectedSemesterLabel}` }}
+          </button>
+          <button
+            type="button"
+            @click="semesterBannerDismissed = true"
+            class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-600 hover:bg-slate-100 cursor-pointer"
+          >
+            Nanti Saja
+          </button>
+        </div>
+      </div>
+
       <slot />
     </main>
   </div>
@@ -463,6 +496,29 @@ const props = defineProps({
 
 const page = usePage();
 const isSimpleMode = computed(() => !!(page.props.app?.settings?.simple_mode || page.props.app?.settings?.operation_mode === 'SIMPLE'));
+const semesterBannerDismissed = ref(false);
+const isSwitchingSemester = ref(false);
+const showAdminSemesterReminder = computed(() => {
+  return page.url.startsWith('/admin')
+    && !semesterBannerDismissed.value
+    && !!page.props.app?.settings?.semester_mismatch;
+});
+const expectedSemesterLabel = computed(() => page.props.app?.settings?.expected_semester === 'GENAP' ? 'Genap' : 'Ganjil');
+const activeSemesterLabel = computed(() => page.props.app?.settings?.active_semester === 'GENAP' ? 'Genap' : 'Ganjil');
+const switchToExpectedSemester = () => {
+  const targetSem = page.props.app?.settings?.expected_semester;
+  const targetYear = page.props.app?.settings?.expected_academic_year;
+  if (!targetSem || isSwitchingSemester.value) return;
+  if (!confirm(`Pindahkan semester aktif sistem ke Semester ${expectedSemesterLabel.value} (${targetYear}) sekarang?`)) return;
+  isSwitchingSemester.value = true;
+  router.post('/admin/kurikulum-setting/quick-semester', {
+    active_semester: targetSem,
+    academic_year: targetYear,
+  }, {
+    preserveScroll: true,
+    onFinish: () => { isSwitchingSemester.value = false; },
+  });
+};
 
 const resolvedNavigation = computed(() => {
   const url = page.url;

@@ -141,6 +141,7 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
     Route::post('/kurikulum-setting/mode', [AdminCurriculumController::class, 'updateOperationMode'])->name('kurikulum-setting.mode');
     Route::post('/kurikulum-kelas/handover', [AdminCurriculumController::class, 'handoverTeacher'])->name('kurikulum-kelas.handover');
     Route::post('/kurikulum-setting/school', [AdminCurriculumController::class, 'updateSettings'])->name('kurikulum-setting.school');
+    Route::post('/kurikulum-setting/quick-semester', [AdminCurriculumController::class, 'quickSwitchSemester'])->name('kurikulum-setting.quick-semester');
     Route::post('/kurikulum-setting/profile', [AdminCurriculumController::class, 'updateCurriculumProfile'])->name('kurikulum-setting.profile');
     Route::post('/kurikulum-setting/sitab-import', [AdminCurriculumController::class, 'manualSitabImport'])->name('kurikulum-setting.sitab-import');
     Route::post('/kurikulum-setting/sitab-token', [AdminCurriculumController::class, 'updateSitabToken'])->name('kurikulum-setting.sitab-token');

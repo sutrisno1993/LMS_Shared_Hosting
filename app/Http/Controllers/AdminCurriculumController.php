@@ -118,6 +118,28 @@ class AdminCurriculumController extends Controller
     }
 
     /**
+     * Pindah cepat semester aktif oleh Admin (dari banner pengingat kalender).
+     */
+    public function quickSwitchSemester(Request $request)
+    {
+        $validated = $request->validate([
+            'active_semester' => 'required|in:GANJIL,GENAP',
+            'academic_year' => 'nullable|string|max:20',
+        ]);
+
+        $setting = AppSetting::current();
+        $updates = ['active_semester' => $validated['active_semester']];
+        if (!empty($validated['academic_year'])) {
+            $updates['academic_year'] = $validated['academic_year'];
+        }
+        $setting->update($updates);
+
+        $label = $validated['active_semester'] === 'GENAP' ? 'Semester Genap' : 'Semester Ganjil';
+
+        return redirect()->back()->with('success', "Semester aktif sistem berhasil dipindahkan ke {$label}.");
+    }
+
+    /**
      * Ganti Mode Operasional Cepat (Mode Sederhana vs Mode Pro / Expert)
      */
     public function updateOperationMode(Request $request)

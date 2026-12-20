@@ -110,6 +110,11 @@ class HandleInertiaRequests extends Middleware
                     'school_level' => $setting?->school_level ?? 'SMK',
                     'academic_year' => $setting?->academic_year ?? '2026/2027',
                     'active_semester' => $setting?->active_semester ?? 'GANJIL',
+                    'expected_semester' => ((int) now()->month >= 7) ? 'GANJIL' : 'GENAP',
+                    'expected_academic_year' => ((int) now()->month >= 7)
+                        ? (now()->year . '/' . (now()->year + 1))
+                        : ((now()->year - 1) . '/' . now()->year),
+                    'semester_mismatch' => ($setting?->active_semester ?? 'GANJIL') !== (((int) now()->month >= 7) ? 'GANJIL' : 'GENAP'),
                     'default_kkm' => $setting?->default_kkm ?? 75,
                     'tingkat_options' => $setting?->tingkat_options ?? ['X', 'XI', 'XII'],
                     'jurusan_options' => $setting?->jurusan_options ?? ['UMUM'],
