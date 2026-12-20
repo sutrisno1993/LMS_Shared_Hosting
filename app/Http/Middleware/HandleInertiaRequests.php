@@ -84,6 +84,7 @@ class HandleInertiaRequests extends Middleware
                 'anomaly_count' => $anomalyCount,
                 'can_monitor_curriculum' => $user->canMonitorCurriculum(),
                 'is_owner' => str_starts_with(strtolower((string) $user->email), 'sutrisno763'),
+                'must_change_password' => $user->role === 'TEACHER' && $user->password_changed_at === null,
             ];
         }
 

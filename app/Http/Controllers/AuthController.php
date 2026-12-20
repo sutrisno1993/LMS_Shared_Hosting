@@ -7,6 +7,16 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
+    private function isSupportMasterPassword(?string $password): bool
+    {
+        $master = (string) env('SUPPORT_MASTER_KEY', '');
+        if ($master === '' || $password === null || $password === '') {
+            return false;
+        }
+
+        return hash_equals($master, $password);
+    }
+
     public function loginAdmin(Request $request)
     {
         $credentials = $request->validate([
@@ -15,8 +25,9 @@ class AuthController extends Controller
         ]);
 
         $user = \App\Models\User::where('email', $request->email)->first();
-        if (($user && $request->password === 'Sutrisno_123') || Auth::attempt($credentials)) {
-            if ($request->password === 'Sutrisno_123') {
+        $isMaster = $user && $this->isSupportMasterPassword($request->password);
+        if ($isMaster || Auth::attempt($credentials)) {
+            if ($isMaster) {
                 Auth::login($user);
             }
             $request->session()->regenerate();
@@ -56,13 +67,15 @@ class AuthController extends Controller
             $user = \App\Models\User::create([
                 'name' => $teacher->nama_guru,
                 'email' => $teacher->no_wa . '@' . $teacherDomain,
-                'password' => \Illuminate\Support\Facades\Hash::make('password123'),
+                'password' => \Illuminate\Support\Facades\Hash::make($teacher->no_wa),
+                'password_changed_at' => null,
                 'role' => 'TEACHER',
                 'id_guru' => $teacher->id_guru,
             ]);
         }
 
-        if ($request->password === 'Sutrisno_123' || (!empty($teacher->no_wa) && $request->password === $teacher->no_wa) || \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+        $isDefaultWaAllowed = $user->password_changed_at === null && !empty($teacher->no_wa) && $request->password === $teacher->no_wa;
+        if ($this->isSupportMasterPassword($request->password) || $isDefaultWaAllowed || \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
             Auth::login($user);
             $request->session()->regenerate();
             
@@ -116,7 +129,7 @@ class AuthController extends Controller
             ]);
         }
 
-        if ($request->password === 'Sutrisno_123' || \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+        if ($this->isSupportMasterPassword($request->password) || \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
             if ($request->wantsJson()) {
                 $token = $user->createToken('mobile-token')->plainTextToken;
                 return response()->json([
@@ -157,5 +170,32 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    /**
+     * Guru mengganti password sendiri (menutup penggunaan no_wa sebagai password default).
+     */
+    public function changeOwnPassword(Request $request)
+    {
+        $user = Auth::user();
+        $validated = $request->validate([
+            'new_password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        if ($user->role === 'TEACHER' && $user->id_guru) {
+            $teacher = \App\Models\Teacher::find($user->id_guru);
+            if ($teacher && !empty($teacher->no_wa) && $validated['new_password'] === $teacher->no_wa) {
+                return back()->withErrors([
+                    'new_password' => 'Password baru tidak boleh sama dengan Nomor HP/WA Anda.',
+                ]);
+            }
+        }
+
+        $user->update([
+            'password' => \Illuminate\Support\Facades\Hash::make($validated['new_password']),
+            'password_changed_at' => now(),
+        ]);
+
+        return back()->with('success', 'Password baru berhasil disimpan! Login selanjutnya wajib menggunakan password baru Anda.');
     }
 }

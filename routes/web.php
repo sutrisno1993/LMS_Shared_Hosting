@@ -235,6 +235,7 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
 Route::middleware(['auth', 'role:TEACHER'])->prefix('guru')->name('guru.')->group(function () {
     Route::redirect('/', '/guru/dashboard');
     Route::redirect('', '/guru/dashboard');
+    Route::post('/ganti-password', [\App\Http\Controllers\AuthController::class, 'changeOwnPassword'])->name('ganti-password');
 
     Route::get('/dashboard', [\App\Http\Controllers\GuruController::class, 'dashboard'])->name('dashboard');
     Route::post('/sesi-kbm/buka-kelas', [\App\Http\Controllers\GuruController::class, 'bukaKelasSimple'])->name('kbm.buka-simple');

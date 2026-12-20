@@ -294,8 +294,75 @@
         </div>
       </div>
 
+      <!-- Warning Keras Guru: Belum Mengganti Password Default (No HP) -->
+      <div
+        v-if="$page.props.auth?.user?.must_change_password"
+        class="mb-5 rounded-2xl border-2 border-rose-500/60 bg-rose-500/15 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md"
+      >
+        <div class="text-xs text-slate-900">
+          <div class="font-black text-rose-600 flex items-center gap-1.5 text-sm">
+            <span>🚨</span>
+            <span>PERINGATAN KEAMANAN: Segera Ganti Password Anda!</span>
+          </div>
+          <p class="mt-1 text-slate-800 font-medium">
+            Akun Anda saat ini masih memakai <strong>Nomor HP sebagai password default</strong>. Siapa pun yang mengetahui nomor HP Anda dapat masuk dan mengubah nilai/absensi atas nama Anda.
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="openChangePasswordModal"
+          class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-500/25 shrink-0 cursor-pointer"
+        >
+          🔐 Ganti Password Sekarang
+        </button>
+      </div>
+
       <slot />
     </main>
+  </div>
+
+  <!-- Modal Ganti Password Guru -->
+  <div v-if="showChangePasswordModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+    <form @submit.prevent="submitChangePassword" class="bg-[#ffffff] border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 bg-rose-600 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2">🔐 Ganti Password Akun Guru</h3>
+        <button type="button" @click="showChangePasswordModal = false" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">×</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <p class="text-xs text-slate-600">
+          Buat password baru minimal 6 karakter yang <strong>berbeda</strong> dari Nomor HP/WA Anda.
+        </p>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru *</label>
+          <input
+            v-model="changePasswordForm.new_password"
+            type="password"
+            required
+            minlength="6"
+            placeholder="Minimal 6 karakter"
+            class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500"
+          />
+          <p v-if="changePasswordForm.errors.new_password" class="text-rose-500 text-xs mt-1">{{ changePasswordForm.errors.new_password }}</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi Password Baru *</label>
+          <input
+            v-model="changePasswordForm.new_password_confirmation"
+            type="password"
+            required
+            minlength="6"
+            placeholder="Ulangi password baru"
+            class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500"
+          />
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-100 flex justify-end gap-2">
+        <button type="button" @click="showChangePasswordModal = false" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 cursor-pointer">Batal</button>
+        <button type="submit" :disabled="changePasswordForm.processing" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer disabled:opacity-50">
+          {{ changePasswordForm.processing ? 'Menyimpan...' : '💾 Simpan Password Baru' }}
+        </button>
+      </div>
+    </form>
   </div>
 
   <!-- Dev Time Override Modal -->
@@ -517,6 +584,23 @@ const switchToExpectedSemester = () => {
   }, {
     preserveScroll: true,
     onFinish: () => { isSwitchingSemester.value = false; },
+  });
+};
+
+const showChangePasswordModal = ref(false);
+const changePasswordForm = useForm({
+  new_password: '',
+  new_password_confirmation: '',
+});
+const openChangePasswordModal = () => {
+  changePasswordForm.reset();
+  changePasswordForm.clearErrors();
+  showChangePasswordModal.value = true;
+};
+const submitChangePassword = () => {
+  changePasswordForm.post('/guru/ganti-password', {
+    preserveScroll: true,
+    onSuccess: () => { showChangePasswordModal.value = false; },
   });
 };
 
