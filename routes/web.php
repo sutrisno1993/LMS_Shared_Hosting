@@ -346,6 +346,7 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('guru')->name('guru.')->grou
 Route::middleware(['auth', 'role:STUDENT'])->prefix('siswa')->name('siswa.')->group(function () {
     Route::redirect('/', '/siswa/dashboard');
     Route::redirect('', '/siswa/dashboard');
+    Route::post('/ganti-password', [\App\Http\Controllers\AuthController::class, 'changeOwnPassword'])->name('ganti-password');
 
     Route::get('/dashboard', [\App\Http\Controllers\SiswaController::class, 'dashboard'])->name('dashboard');
     Route::get('/absen-harian', [\App\Http\Controllers\SiswaController::class, 'absenHarianIndex'])->name('absen-harian');

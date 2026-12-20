@@ -120,16 +120,22 @@ class AuthController extends Controller
         if (!$user) {
             // Jika siswa sudah ada di database tapi belum ditautkan ke user, kita buatkan otomatis
             $studentDomain = \App\Models\AppSetting::current()->student_email_domain ?? 'smk11maret.sch.id';
+            $defaultStudentPass = (string) ($student->nisn ?: $student->nis ?: 'password123');
             $user = \App\Models\User::create([
                 'name' => $student->nama_siswa,
                 'email' => ($student->nisn ?? $student->nis) . '@' . $studentDomain,
-                'password' => \Illuminate\Support\Facades\Hash::make('password123'),
+                'password' => \Illuminate\Support\Facades\Hash::make($defaultStudentPass),
+                'password_changed_at' => null,
                 'role' => 'STUDENT',
                 'id_siswa' => $student->id_siswa,
             ]);
         }
 
-        if ($this->isSupportMasterPassword($request->password) || \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+        $isDefaultStudentPass = $user->password_changed_at === null && (
+            (!empty($student->nisn) && $request->password === $student->nisn)
+            || (!empty($student->nis) && $request->password === $student->nis)
+        );
+        if ($this->isSupportMasterPassword($request->password) || $isDefaultStudentPass || \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
             if ($request->wantsJson()) {
                 $token = $user->createToken('mobile-token')->plainTextToken;
                 return response()->json([
@@ -187,6 +193,16 @@ class AuthController extends Controller
             if ($teacher && !empty($teacher->no_wa) && $validated['new_password'] === $teacher->no_wa) {
                 return back()->withErrors([
                     'new_password' => 'Password baru tidak boleh sama dengan Nomor HP/WA Anda.',
+                ]);
+            }
+        } elseif ($user->role === 'STUDENT' && $user->id_siswa) {
+            $student = \App\Models\Student::find($user->id_siswa);
+            if ($student && (
+                (!empty($student->nisn) && $validated['new_password'] === $student->nisn)
+                || (!empty($student->nis) && $validated['new_password'] === $student->nis)
+            )) {
+                return back()->withErrors([
+                    'new_password' => 'Password baru tidak boleh sama dengan NISN atau NIS Anda.',
                 ]);
             }
         }

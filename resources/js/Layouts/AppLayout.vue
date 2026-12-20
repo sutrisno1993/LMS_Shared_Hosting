@@ -294,7 +294,7 @@
         </div>
       </div>
 
-      <!-- Warning Keras Guru: Belum Mengganti Password Default (No HP) -->
+      <!-- Warning Keras Guru/Siswa: Belum Mengganti Password Default -->
       <div
         v-if="$page.props.auth?.user?.must_change_password"
         class="mb-5 rounded-2xl border-2 border-rose-500/60 bg-rose-500/15 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md"
@@ -305,7 +305,12 @@
             <span>PERINGATAN KEAMANAN: Segera Ganti Password Anda!</span>
           </div>
           <p class="mt-1 text-slate-800 font-medium">
-            Akun Anda saat ini masih memakai <strong>Nomor HP sebagai password default</strong>. Siapa pun yang mengetahui nomor HP Anda dapat masuk dan mengubah nilai/absensi atas nama Anda.
+            <template v-if="$page.props.auth?.user?.role === 'STUDENT'">
+              Akun Anda saat ini masih memakai <strong>NISN / NIS sebagai password default</strong>. Siapa pun yang mengetahui NISN/NIS Anda dapat masuk ke akun Anda.
+            </template>
+            <template v-else>
+              Akun Anda saat ini masih memakai <strong>Nomor HP sebagai password default</strong>. Siapa pun yang mengetahui nomor HP Anda dapat masuk dan mengubah nilai/absensi atas nama Anda.
+            </template>
           </p>
         </div>
         <button
@@ -321,16 +326,18 @@
     </main>
   </div>
 
-  <!-- Modal Ganti Password Guru -->
+  <!-- Modal Ganti Password Akun -->
   <div v-if="showChangePasswordModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
     <form @submit.prevent="submitChangePassword" class="bg-[#ffffff] border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="px-5 py-4 bg-rose-600 text-white flex items-center justify-between">
-        <h3 class="font-bold text-sm flex items-center gap-2">🔐 Ganti Password Akun Guru</h3>
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          🔐 Ganti Password Akun {{ $page.props.auth?.user?.role === 'STUDENT' ? 'Siswa' : 'Guru' }}
+        </h3>
         <button type="button" @click="showChangePasswordModal = false" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">×</button>
       </div>
       <div class="p-5 space-y-3.5">
         <p class="text-xs text-slate-600">
-          Buat password baru minimal 6 karakter yang <strong>berbeda</strong> dari Nomor HP/WA Anda.
+          Buat password baru minimal 6 karakter yang <strong>berbeda</strong> dari {{ $page.props.auth?.user?.role === 'STUDENT' ? 'NISN / NIS' : 'Nomor HP/WA' }} Anda.
         </p>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru *</label>
@@ -633,7 +640,8 @@ const openChangePasswordModal = () => {
   showChangePasswordModal.value = true;
 };
 const submitChangePassword = () => {
-  changePasswordForm.post('/guru/ganti-password', {
+  const endpoint = page.props.auth?.user?.role === 'STUDENT' ? '/siswa/ganti-password' : '/guru/ganti-password';
+  changePasswordForm.post(endpoint, {
     preserveScroll: true,
     onSuccess: () => { showChangePasswordModal.value = false; },
   });
