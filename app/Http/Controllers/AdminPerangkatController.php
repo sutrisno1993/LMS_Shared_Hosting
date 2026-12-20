@@ -446,4 +446,27 @@ class AdminPerangkatController extends Controller
 
         return back()->with('success', "Impor Admin selesai: {$importedCp} CP/Elemen baru & {$importedTp} TP baru.");
     }
+
+    /**
+     * Admin Override: Tetapkan atau pindahkan guru pengampu Elemen/CP pada kelas tertentu.
+     */
+    public function assignCpTeacher(Request $request, $idCp)
+    {
+        $cp = CurriculumCp::findOrFail($idCp);
+        $validated = $request->validate([
+            'id_kelas' => 'required|integer|exists:classes,id_kelas',
+            'id_guru' => 'nullable|integer|exists:teachers,id_guru',
+        ]);
+
+        $idKelas = (int) $validated['id_kelas'];
+        if (empty($validated['id_guru'])) {
+            $this->cpTpService->releaseCpForClass((int) $cp->id_cp, $idKelas, 0, true);
+
+            return back()->with('success', "Penugasan guru untuk Elemen/CP '{$cp->kode_cp}' pada kelas tersebut dilepas.");
+        }
+
+        $this->cpTpService->claimCpForClass((int) $cp->id_cp, $idKelas, (int) $validated['id_guru'], true);
+
+        return back()->with('success', "Guru pengampu Elemen/CP '{$cp->kode_cp}' pada kelas tersebut berhasil ditetapkan.");
+    }
 }

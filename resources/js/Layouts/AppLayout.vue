@@ -535,40 +535,59 @@ const resolvedNavigation = computed(() => {
       },
     ];
   } else if (url.startsWith('/guru') || url.startsWith('/walikelas')) {
-    const guruMenu = [
-      {
-        label: 'KBM (Kegiatan Belajar Mengajar)',
-        items: [
-          { href: '/guru/dashboard', icon: '📊', label: simple ? 'Mulai Mengajar' : 'Dashboard' },
-          ...(!simple ? [
-            { href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' },
-            { href: '/guru/penilaian-sejawat', icon: '🤝', label: 'Penilaian Rekan Sejawat' },
-            { href: '/guru/materi', icon: '📁', label: 'Materi Pembelajaran' },
-          ] : []),
-          { href: '/guru/izin-sakit', icon: '🏥', label: 'Pengajuan Sakit / Izin' },
-          { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Jurnal Mengajar' },
-        ],
-      },
-      ...(!simple ? [{
-        label: 'Tugas Khusus',
-        items: [
-          { href: '/guru/tugas-piket', icon: '👮', label: 'Tugas Piket Harian' },
-        ],
-      }] : []),
-    ];
-
-    guruMenu.push({
-      label: 'Perangkat & Penilaian',
-      items: [
-        { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: simple ? 'Perangkat, Materi & Tugas' : 'Perangkat Pembelajaran' },
-        { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
-        { href: '/guru/nilai-akhir', icon: '📋', label: 'Kelola Nilai & Rapor' },
-        { href: '/guru/rapor-preview', icon: '📑', label: 'Rapor Preview' },
-        ...(page.props.auth?.user?.can_monitor_curriculum ? [
-          { href: '/guru/monitoring-kurikulum', icon: '🎯', label: 'Monitoring Kurikulum' },
-        ] : []),
-      ],
-    });
+    const guruMenu = simple
+      ? [
+          {
+            label: 'Mengajar & Penilaian',
+            items: [
+              { href: '/guru/dashboard', icon: '📊', label: 'Mengajar Hari Ini' },
+              { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: 'Materi & Tugas' },
+              { href: '/guru/nilai-akhir', icon: '📋', label: 'Nilai & Rapor' },
+            ],
+          },
+          {
+            label: 'Administrasi & Soal',
+            items: [
+              { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
+              { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Mengajar' },
+              { href: '/guru/izin-sakit', icon: '🏥', label: 'Pengajuan Sakit / Izin' },
+              ...(page.props.auth?.user?.can_monitor_curriculum ? [
+                { href: '/guru/monitoring-kurikulum', icon: '🎯', label: 'Monitoring Kurikulum' },
+              ] : []),
+            ],
+          },
+        ]
+      : [
+          {
+            label: 'KBM (Kegiatan Belajar Mengajar)',
+            items: [
+              { href: '/guru/dashboard', icon: '📊', label: 'Dashboard' },
+              { href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' },
+              { href: '/guru/penilaian-sejawat', icon: '🤝', label: 'Penilaian Rekan Sejawat' },
+              { href: '/guru/materi', icon: '📁', label: 'Materi Pembelajaran' },
+              { href: '/guru/izin-sakit', icon: '🏥', label: 'Pengajuan Sakit / Izin' },
+              { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Jurnal Mengajar' },
+            ],
+          },
+          {
+            label: 'Tugas Khusus',
+            items: [
+              { href: '/guru/tugas-piket', icon: '👮', label: 'Tugas Piket Harian' },
+            ],
+          },
+          {
+            label: 'Perangkat & Penilaian',
+            items: [
+              { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: 'Perangkat Pembelajaran' },
+              { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
+              { href: '/guru/nilai-akhir', icon: '📋', label: 'Kelola Nilai & Rapor' },
+              { href: '/guru/rapor-preview', icon: '📑', label: 'Rapor Preview' },
+              ...(page.props.auth?.user?.can_monitor_curriculum ? [
+                { href: '/guru/monitoring-kurikulum', icon: '🎯', label: 'Monitoring Kurikulum' },
+              ] : []),
+            ],
+          },
+        ];
 
     if (page.props.auth?.user?.is_walikelas) {
       guruMenu.push({

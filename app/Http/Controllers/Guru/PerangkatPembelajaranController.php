@@ -152,7 +152,34 @@ class PerangkatPembelajaranController extends Controller
                 ->orderBy('id_cp')
                 ->get();
 
-            $cpsPayload = $cps->map(function ($cp) use ($selectedKelasId) {
+            $cpOwnersMap = $selectedKelasId
+                ? \App\Models\CpClassTeacher::with('teacher:id_guru,nama_guru')
+                    ->where('id_kelas', $selectedKelasId)
+                    ->whereIn('id_cp', $cps->pluck('id_cp'))
+                    ->get()
+                    ->keyBy('id_cp')
+                : collect();
+
+            $cpIdsWithTasks = $selectedKelasId
+                ? Assignment::where('assignments.id_kelas', $selectedKelasId)
+                    ->where('assignments.id_mapel', $selectedMapelId)
+                    ->whereNotNull('assignments.id_tp')
+                    ->join('learning_objectives', 'assignments.id_tp', '=', 'learning_objectives.id_tp')
+                    ->pluck('learning_objectives.id_cp')
+                    ->filter()
+                    ->unique()
+                    ->all()
+                : [];
+
+            $allowGlobal = (bool) AppSetting::current()->allow_global_cp_tp_edit;
+
+            $cpsPayload = $cps->map(function ($cp) use ($selectedKelasId, $cpOwnersMap, $idGuru, $cpIdsWithTasks, $allowGlobal) {
+                $owner = $cpOwnersMap->get($cp->id_cp);
+                $ownerId = $owner ? (int) $owner->id_guru : null;
+                $isOwnedByMe = $ownerId !== null && $ownerId === (int) $idGuru;
+                $isLockedByOther = $ownerId !== null && $ownerId !== (int) $idGuru;
+                $hasTasks = in_array((int) $cp->id_cp, $cpIdsWithTasks, true);
+
                 return [
                     'id_cp' => $cp->id_cp,
                     'kode_cp' => $cp->kode_cp,
@@ -164,6 +191,11 @@ class PerangkatPembelajaranController extends Controller
                     'sumber_acuan' => $cp->sumber_acuan,
                     'urutan' => $cp->urutan,
                     'status' => $cp->status,
+                    'owner_guru_id' => $ownerId,
+                    'owner_guru_name' => $owner?->teacher?->nama_guru,
+                    'is_owned_by_me' => $isOwnedByMe,
+                    'is_locked_by_other' => $isLockedByOther,
+                    'can_release' => $isOwnedByMe && !$hasTasks,
                     'materials' => $cp->materials->map(fn ($m) => [
                         'id_cp_material' => $m->id_cp_material,
                         'judul_materi' => $m->judul_materi,
@@ -174,7 +206,8 @@ class PerangkatPembelajaranController extends Controller
                         'has_file' => !empty($m->file_path),
                         'urutan' => $m->urutan,
                     ])->values(),
-                    'tps' => $cp->tps->map(function ($tp) use ($selectedKelasId) {
+                    'tps' => $cp->tps->map(function ($tp) use ($selectedKelasId, $idGuru, $allowGlobal) {
+                        $tpIsGlobal = (bool) ($tp->is_global ?? true);
                         return [
                             'id_tp' => $tp->id_tp,
                             'kode_tp' => $tp->kode_tp,
@@ -184,6 +217,9 @@ class PerangkatPembelajaranController extends Controller
                             'target_penilaian_sumatif' => (int) ($tp->target_penilaian_sumatif ?: 1),
                             'urutan' => $tp->urutan,
                             'status_tp' => $tp->status_tp ?? 'AKTIF',
+                            'is_global' => $tpIsGlobal,
+                            'id_guru' => (int) $tp->id_guru,
+                            'can_edit' => $allowGlobal || (!$tpIsGlobal && (int) $tp->id_guru === (int) $idGuru),
                             'material_ids' => $tp->cpMaterials->pluck('id_cp_material')->values(),
                             'slots' => $tp->slots->map(function ($slot) use ($selectedKelasId) {
                                 $activeClassTask = $selectedKelasId
@@ -279,10 +315,15 @@ class PerangkatPembelajaranController extends Controller
             }
         }
 
+        $isTeamTeaching = ($selectedKelasId && $selectedMapelId)
+            ? $this->cpTpService->isMultiTeacherClassSubject((int) $selectedKelasId, (int) $selectedMapelId)
+            : false;
+
         return Inertia::render('Guru/PerangkatPembelajaran', [
             'subjects' => $subjects,
             'selectedMapelId' => $selectedMapelId,
             'selectedKelasId' => $selectedKelasId,
+            'isTeamTeaching' => $isTeamTeaching,
             'academicYear' => $academicYear,
             'semester' => $semester,
             'cps' => $cpsPayload,
@@ -413,6 +454,7 @@ class PerangkatPembelajaranController extends Controller
 
         $validated = $request->validate([
             'id_kelas' => 'nullable|integer|exists:classes,id_kelas',
+            'id_tp' => 'nullable|integer|exists:learning_objectives,id_tp',
             'judul_materi' => 'required|string|max:255',
             'ringkasan' => 'nullable|string',
             'tautan_url' => 'nullable|url|max:500',
@@ -432,7 +474,7 @@ class PerangkatPembelajaranController extends Controller
 
         $nextOrder = (int) CpMaterial::where('id_cp', $cp->id_cp)->max('urutan') + 1;
 
-        CpMaterial::create([
+        $material = CpMaterial::create([
             'id_cp' => $cp->id_cp,
             'id_guru' => $user->id_guru,
             'id_kelas' => $validated['id_kelas'] ?? null,
@@ -445,7 +487,14 @@ class PerangkatPembelajaranController extends Controller
             'urutan' => $nextOrder,
         ]);
 
-        return back()->with('success', 'Materi ajar personal Anda pada CP berhasil ditambahkan.');
+        if (!empty($validated['id_tp'])) {
+            $validTp = LearningObjective::where('id_cp', $cp->id_cp)->where('id_tp', (int) $validated['id_tp'])->first();
+            if ($validTp) {
+                $material->tps()->syncWithoutDetaching([$validTp->id_tp]);
+            }
+        }
+
+        return back()->with('success', 'Materi ajar berhasil ditambahkan dan langsung dapat dibaca siswa.');
     }
 
     public function destroyCpMaterial($idCpMaterial)
@@ -480,26 +529,34 @@ class PerangkatPembelajaranController extends Controller
 
     public function storeTp(Request $request, $idCp)
     {
-        $this->assertGlobalCpTpEditable();
-
         $user = Auth::user();
         $cp = CurriculumCp::findOrFail($idCp);
         $this->assertTeachesSubject((int) $user->id_guru, (int) $cp->id_mapel);
 
         $validated = $request->validate([
-            'kode_tp' => 'required|string|max:40',
+            'id_kelas' => 'nullable|integer|exists:classes,id_kelas',
+            'kode_tp' => 'nullable|string|max:40',
             'deskripsi_tp' => 'required|string',
             'kriteria_ketercapaian' => 'nullable|string',
             'batas_kktp' => 'nullable|integer|min:0|max:100',
-            'target_penilaian_sumatif' => 'required|integer|min:1|max:15',
+            'target_penilaian_sumatif' => 'nullable|integer|min:1|max:15',
             'material_ids' => 'nullable|array',
             'material_ids.*' => 'integer|exists:cp_materials,id_cp_material',
             'publish_class_ids' => 'nullable|array',
             'publish_class_ids.*' => 'integer|exists:classes,id_kelas',
         ]);
 
-        DB::transaction(function () use ($cp, $user, $validated) {
+        if (!empty($validated['id_kelas'])) {
+            $this->assertTeachesClassSubject((int) $user->id_guru, (int) $validated['id_kelas'], (int) $cp->id_mapel);
+            $this->cpTpService->ensureTeacherCanUseCpInClass((int) $cp->id_cp, (int) $validated['id_kelas'], (int) $user->id_guru);
+        }
+
+        $isGlobalOpen = (bool) AppSetting::current()->allow_global_cp_tp_edit;
+        $targetSumatif = (int) ($validated['target_penilaian_sumatif'] ?? 1);
+
+        DB::transaction(function () use ($cp, $user, $validated, $isGlobalOpen, $targetSumatif) {
             $nextOrder = (int) LearningObjective::where('id_cp', $cp->id_cp)->max('urutan') + 1;
+            $kodeTp = trim((string) ($validated['kode_tp'] ?? '')) ?: "TP {$nextOrder}";
 
             $tp = LearningObjective::create([
                 'id_cp' => $cp->id_cp,
@@ -507,14 +564,14 @@ class PerangkatPembelajaranController extends Controller
                 'id_mapel' => $cp->id_mapel,
                 'academic_year' => $cp->academic_year,
                 'semester' => $cp->semester,
-                'kode_tp' => $validated['kode_tp'],
+                'kode_tp' => $kodeTp,
                 'deskripsi_tp' => $validated['deskripsi_tp'],
                 'kriteria_ketercapaian' => $validated['kriteria_ketercapaian'] ?? null,
                 'batas_kktp' => $validated['batas_kktp'] ?? null,
-                'target_penilaian_sumatif' => (int) $validated['target_penilaian_sumatif'],
+                'target_penilaian_sumatif' => $targetSumatif,
                 'urutan' => $nextOrder,
                 'status_tp' => 'AKTIF',
-                'is_global' => true,
+                'is_global' => $isGlobalOpen,
                 'updated_by' => $user->id_guru,
             ]);
 
@@ -528,7 +585,7 @@ class PerangkatPembelajaranController extends Controller
 
             // Buat N slot penilaian berurutan secara otomatis dalam status draft
             $slotsPayload = [];
-            for ($i = 1; $i <= (int) $validated['target_penilaian_sumatif']; $i++) {
+            for ($i = 1; $i <= $targetSumatif; $i++) {
                 $slotsPayload[] = [
                     'judul' => "Tugas {$i}",
                     'instruksi' => null,
@@ -539,12 +596,13 @@ class PerangkatPembelajaranController extends Controller
                 ];
             }
 
-            $slots = $this->cpTpService->syncSlotsForTp($tp, (int) $validated['target_penilaian_sumatif'], $slotsPayload);
+            $slots = $this->cpTpService->syncSlotsForTp($tp, $targetSumatif, $slotsPayload);
 
             // Jika kelas sasaran disertakan, siapkan instance DRAFT untuk kelas tersebut
             if (!empty($validated['publish_class_ids'])) {
                 foreach ($validated['publish_class_ids'] as $idKelas) {
                     $this->assertTeachesClassSubject((int) $user->id_guru, (int) $idKelas, (int) $cp->id_mapel);
+                    $this->cpTpService->ensureTeacherCanUseCpInClass((int) $cp->id_cp, (int) $idKelas, (int) $user->id_guru);
                     foreach ($slots as $slot) {
                         $this->cpTpService->syncSlotAssignmentForClass($slot, (int) $idKelas, (int) $user->id_guru, [
                             'status' => 'DRAFT',
@@ -554,17 +612,21 @@ class PerangkatPembelajaranController extends Controller
             }
         });
 
-        return back()->with('success', "Tujuan Pembelajaran (TP) beserta {$validated['target_penilaian_sumatif']} slot penilaian berurutan berhasil dibuat.");
+        return back()->with('success', 'Topik / Tujuan Pembelajaran (TP) berhasil ditambahkan.');
     }
 
     public function updateTp(Request $request, $idTp)
     {
-        $this->assertGlobalCpTpEditable();
-
         $user = Auth::user();
         $tp = LearningObjective::with('cp')->findOrFail($idTp);
         $idMapel = (int) ($tp->id_mapel ?? $tp->cp?->id_mapel);
         $this->assertTeachesSubject((int) $user->id_guru, $idMapel);
+
+        if ($tp->is_global ?? true) {
+            $this->assertGlobalCpTpEditable();
+        } elseif ((int) $tp->id_guru !== (int) $user->id_guru) {
+            abort(403, 'TP tambahan ini hanya dapat diubah oleh guru pembuatnya.');
+        }
 
         $validated = $request->validate([
             'kode_tp' => 'required|string|max:40',
@@ -576,13 +638,12 @@ class PerangkatPembelajaranController extends Controller
             'material_ids.*' => 'integer|exists:cp_materials,id_cp_material',
         ]);
 
-        DB::transaction(function () use ($tp, $validated) {
+        DB::transaction(function () use ($tp, $user, $validated) {
             $tp->update([
                 'kode_tp' => $validated['kode_tp'],
                 'deskripsi_tp' => $validated['deskripsi_tp'],
                 'kriteria_ketercapaian' => $validated['kriteria_ketercapaian'] ?? null,
                 'batas_kktp' => $validated['batas_kktp'] ?? null,
-                'is_global' => true,
                 'updated_by' => $user->id_guru,
             ]);
 
@@ -628,12 +689,16 @@ class PerangkatPembelajaranController extends Controller
 
     public function destroyTp($idTp)
     {
-        $this->assertGlobalCpTpEditable();
-
         $user = Auth::user();
         $tp = LearningObjective::with('cp')->findOrFail($idTp);
         $idMapel = (int) ($tp->id_mapel ?? $tp->cp?->id_mapel);
         $this->assertTeachesSubject((int) $user->id_guru, $idMapel);
+
+        if ($tp->is_global ?? true) {
+            $this->assertGlobalCpTpEditable();
+        } elseif ((int) $tp->id_guru !== (int) $user->id_guru) {
+            abort(403, 'TP tambahan ini hanya dapat dihapus oleh guru pembuatnya.');
+        }
 
         $taskIds = Assignment::where('id_tp', $tp->id_tp)->pluck('id_tugas');
         if (AssignmentSubmission::whereIn('id_tugas', $taskIds)->exists()) {
@@ -1364,41 +1429,48 @@ class PerangkatPembelajaranController extends Controller
             abort(422, 'TP yang dipilih bukan milik mata pelajaran sesi KBM ini.');
         }
 
-        $assignment = DB::transaction(function () use ($tp, $session, $user, $validated) {
-            $nextSeq = (int) TpAssessmentSlot::where('id_tp', $tp->id_tp)->max('urutan') + 1;
+        if ($tp->id_cp) {
+            $this->cpTpService->ensureTeacherCanUseCpInClass((int) $tp->id_cp, (int) $session->id_kelas, (int) $user->id_guru);
+        }
 
-            $slot = TpAssessmentSlot::create([
+        $setting = AppSetting::current();
+        $academicYear = $tp->cp?->academic_year ?? $tp->academic_year ?? $setting->academic_year ?? '2026/2027';
+        $semester = $tp->cp?->semester ?? $tp->semester ?? $setting->active_semester ?? 'GANJIL';
+        $deadlineResolved = $this->cpTpService->resolveDeadlineFromMode(
+            $validated['deadline_mode'],
+            $validated['deadline'] ?? null
+        );
+
+        $assignment = DB::transaction(function () use ($tp, $session, $user, $validated, $academicYear, $semester, $deadlineResolved) {
+            $nextSeq = (int) Assignment::where('id_tp', $tp->id_tp)
+                ->where('id_kelas', $session->id_kelas)
+                ->max('urutan_tp') + 1;
+
+            $createdAssignment = Assignment::create([
+                'id_slot' => null,
                 'id_tp' => $tp->id_tp,
-                'urutan' => $nextSeq,
+                'id_mapel' => $session->id_mapel,
+                'id_kelas' => $session->id_kelas,
+                'id_guru' => $user->id_guru,
+                'id_kbm_session' => $session->id,
+                'academic_year' => $academicYear,
+                'semester' => $semester,
+                'urutan_tp' => $nextSeq,
                 'judul' => $validated['judul'],
-                'instruksi' => $validated['instruksi'] ?? null,
+                'deskripsi' => $validated['instruksi'] ?? null,
+                'tipe' => $validated['jenis_kegiatan'] === 'PROJECT' ? 'PROJECT' : 'HARIAN',
                 'fungsi_asesmen' => $validated['fungsi_asesmen'],
                 'jenis_kegiatan' => $validated['jenis_kegiatan'],
                 'bentuk_bukti' => $validated['bentuk_bukti'],
                 'wajib_urut' => array_key_exists('wajib_urut', $validated) ? (bool) $validated['wajib_urut'] : true,
+                'deadline_mode' => $deadlineResolved['deadline_mode'],
+                'has_deadline' => $deadlineResolved['has_deadline'],
+                'deadline' => $deadlineResolved['deadline'],
+                'allow_late_submit' => array_key_exists('allow_late_submit', $validated) ? (bool) $validated['allow_late_submit'] : true,
                 'max_file_mb' => 20,
                 'allowed_ext' => CpTpLearningService::DEFAULT_ALLOWED_EXT,
+                'status' => 'AKTIF',
             ]);
-
-            if ($validated['fungsi_asesmen'] === 'SUMATIF') {
-                $sumatifCount = TpAssessmentSlot::where('id_tp', $tp->id_tp)->where('fungsi_asesmen', 'SUMATIF')->count();
-                if ($sumatifCount > (int) $tp->target_penilaian_sumatif) {
-                    $tp->update(['target_penilaian_sumatif' => $sumatifCount]);
-                }
-            }
-
-            $createdAssignment = $this->cpTpService->syncSlotAssignmentForClass(
-                $slot,
-                (int) $session->id_kelas,
-                (int) $user->id_guru,
-                [
-                    'status' => 'AKTIF',
-                    'id_kbm_session' => $session->id,
-                    'deadline_mode' => $validated['deadline_mode'],
-                    'deadline' => $validated['deadline'] ?? null,
-                    'allow_late_submit' => array_key_exists('allow_late_submit', $validated) ? (bool) $validated['allow_late_submit'] : true,
-                ]
-            );
 
             $session->update([
                 'id_cp' => $tp->id_cp ?? $session->id_cp,
@@ -1410,5 +1482,118 @@ class PerangkatPembelajaranController extends Controller
         });
 
         return back()->with('success', "Tugas '{$assignment->judul}' berhasil dibuat pada {$tp->kode_tp} dan langsung ditugaskan ke siswa!");
+    }
+
+    /**
+     * Guru mengklaim Elemen/CP untuk diajarkan di kelas tertentu (team teaching).
+     */
+    public function claimCpForClass(Request $request, CurriculumCp $cp)
+    {
+        $user = Auth::user();
+        $validated = $request->validate([
+            'id_kelas' => 'required|integer|exists:classes,id_kelas',
+        ]);
+
+        $idKelas = (int) $validated['id_kelas'];
+        $this->assertTeachesClassSubject((int) $user->id_guru, $idKelas, (int) $cp->id_mapel);
+
+        $this->cpTpService->claimCpForClass((int) $cp->id_cp, $idKelas, (int) $user->id_guru, false);
+
+        return back()->with('success', "Elemen/CP '{$cp->kode_cp}' berhasil Anda ambil untuk kelas ini.");
+    }
+
+    /**
+     * Guru melepas klaim Elemen/CP di kelas tertentu (bila belum ada tugas/nilai).
+     */
+    public function releaseCpForClass(Request $request, CurriculumCp $cp)
+    {
+        $user = Auth::user();
+        $validated = $request->validate([
+            'id_kelas' => 'required|integer|exists:classes,id_kelas',
+        ]);
+
+        $idKelas = (int) $validated['id_kelas'];
+        $this->assertTeachesClassSubject((int) $user->id_guru, $idKelas, (int) $cp->id_mapel);
+
+        $this->cpTpService->releaseCpForClass((int) $cp->id_cp, $idKelas, (int) $user->id_guru, false);
+
+        return back()->with('success', "Klaim Elemen/CP '{$cp->kode_cp}' untuk kelas ini telah dilepas.");
+    }
+
+    /**
+     * Buat tugas cepat langsung pada suatu TP untuk satu/beberapa kelas sasaran.
+     */
+    public function storeQuickTaskForTp(Request $request, $idTp)
+    {
+        $user = Auth::user();
+        $tp = LearningObjective::with('cp')->findOrFail($idTp);
+        $idMapel = (int) ($tp->id_mapel ?? $tp->cp?->id_mapel);
+        $this->assertTeachesSubject((int) $user->id_guru, $idMapel);
+
+        $validated = $request->validate([
+            'class_ids' => 'required|array|min:1',
+            'class_ids.*' => 'integer|exists:classes,id_kelas',
+            'judul' => 'required|string|max:255',
+            'instruksi' => 'nullable|string',
+            'fungsi_asesmen' => 'required|in:SUMATIF,FORMATIF',
+            'jenis_kegiatan' => 'required|in:TUGAS,PROJECT,ULANGAN_HARIAN,PRAKTIK',
+            'bentuk_bukti' => 'required|in:UPLOAD_FILE,TEKS_TAUTAN,INPUT_GURU,UJIAN_LIVE',
+            'status' => 'required|in:AKTIF,DRAFT',
+            'deadline_mode' => 'required|in:HARI_INI,TANGGAL,TANPA_BATAS',
+            'deadline' => 'nullable|date',
+            'allow_late_submit' => 'nullable|boolean',
+        ]);
+
+        $setting = AppSetting::current();
+        $academicYear = $tp->cp?->academic_year ?? $tp->academic_year ?? $setting->academic_year ?? '2026/2027';
+        $semester = $tp->cp?->semester ?? $tp->semester ?? $setting->active_semester ?? 'GANJIL';
+        $deadlineResolved = $this->cpTpService->resolveDeadlineFromMode(
+            $validated['deadline_mode'],
+            $validated['deadline'] ?? null
+        );
+
+        DB::transaction(function () use ($tp, $idMapel, $user, $validated, $academicYear, $semester, $deadlineResolved) {
+            foreach ($validated['class_ids'] as $rawKelasId) {
+                $idKelas = (int) $rawKelasId;
+                $this->assertTeachesClassSubject((int) $user->id_guru, $idKelas, $idMapel);
+                if ($tp->id_cp) {
+                    $this->cpTpService->ensureTeacherCanUseCpInClass((int) $tp->id_cp, $idKelas, (int) $user->id_guru);
+                }
+
+                $nextSeq = (int) Assignment::where('id_tp', $tp->id_tp)
+                    ->where('id_kelas', $idKelas)
+                    ->max('urutan_tp') + 1;
+
+                Assignment::create([
+                    'id_slot' => null,
+                    'id_tp' => $tp->id_tp,
+                    'id_mapel' => $idMapel,
+                    'id_kelas' => $idKelas,
+                    'id_guru' => $user->id_guru,
+                    'academic_year' => $academicYear,
+                    'semester' => $semester,
+                    'urutan_tp' => $nextSeq,
+                    'judul' => $validated['judul'],
+                    'deskripsi' => $validated['instruksi'] ?? null,
+                    'tipe' => $validated['jenis_kegiatan'] === 'PROJECT' ? 'PROJECT' : 'HARIAN',
+                    'fungsi_asesmen' => $validated['fungsi_asesmen'],
+                    'jenis_kegiatan' => $validated['jenis_kegiatan'],
+                    'bentuk_bukti' => $validated['bentuk_bukti'],
+                    'wajib_urut' => false,
+                    'deadline_mode' => $deadlineResolved['deadline_mode'],
+                    'has_deadline' => $deadlineResolved['has_deadline'],
+                    'deadline' => $deadlineResolved['deadline'],
+                    'allow_late_submit' => array_key_exists('allow_late_submit', $validated) ? (bool) $validated['allow_late_submit'] : true,
+                    'max_file_mb' => 20,
+                    'allowed_ext' => CpTpLearningService::DEFAULT_ALLOWED_EXT,
+                    'status' => $validated['status'],
+                ]);
+            }
+        });
+
+        $count = count($validated['class_ids']);
+        $statusLabel = $validated['status'] === 'AKTIF' ? 'langsung aktif di siswa' : 'disimpan sebagai Draft';
+
+        return back()->with('success', "Tugas '{$validated['judul']}' berhasil dibuat untuk {$count} kelas ({$statusLabel}).");
     }
 }

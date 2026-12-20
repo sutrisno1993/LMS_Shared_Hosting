@@ -36,4 +36,9 @@ class CurriculumCp extends Model
     {
         return $this->hasMany(LearningObjective::class, 'id_cp', 'id_cp')->orderBy('urutan')->orderBy('id_tp');
     }
+
+    public function classTeachers()
+    {
+        return $this->hasMany(CpClassTeacher::class, 'id_cp', 'id_cp');
+    }
 }

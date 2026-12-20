@@ -199,6 +199,42 @@ class GuruController extends Controller
             'target_jp_mingguan' => (int) $simpleAllocations->sum('durasi_jp'),
         ];
 
+        $activeSessionsToday = $kbmSessionsRaw
+            ->where('status_sesi', 'AKTIF')
+            ->map(fn ($s) => [
+                'id' => $s->id,
+                'nama_kelas' => $s->clas->nama_kelas ?? 'Unknown',
+                'nama_mapel' => $s->subject->nama_mapel ?? 'Unknown',
+                'waktu_mulai' => $s->waktu_scan_masuk ? $s->waktu_scan_masuk->format('H:i') : '-',
+            ])
+            ->values();
+
+        $ungradedTasks = \App\Models\Assignment::with(['clas:id_kelas,nama_kelas', 'subject:id_mapel,nama_mapel', 'tp:id_tp,kode_tp'])
+            ->where('id_guru', $user->id_guru)
+            ->whereIn('status', ['AKTIF', 'SELESAI'])
+            ->withCount([
+                'submissions as ungraded_count' => fn ($q) => $q->whereNotNull('first_submitted_at')->where('status', '!=', 'DINILAI'),
+            ])
+            ->having('ungraded_count', '>', 0)
+            ->orderByDesc('ungraded_count')
+            ->limit(5)
+            ->get()
+            ->map(fn ($a) => [
+                'id_tugas' => $a->id_tugas,
+                'id_mapel' => (int) $a->id_mapel,
+                'id_kelas' => (int) $a->id_kelas,
+                'id_kbm_session' => $a->id_kbm_session ? (int) $a->id_kbm_session : null,
+                'judul' => $a->judul,
+                'tp_kode' => $a->tp?->kode_tp,
+                'nama_kelas' => $a->clas->nama_kelas ?? '-',
+                'nama_mapel' => $a->subject->nama_mapel ?? '-',
+                'ungraded_count' => (int) $a->ungraded_count,
+                'href' => $a->id_kbm_session
+                    ? "/guru/sesi-kbm/{$a->id_kbm_session}/tugas/{$a->id_tugas}"
+                    : "/guru/perangkat-pembelajaran?id_mapel={$a->id_mapel}&id_kelas={$a->id_kelas}",
+            ])
+            ->values();
+
         return Inertia::render('Guru/Dashboard', [
             'jadwal' => $formattedJadwal,
             'mapelDiampu' => $mapelDiampu,
@@ -206,6 +242,8 @@ class GuruController extends Controller
             'operationMode' => $operationMode,
             'simpleAllocations' => $simpleAllocations,
             'invalSessionsToday' => $invalSessionsToday,
+            'activeSessionsToday' => $activeSessionsToday,
+            'ungradedTasks' => $ungradedTasks,
             'simpleStats' => $simpleStats,
         ]);
     }
@@ -270,8 +308,8 @@ class GuruController extends Controller
             'mapel' => $session->subject->nama_mapel ?? 'Unknown',
         ]);
 
-        // Opsi Perangkat Pembelajaran (CP, Materi CP, TP + Slot, & Tugas Kelas — tanpa duplikasi tugas!)
-        $cpsForSession = \App\Models\CurriculumCp::with([
+        // Opsi Perangkat Pembelajaran (CP, Materi CP, TP + Slot, & Tugas Kelas — lengkap dengan status klaim team teaching)
+        $cpsRaw = \App\Models\CurriculumCp::with([
             'materials:id_cp_material,id_cp,judul_materi',
             'tps' => fn ($q) => $q->orderBy('urutan')->with([
                 'slots' => fn ($sq) => $sq->orderBy('urutan'),
@@ -279,9 +317,18 @@ class GuruController extends Controller
         ])
             ->where('id_mapel', $session->id_mapel)
             ->orderBy('urutan')
-            ->get(['id_cp', 'kode_cp', 'judul_cp']);
+            ->get(['id_cp', 'kode_cp', 'elemen', 'judul_cp', 'fase']);
 
-        $tasksForSession = \App\Models\Assignment::with('tp:id_tp,kode_tp')
+        $cpOwnersMap = \App\Models\CpClassTeacher::with('teacher:id_guru,nama_guru')
+            ->where('id_kelas', $session->id_kelas)
+            ->whereIn('id_cp', $cpsRaw->pluck('id_cp'))
+            ->get()
+            ->keyBy('id_cp');
+
+        $isTeamTeaching = app(\App\Services\CpTpLearningService::class)
+            ->isMultiTeacherClassSubject((int) $session->id_kelas, (int) $session->id_mapel);
+
+        $tasksForSession = \App\Models\Assignment::with('tp:id_tp,id_cp,kode_tp')
             ->withCount([
                 'submissions as submitted_count' => fn ($sq) => $sq->whereNotNull('first_submitted_at'),
                 'submissions as graded_count' => fn ($sq) => $sq->where('status', 'DINILAI')->whereNotNull('nilai'),
@@ -296,6 +343,10 @@ class GuruController extends Controller
                 'id_tugas' => $a->id_tugas,
                 'id_slot' => $a->id_slot,
                 'id_tp' => $a->id_tp,
+                'id_cp' => $a->tp?->id_cp ? (int) $a->tp->id_cp : null,
+                'id_guru' => (int) $a->id_guru,
+                'id_kbm_session' => $a->id_kbm_session ? (int) $a->id_kbm_session : null,
+                'is_mine' => (int) $a->id_guru === (int) $user->id_guru,
                 'tp_kode' => $a->tp?->kode_tp,
                 'urutan_tp' => $a->urutan_tp,
                 'judul' => $a->judul,
@@ -312,11 +363,60 @@ class GuruController extends Controller
             ])
             ->values();
 
+        $cpIdsWithTasks = $tasksForSession->pluck('id_cp')->filter()->unique()->all();
+
+        $cpsForSession = $cpsRaw->map(function ($cp) use ($cpOwnersMap, $user, $cpIdsWithTasks) {
+            $owner = $cpOwnersMap->get($cp->id_cp);
+            $ownerId = $owner ? (int) $owner->id_guru : null;
+            $isOwnedByMe = $ownerId !== null && $ownerId === (int) $user->id_guru;
+            $isLockedByOther = $ownerId !== null && $ownerId !== (int) $user->id_guru;
+            $hasTasks = in_array((int) $cp->id_cp, $cpIdsWithTasks, true);
+
+            return [
+                'id_cp' => $cp->id_cp,
+                'kode_cp' => $cp->kode_cp,
+                'elemen' => $cp->elemen,
+                'judul_cp' => $cp->judul_cp,
+                'fase' => $cp->fase,
+                'materials' => $cp->materials,
+                'tps' => $cp->tps,
+                'owner_guru_id' => $ownerId,
+                'owner_guru_name' => $owner?->teacher?->nama_guru,
+                'is_owned_by_me' => $isOwnedByMe,
+                'is_locked_by_other' => $isLockedByOther,
+                'can_release' => $isOwnedByMe && !$hasTasks,
+            ];
+        })->values();
+
+        // Smart auto-select Elemen/CP milik guru bila sesi belum memilih CP
+        $suggestedCpId = $session->id_cp ? (int) $session->id_cp : null;
+        if (!$suggestedCpId) {
+            $lastCpId = \App\Models\KbmSession::where('id_kelas', $session->id_kelas)
+                ->where('id_mapel', $session->id_mapel)
+                ->where('id_guru_aktual', $user->id_guru)
+                ->whereNotNull('id_cp')
+                ->orderByDesc('id')
+                ->value('id_cp');
+
+            $lastCpEntry = $lastCpId ? $cpsForSession->firstWhere('id_cp', (int) $lastCpId) : null;
+            if ($lastCpEntry && !$lastCpEntry['is_locked_by_other']) {
+                $suggestedCpId = (int) $lastCpEntry['id_cp'];
+            } else {
+                $ownedCps = $cpsForSession->where('is_owned_by_me', true)->values();
+                if ($ownedCps->count() === 1) {
+                    $suggestedCpId = (int) $ownedCps->first()['id_cp'];
+                }
+            }
+        }
+
         return Inertia::render('Guru/SesiKBM', [
             'sessionId' => $id,
             'session' => $sessionPayload,
             'questionBanks' => $questionBanks,
             'students' => $students,
+            'totalStudents' => $students->count(),
+            'isTeamTeaching' => $isTeamTeaching,
+            'suggestedCpId' => $suggestedCpId,
             'perangkatOptions' => [
                 'cps' => $cpsForSession,
                 'tasks' => $tasksForSession,
@@ -1135,7 +1235,7 @@ class GuruController extends Controller
 
     public function raporPreview()
     {
-        return Inertia::render('Guru/RaporPreview');
+        return redirect()->route('guru.nilai-akhir', ['tab' => 'akhir']);
     }
 
     /**
@@ -1365,6 +1465,13 @@ class GuruController extends Controller
         ]);
 
         $session = \App\Models\KbmSession::with(['subject', 'guruAktual', 'clas'])->findOrFail($id_sesi);
+        if ($request->filled('id_cp') && Auth::user()?->id_guru) {
+            app(\App\Services\CpTpLearningService::class)->ensureTeacherCanUseCpInClass(
+                (int) $request->id_cp,
+                (int) $session->id_kelas,
+                (int) Auth::user()->id_guru
+            );
+        }
         $sessionDateStr = $session->tanggal instanceof \Carbon\Carbon
             ? $session->tanggal->toDateString()
             : substr((string) $session->tanggal, 0, 10);

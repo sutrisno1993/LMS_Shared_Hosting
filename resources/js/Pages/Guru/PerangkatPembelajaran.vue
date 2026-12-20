@@ -122,37 +122,48 @@
           </div>
         </div>
 
-        <!-- Langkah 1: Rumusan CP Umum Fase -->
+        <!-- Langkah 1: Rumusan CP Umum Fase (dilipat otomatis bila sudah terisi) -->
         <div v-if="selectedMapelId" class="mt-3 rounded-xl border border-slate-200 bg-slate-100 p-3.5">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <div class="flex items-center gap-2">
-              <span class="text-[11px] font-black uppercase tracking-wider text-indigo-400">1️⃣ Capaian Pembelajaran (CP) Umum Fase</span>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-black uppercase tracking-wider text-indigo-400">1️⃣ CP Umum Fase</span>
               <span
                 class="px-2 py-0.5 rounded-full text-[10px] font-bold"
                 :class="cpFaseText ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'"
               >
-                {{ cpFaseText ? '✓ CP Terisi' : 'Isi CP Umum Fase terlebih dahulu' }}
+                {{ cpFaseText ? '✓ Terisi' : 'Belum diisi' }}
               </span>
             </div>
-            <button
-              v-if="allowGlobalCpTpEdit"
-              type="button"
-              @click="saveCpFase"
-              class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white hover:bg-indigo-500 cursor-pointer"
-            >
-              Simpan CP
-            </button>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                @click="showCpFaseBox = !showCpFaseBox"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#ffffff] border border-slate-200 text-slate-700 hover:bg-slate-200 cursor-pointer"
+              >
+                {{ showCpFaseBox ? 'Sembunyikan ▲' : 'Lihat / Edit ▼' }}
+              </button>
+              <button
+                v-if="allowGlobalCpTpEdit && showCpFaseBox"
+                type="button"
+                @click="saveCpFase"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white hover:bg-indigo-500 cursor-pointer"
+              >
+                Simpan CP
+              </button>
+            </div>
           </div>
-          <textarea
-            v-if="allowGlobalCpTpEdit"
-            v-model="cpFaseText"
-            rows="2"
-            placeholder="Tuliskan rumusan CP Umum Fase mata pelajaran ini di atas daftar Elemen..."
-            class="w-full bg-slate-100 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
-          ></textarea>
-          <p v-else class="text-xs text-slate-600 whitespace-pre-line">
-            {{ cpFaseText || 'Belum ada rumusan CP Umum Fase.' }}
-          </p>
+          <div v-if="showCpFaseBox" class="mt-2.5">
+            <textarea
+              v-if="allowGlobalCpTpEdit"
+              v-model="cpFaseText"
+              rows="2"
+              placeholder="Tuliskan rumusan CP Umum Fase mata pelajaran ini di atas daftar Elemen..."
+              class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+            ></textarea>
+            <p v-else class="text-xs text-slate-600 whitespace-pre-line">
+              {{ cpFaseText || 'Belum ada rumusan CP Umum Fase.' }}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -183,6 +194,12 @@
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-lg text-xs font-black bg-indigo-600 text-white font-mono">{{ cp.kode_cp }}</span>
                 <span v-if="cp.fase" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">Fase {{ cp.fase }}</span>
+                <span v-if="isTeamTeaching && cp.is_locked_by_other" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700">
+                  🔒 Diampu oleh {{ cp.owner_guru_name }} ({{ activeClassName }})
+                </span>
+                <span v-else-if="isTeamTeaching && cp.is_owned_by_me" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-600">
+                  ✓ Anda Ampu di {{ activeClassName }}
+                </span>
                 <span v-if="cp.sumber_acuan" class="text-[11px] text-slate-500">Acuan: {{ cp.sumber_acuan }}</span>
               </div>
               <h3 class="text-base font-bold text-slate-900">{{ cp.elemen || cp.judul_cp }}</h3>
@@ -190,11 +207,27 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <button type="button" @click="openMaterialModal(cp)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30 hover:bg-sky-500/25 cursor-pointer">
-                📖 + Materi CP
+              <button
+                v-if="isTeamTeaching && ctx.id_kelas && !cp.is_owned_by_me && !cp.is_locked_by_other"
+                type="button"
+                @click="claimCp(cp)"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
+              >
+                ✋ Ambil Elemen Ini
               </button>
-              <button v-if="allowGlobalCpTpEdit" type="button" @click="openTpModal(cp)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
-                🎯 + Tambah TP
+              <button
+                v-if="isTeamTeaching && ctx.id_kelas && cp.can_release"
+                type="button"
+                @click="releaseCp(cp)"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20 hover:bg-rose-500/20 cursor-pointer"
+              >
+                Lepas Klaim
+              </button>
+              <button v-if="!cp.is_locked_by_other" type="button" @click="openMaterialModal(cp)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30 hover:bg-sky-500/25 cursor-pointer">
+                📖 + Materi
+              </button>
+              <button v-if="!cp.is_locked_by_other" type="button" @click="openTpModal(cp)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+                🎯 + Tambah Topik (TP)
               </button>
               <button v-if="allowGlobalCpTpEdit" type="button" @click="openCpModal(cp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 cursor-pointer">
                 ✏️
@@ -265,18 +298,44 @@
 
                   <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <button
+                      v-if="!cp.is_locked_by_other"
+                      type="button"
+                      @click="openMaterialModal(cp, tp)"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-600 border border-sky-500/30 hover:bg-sky-500/25 cursor-pointer"
+                    >
+                      📄 + Materi
+                    </button>
+                    <button
+                      v-if="!cp.is_locked_by_other"
+                      type="button"
+                      @click="openQuickTaskModal(cp, tp)"
+                      class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                    >
+                      📝 + Buat Tugas
+                    </button>
+                    <button
+                      v-if="!cp.is_locked_by_other"
                       type="button"
                       @click="openSlotsModal(cp, tp)"
-                      class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#ffffff] border border-slate-200 text-slate-700 hover:bg-slate-200 cursor-pointer"
                     >
-                      ⚙️ Kelola Urutan &amp; Publikasi ({{ tp.slots.length }})
+                      ⚙️ Rencana ({{ tp.slots.length }})
                     </button>
-                    <button v-if="allowGlobalCpTpEdit" type="button" @click="openTpModal(cp, tp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer">
+                    <button v-if="tp.can_edit" type="button" @click="openTpModal(cp, tp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer">
                       ✏️
                     </button>
-                    <button v-if="allowGlobalCpTpEdit" type="button" @click="deleteTp(tp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 border border-rose-500/20 text-rose-400 cursor-pointer">
+                    <button v-if="tp.can_edit" type="button" @click="deleteTp(tp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 border border-rose-500/20 text-rose-400 cursor-pointer">
                       🗑️
                     </button>
+                  </div>
+                </div>
+
+                <!-- Materi Ajar Khusus TP Ini -->
+                <div v-if="tpLinkedMaterials(cp, tp).length" class="flex flex-wrap gap-2">
+                  <div v-for="mat in tpLinkedMaterials(cp, tp)" :key="'tpmat-'+mat.id_cp_material" class="px-3 py-1.5 rounded-lg bg-[#ffffff] border border-slate-200 text-xs flex items-center gap-2">
+                    <span>📄 <strong>{{ mat.judul_materi }}</strong></span>
+                    <a v-if="mat.tautan_url" :href="mat.tautan_url" target="_blank" rel="noopener" class="text-indigo-500 font-semibold hover:underline">🔗 Link</a>
+                    <a v-if="mat.has_file" :href="`/guru/perangkat-pembelajaran/materi/${mat.id_cp_material}/download`" class="text-emerald-600 font-semibold hover:underline">⬇️ File</a>
                   </div>
                 </div>
 
@@ -585,6 +644,15 @@
           <button type="button" @click="matModal.open = false" class="text-slate-500 hover:text-slate-900 font-bold cursor-pointer">✕</button>
         </div>
         <div class="p-5 space-y-3.5">
+          <div v-if="matModal.cp?.tps?.length">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Kaitkan ke Topik (TP) Tertentu (Opsional)</label>
+            <select v-model="matForm.id_tp" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900">
+              <option value="">— Umum (Untuk seluruh Elemen {{ matModal.cp?.kode_cp }}) —</option>
+              <option v-for="t in matModal.cp.tps" :key="t.id_tp" :value="t.id_tp">
+                {{ t.kode_tp }} — {{ t.deskripsi_tp }}
+              </option>
+            </select>
+          </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Judul Materi *</label>
             <input v-model="matForm.judul_materi" required placeholder="Contoh: Modul 1 — Konsep Pengalamatan IPv4 & Subnetting" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
@@ -619,30 +687,34 @@
           <button type="button" @click="tpModal.open = false" class="text-slate-500 hover:text-slate-900 font-bold cursor-pointer">✕</button>
         </div>
         <div class="p-5 space-y-3.5 max-h-[75vh] overflow-y-auto">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Kode TP *</label>
-              <input v-model="tpForm.kode_tp" required placeholder="TP-1.1" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Jumlah Slot Penilaian *</label>
-              <input v-model.number="tpForm.target_penilaian_sumatif" type="number" min="1" max="15" required class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Angka KKTP (Opsional)</label>
-              <input v-model.number="tpForm.batas_kktp" type="number" min="0" max="100" placeholder="Default KKM" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
-            </div>
-          </div>
-
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Deskripsi Tujuan Pembelajaran (TP) *</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Topik / Tujuan Pembelajaran (TP) *</label>
             <textarea v-model="tpForm.deskripsi_tp" required rows="2" placeholder="Contoh: Peserta didik mampu merancang subnetting dan mengonfigurasi IPv4 pada router." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900"></textarea>
           </div>
 
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Indikator / Kriteria Ketercapaian (KKTP) yang Dapat Diamati</label>
-            <textarea v-model="tpForm.kriteria_ketercapaian" rows="2" placeholder="Contoh: Tabel subnet tepat tanpa tabrakan IP & uji koneksi antar-subnet berhasil 100%." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900"></textarea>
-          </div>
+          <details class="rounded-xl border border-slate-200 bg-slate-100/70 p-3">
+            <summary class="text-xs font-bold text-slate-700 cursor-pointer select-none">⚙️ Opsi Lanjutan (Kode TP, KKTP, Jumlah Rencana Tugas)</summary>
+            <div class="mt-3 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Kode TP</label>
+                  <input v-model="tpForm.kode_tp" placeholder="Otomatis" class="w-full bg-[#ffffff] border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Rencana Tugas Awal</label>
+                  <input v-model.number="tpForm.target_penilaian_sumatif" type="number" min="1" max="15" class="w-full bg-[#ffffff] border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Angka KKTP (Opsional)</label>
+                  <input v-model.number="tpForm.batas_kktp" type="number" min="0" max="100" placeholder="Default KKM" class="w-full bg-[#ffffff] border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Indikator / Kriteria Ketercapaian (KKTP)</label>
+                <textarea v-model="tpForm.kriteria_ketercapaian" rows="2" placeholder="Opsional..." class="w-full bg-[#ffffff] border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900"></textarea>
+              </div>
+            </div>
+          </details>
 
           <div v-if="tpModal.cp?.materials?.length">
             <label class="block text-xs font-bold text-slate-600 mb-1">Materi CP yang Direferensikan (Opsional)</label>
@@ -657,7 +729,86 @@
         <div class="px-5 py-3.5 border-t border-slate-200 flex justify-end gap-2 bg-slate-100">
           <button type="button" @click="tpModal.open = false" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 cursor-pointer">Batal</button>
           <button type="submit" :disabled="tpForm.processing" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white cursor-pointer">
-            Simpan TP &amp; Buat Slot
+            Simpan Topik (TP)
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- =========================================================================
+         MODAL QUICK TASK: + BUAT TUGAS LANGSUNG DI BAWAH TP
+         ========================================================================= -->
+    <div v-if="quickTaskModal.open" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <form @submit.prevent="submitQuickTask" class="w-full max-w-lg rounded-2xl border border-slate-200 overflow-hidden shadow-2xl" style="background: var(--card)">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">📝 Buat Tugas Baru</h3>
+            <p class="text-[11px] text-slate-500">{{ quickTaskModal.tp?.kode_tp }} — {{ quickTaskModal.tp?.deskripsi_tp }}</p>
+          </div>
+          <button type="button" @click="quickTaskModal.open = false" class="text-slate-500 hover:text-slate-900 font-bold cursor-pointer">✕</button>
+        </div>
+        <div class="p-5 space-y-3.5 max-h-[75vh] overflow-y-auto">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Judul Tugas / Penilaian *</label>
+            <input v-model="quickTaskForm.judul" required placeholder="Contoh: Latihan Subnetting Kelas C" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Kategori Nilai</label>
+              <select v-model="quickTaskForm.fungsi_asesmen" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold">
+                <option value="SUMATIF">Nilai Harian (Masuk Rapor)</option>
+                <option value="FORMATIF">Latihan (Tidak Masuk Rapor)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Kapan Tampil di Siswa?</label>
+              <select v-model="quickTaskForm.status" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-semibold">
+                <option value="AKTIF">🚀 Langsung Aktif Sekarang</option>
+                <option value="DRAFT">📝 Simpan Draft (Untuk Sesi KBM)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Jenis</label>
+              <select v-model="quickTaskForm.jenis_kegiatan" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900">
+                <option value="TUGAS">Tugas</option>
+                <option value="PROJECT">Proyek</option>
+                <option value="ULANGAN_HARIAN">Ulangan Harian</option>
+                <option value="PRAKTIK">Praktik</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Tenggat Waktu</label>
+              <select v-model="quickTaskForm.deadline_mode" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900">
+                <option value="HARI_INI">⚡ Selesai Hari Ini</option>
+                <option value="TANGGAL">📅 Tanggal Tertentu</option>
+                <option value="TANPA_BATAS">🔓 Tanpa Batas Waktu</option>
+              </select>
+            </div>
+          </div>
+          <div v-if="quickTaskForm.deadline_mode === 'TANGGAL'">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Batas Tanggal &amp; Jam</label>
+            <input v-model="quickTaskForm.deadline" type="datetime-local" required class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Instruksi (Opsional)</label>
+            <textarea v-model="quickTaskForm.instruksi" rows="2" placeholder="Catatan pengerjaan untuk siswa..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Kelas Sasaran *</label>
+            <div class="flex flex-wrap gap-2 bg-slate-100 p-3 rounded-xl border border-slate-200">
+              <label v-for="c in activeSubjectClasses" :key="'qt-'+c.id_kelas" class="flex items-center gap-1.5 text-xs text-slate-800 cursor-pointer px-2 py-1 rounded-lg bg-[#ffffff] border border-slate-200">
+                <input type="checkbox" :value="c.id_kelas" v-model="quickTaskForm.class_ids" class="rounded" />
+                <span>{{ c.nama_kelas }}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="px-5 py-3.5 border-t border-slate-200 flex justify-end gap-2 bg-slate-100">
+          <button type="button" @click="quickTaskModal.open = false" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 cursor-pointer">Batal</button>
+          <button type="submit" :disabled="quickTaskForm.processing || !quickTaskForm.class_ids.length" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white cursor-pointer disabled:opacity-50">
+            Simpan Tugas
           </button>
         </div>
       </form>
@@ -1026,6 +1177,7 @@ const props = defineProps({
   subjects: { type: Array, default: () => [] },
   selectedMapelId: Number,
   selectedKelasId: Number,
+  isTeamTeaching: { type: Boolean, default: false },
   academicYear: String,
   semester: String,
   cps: { type: Array, default: () => [] },
@@ -1048,6 +1200,7 @@ const ctx = reactive({
 
 const activeSubjectObj = computed(() => props.subjects.find(s => s.id_mapel == ctx.id_mapel) || null);
 const cpFaseText = ref(activeSubjectObj.value?.cp_fase_umum || '');
+const showCpFaseBox = ref(!cpFaseText.value);
 
 const saveCpFase = () => {
   router.post('/guru/perangkat-pembelajaran/cp-fase', {
@@ -1351,16 +1504,69 @@ const deleteCp = (cp) => {
 // ---- Materi CP Modal ----
 const matModal = reactive({ open: false, cp: null });
 const matForm = useForm({
+  id_tp: '',
   judul_materi: '',
   ringkasan: '',
   tautan_url: '',
   file: null,
 });
 
-const openMaterialModal = (cp) => {
+const openMaterialModal = (cp, tp = null) => {
   matModal.cp = cp;
   matForm.reset();
+  matForm.id_tp = tp?.id_tp || '';
   matModal.open = true;
+};
+
+const tpLinkedMaterials = (cp, tp) => {
+  const ids = tp?.material_ids || [];
+  return (cp?.materials || []).filter(m => ids.includes(m.id_cp_material));
+};
+
+const claimCp = (cp) => {
+  if (!ctx.id_kelas) return;
+  router.post(`/guru/perangkat-pembelajaran/cp/${cp.id_cp}/claim`, {
+    id_kelas: ctx.id_kelas,
+  }, { preserveScroll: true });
+};
+
+const releaseCp = (cp) => {
+  if (!ctx.id_kelas) return;
+  if (!confirm(`Lepas klaim Elemen/CP ${cp.kode_cp} di kelas ini?`)) return;
+  router.delete(`/guru/perangkat-pembelajaran/cp/${cp.id_cp}/claim`, {
+    data: { id_kelas: ctx.id_kelas },
+    preserveScroll: true,
+  });
+};
+
+// ---- Quick Task Modal per TP ----
+const quickTaskModal = reactive({ open: false, cp: null, tp: null });
+const quickTaskForm = useForm({
+  class_ids: [],
+  judul: '',
+  instruksi: '',
+  fungsi_asesmen: 'SUMATIF',
+  jenis_kegiatan: 'TUGAS',
+  bentuk_bukti: 'UPLOAD_FILE',
+  status: 'AKTIF',
+  deadline_mode: 'HARI_INI',
+  deadline: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16),
+  allow_late_submit: true,
+});
+
+const openQuickTaskModal = (cp, tp) => {
+  quickTaskModal.cp = cp;
+  quickTaskModal.tp = tp;
+  quickTaskForm.reset();
+  quickTaskForm.class_ids = ctx.id_kelas ? [Number(ctx.id_kelas)] : [];
+  quickTaskModal.open = true;
+};
+
+const submitQuickTask = () => {
+  quickTaskForm.post(`/guru/perangkat-pembelajaran/tp/${quickTaskModal.tp.id_tp}/quick-task`, {
+    preserveScroll: true,
+    onSuccess: () => { quickTaskModal.open = false; },
+  });
 };
 
 const submitMaterial = () => {

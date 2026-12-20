@@ -978,7 +978,8 @@ const navigation = [
   },
 ];
 
-const activeTab = ref('formatif');
+const urlTab = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+const activeTab = ref(urlTab === 'akhir' || urlTab === 'preview' ? 'akhir' : 'formatif');
 const activeSubPhase = ref('mid');
 
 // Form Filter
@@ -1216,7 +1217,7 @@ const getTabLabel = (tab) => {
   if (tab === 'formatif') return 'Nilai Formatif';
   if (tab === 'sts') return 'Nilai STS';
   if (tab === 'sas') return 'Nilai SAS';
-  return 'Nilai Rapor Akhir';
+  return 'Nilai Akhir & Pratinjau Rapor';
 };
 </script>
 

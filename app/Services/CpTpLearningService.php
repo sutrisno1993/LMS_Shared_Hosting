@@ -7,10 +7,14 @@ use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\AssignmentSubmissionHistory;
 use App\Models\AssignmentUnlockDispensation;
+use App\Models\ClassSubject;
+use App\Models\CpClassTeacher;
 use App\Models\CurriculumCp;
 use App\Models\LearningElement;
 use App\Models\LearningObjective;
+use App\Models\Subject;
 use App\Models\TpAssessmentSlot;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -325,6 +329,9 @@ class CpTpLearningService
         array $classConfig = []
     ): Assignment {
         $tp = $slot->tp()->with('cp')->firstOrFail();
+        if ($tp->id_cp) {
+            $this->ensureTeacherCanUseCpInClass((int) $tp->id_cp, $idKelas, $idGuru);
+        }
         $setting = AppSetting::current();
         $academicYear = $tp->cp?->academic_year ?? $tp->academic_year ?? $setting->academic_year ?? '2026/2027';
         $semester = $tp->cp?->semester ?? $tp->semester ?? $setting->active_semester ?? 'GANJIL';
@@ -370,36 +377,180 @@ class CpTpLearningService
             }
         }
 
-        return Assignment::updateOrCreate(
-            [
-                'id_slot' => $slot->id_slot,
-                'id_kelas' => $idKelas,
-            ],
-            [
-                'id_tp' => $tp->id_tp,
-                'id_mapel' => $tp->id_mapel ?? $tp->cp?->id_mapel,
-                'id_guru' => $idGuru,
-                'id_kbm_session' => $classConfig['id_kbm_session'] ?? $existing?->id_kbm_session,
-                'academic_year' => $academicYear,
-                'semester' => $semester,
-                'urutan_tp' => $slot->urutan,
-                'judul' => $slot->judul,
-                'deskripsi' => $slot->instruksi,
-                'tipe' => $slot->jenis_kegiatan === 'PROJECT' ? 'PROJECT' : 'HARIAN',
-                'fungsi_asesmen' => $classConfig['fungsi_asesmen'] ?? $slot->fungsi_asesmen,
-                'jenis_kegiatan' => $slot->jenis_kegiatan,
-                'bentuk_bukti' => $slot->bentuk_bukti,
-                'wajib_urut' => $slot->wajib_urut,
-                'deadline_mode' => $deadlineResolved['deadline_mode'],
-                'has_deadline' => $deadlineResolved['has_deadline'],
-                'deadline' => $deadlineResolved['deadline'],
-                'allow_late_submit' => $allowLateSubmit,
-                'max_file_mb' => $slot->max_file_mb,
-                'allowed_ext' => $slot->allowed_ext ?? self::DEFAULT_ALLOWED_EXT,
-                'status' => $status,
-                'id_live_exam' => $classConfig['id_live_exam'] ?? $existing?->id_live_exam,
-            ]
-        );
+        return DB::transaction(function () use (
+            $slot, $idKelas, $idGuru, $tp, $academicYear, $semester,
+            $deadlineResolved, $allowLateSubmit, $status, $classConfig, $existing
+        ) {
+            return Assignment::updateOrCreate(
+                [
+                    'id_slot' => $slot->id_slot,
+                    'id_kelas' => $idKelas,
+                ],
+                [
+                    'id_tp' => $tp->id_tp,
+                    'id_mapel' => $tp->id_mapel ?? $tp->cp?->id_mapel,
+                    'id_guru' => $idGuru,
+                    'id_kbm_session' => $classConfig['id_kbm_session'] ?? $existing?->id_kbm_session,
+                    'academic_year' => $academicYear,
+                    'semester' => $semester,
+                    'urutan_tp' => $slot->urutan,
+                    'judul' => $slot->judul,
+                    'deskripsi' => $slot->instruksi,
+                    'tipe' => $slot->jenis_kegiatan === 'PROJECT' ? 'PROJECT' : 'HARIAN',
+                    'fungsi_asesmen' => $classConfig['fungsi_asesmen'] ?? $slot->fungsi_asesmen,
+                    'jenis_kegiatan' => $slot->jenis_kegiatan,
+                    'bentuk_bukti' => $slot->bentuk_bukti,
+                    'wajib_urut' => $slot->wajib_urut,
+                    'deadline_mode' => $deadlineResolved['deadline_mode'],
+                    'has_deadline' => $deadlineResolved['has_deadline'],
+                    'deadline' => $deadlineResolved['deadline'],
+                    'allow_late_submit' => $allowLateSubmit,
+                    'max_file_mb' => $slot->max_file_mb,
+                    'allowed_ext' => $slot->allowed_ext ?? self::DEFAULT_ALLOWED_EXT,
+                    'status' => $status,
+                    'id_live_exam' => $classConfig['id_live_exam'] ?? $existing?->id_live_exam,
+                ]
+            );
+        });
+    }
+
+    /**
+     * Mengecek apakah mapel termasuk kategori produktif/kejuruan.
+     */
+    public function isProductiveSubject(?Subject $subject): bool
+    {
+        if (!$subject) {
+            return false;
+        }
+        $kat = strtolower(trim((string) ($subject->kategori_mapel ?? '')));
+
+        return str_contains($kat, 'kejuruan')
+            || str_contains($kat, 'produktif')
+            || !empty($subject->grup_rapor_produktif);
+    }
+
+    /**
+     * Mengecek apakah kelas + mapel ini adalah mapel produktif dengan lebih dari 1 guru (team teaching).
+     */
+    public function isMultiTeacherClassSubject(int $idKelas, int $idMapel): bool
+    {
+        $subject = Subject::find($idMapel);
+        if (!$this->isProductiveSubject($subject)) {
+            return false;
+        }
+
+        return ClassSubject::where('id_kelas', $idKelas)
+            ->where('id_mapel', $idMapel)
+            ->distinct('id_guru_mutlak')
+            ->count('id_guru_mutlak') > 1;
+    }
+
+    /**
+     * Klaim / tetapkan kepemilikan Elemen/CP untuk 1 guru di 1 kelas tertentu.
+     * Menjamin secara atomik tidak ada 2 guru mengampu CP yang sama pada kelas yang sama.
+     */
+    public function claimCpForClass(int $idCp, int $idKelas, int $idGuru, bool $byAdmin = false): CpClassTeacher
+    {
+        try {
+            return DB::transaction(function () use ($idCp, $idKelas, $idGuru, $byAdmin) {
+                $existing = CpClassTeacher::with('teacher')
+                    ->where('id_cp', $idCp)
+                    ->where('id_kelas', $idKelas)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing) {
+                    if ($byAdmin) {
+                        $existing->update([
+                            'id_guru' => $idGuru,
+                            'assigned_by_admin' => true,
+                        ]);
+
+                        return $existing->fresh('teacher');
+                    }
+
+                    if ((int) $existing->id_guru === $idGuru) {
+                        return $existing;
+                    }
+
+                    $ownerName = $existing->teacher?->nama_guru ?? 'guru lain';
+                    throw ValidationException::withMessages([
+                        'cp_claim' => "Elemen/CP ini sudah diampu oleh {$ownerName} di kelas ini.",
+                    ]);
+                }
+
+                return CpClassTeacher::create([
+                    'id_cp' => $idCp,
+                    'id_kelas' => $idKelas,
+                    'id_guru' => $idGuru,
+                    'assigned_by_admin' => $byAdmin,
+                ]);
+            });
+        } catch (QueryException $e) {
+            if (($e->errorInfo[1] ?? null) === 1062 || $e->getCode() === '23000') {
+                $existing = CpClassTeacher::with('teacher')
+                    ->where('id_cp', $idCp)
+                    ->where('id_kelas', $idKelas)
+                    ->first();
+                if ($existing && (int) $existing->id_guru === $idGuru) {
+                    return $existing;
+                }
+                $ownerName = $existing?->teacher?->nama_guru ?? 'guru lain';
+                throw ValidationException::withMessages([
+                    'cp_claim' => "Elemen/CP ini baru saja diambil oleh {$ownerName} di kelas ini.",
+                ]);
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Memastikan guru berhak mengajar/memberi tugas pada Elemen/CP di kelas ini.
+     * Jika masih kosong di kelas tersebut, otomatis diklaim untuk guru ini secara atomik.
+     */
+    public function ensureTeacherCanUseCpInClass(int $idCp, int $idKelas, int $idGuru): CpClassTeacher
+    {
+        return $this->claimCpForClass($idCp, $idKelas, $idGuru, false);
+    }
+
+    /**
+     * Melepas klaim Elemen/CP di kelas tertentu (guru hanya boleh melepas jika belum ada tugas aktif).
+     */
+    public function releaseCpForClass(int $idCp, int $idKelas, int $idGuru, bool $byAdmin = false): void
+    {
+        DB::transaction(function () use ($idCp, $idKelas, $idGuru, $byAdmin) {
+            $existing = CpClassTeacher::where('id_cp', $idCp)
+                ->where('id_kelas', $idKelas)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$existing) {
+                return;
+            }
+
+            if (!$byAdmin && (int) $existing->id_guru !== $idGuru) {
+                throw ValidationException::withMessages([
+                    'cp_claim' => 'Anda tidak berhak melepas Elemen/CP yang diampu guru lain.',
+                ]);
+            }
+
+            if (!$byAdmin) {
+                $tpIds = LearningObjective::where('id_cp', $idCp)->pluck('id_tp');
+                $hasTasks = $tpIds->isNotEmpty() && Assignment::where('id_kelas', $idKelas)
+                    ->where('id_guru', $existing->id_guru)
+                    ->whereIn('id_tp', $tpIds)
+                    ->exists();
+
+                if ($hasTasks) {
+                    throw ValidationException::withMessages([
+                        'cp_claim' => 'Elemen tidak dapat dilepas karena sudah memiliki tugas/penilaian di kelas ini. Hubungi Admin jika perlu pemindahan guru.',
+                    ]);
+                }
+            }
+
+            $existing->delete();
+        });
     }
 
     /**

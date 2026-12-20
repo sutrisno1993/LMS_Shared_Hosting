@@ -132,6 +132,7 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
         Route::post('/import-cp-tp', [\App\Http\Controllers\AdminPerangkatController::class, 'importCpTp'])->name('import-cp-tp');
         Route::post('/cp', [\App\Http\Controllers\AdminPerangkatController::class, 'storeCp'])->name('cp.store');
         Route::put('/cp/{id_cp}', [\App\Http\Controllers\AdminPerangkatController::class, 'updateCp'])->name('cp.update');
+        Route::post('/cp/{id_cp}/assign-teacher', [\App\Http\Controllers\AdminPerangkatController::class, 'assignCpTeacher'])->name('cp.assign-teacher');
         Route::delete('/cp/{id_cp}', [\App\Http\Controllers\AdminPerangkatController::class, 'destroyCp'])->name('cp.delete');
         Route::post('/cp/{id_cp}/tp', [\App\Http\Controllers\AdminPerangkatController::class, 'storeTp'])->name('tp.store');
         Route::put('/tp/{id_tp}', [\App\Http\Controllers\AdminPerangkatController::class, 'updateTp'])->name('tp.update');
@@ -263,6 +264,8 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('guru')->name('guru.')->grou
         Route::post('/import-cp-tp', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'importCpTp'])->name('import-cp-tp');
         Route::post('/cp', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'storeCp'])->name('cp.store');
         Route::put('/cp/{id_cp}', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'updateCp'])->name('cp.update');
+        Route::post('/cp/{cp}/claim', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'claimCpForClass'])->name('cp.claim');
+        Route::delete('/cp/{cp}/claim', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'releaseCpForClass'])->name('cp.release');
         Route::delete('/cp/{id_cp}', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'destroyCp'])->name('cp.delete');
 
         Route::post('/cp/{id_cp}/materi', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'storeCpMaterial'])->name('cp.materi.store');
@@ -273,6 +276,7 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('guru')->name('guru.')->grou
         Route::put('/tp/{id_tp}', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'updateTp'])->name('tp.update');
         Route::delete('/tp/{id_tp}', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'destroyTp'])->name('tp.delete');
         Route::post('/tp/{id_tp}/slots', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'saveTpSlots'])->name('tp.slots.save');
+        Route::post('/tp/{id_tp}/quick-task', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'storeQuickTaskForTp'])->name('tp.quick-task.store');
 
         Route::post('/cross-tp', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'storeCrossTpAssessment'])->name('cross-tp.store');
         Route::get('/tugas/{id_tugas}/submissions', [\App\Http\Controllers\Guru\PerangkatPembelajaranController::class, 'assignmentSubmissionsJson'])->name('tugas.submissions');

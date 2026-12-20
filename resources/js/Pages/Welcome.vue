@@ -121,7 +121,7 @@
             </label>
             <input v-model="form.identifier" type="text" required
                    :placeholder="form.role === 'STUDENT' ? 'Masukkan NISN / NIS' : 'Contoh: 0812xxxxxx'"
-                   :class="['w-full bg-slate-100 border border-slate-200 rounded-xl py-3 px-4 text-xs text-white placeholder-slate-600 outline-none transition-all duration-300',
+                   :class="['w-full bg-slate-100 border border-slate-200 rounded-xl py-3 px-4 text-xs text-slate-900 placeholder-slate-400 outline-none transition-all duration-300',
                             isBekasi ? 'focus:border-emerald-500 focus:bg-emerald-500/10 focus:ring-2 focus:ring-emerald-500/20' : 'focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20']" />
             <p v-if="form.errors.identifier" class="text-red-400 text-[11px] mt-1">{{ form.errors.identifier }}</p>
           </div>
@@ -129,7 +129,7 @@
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Password Baru</label>
             <input v-model="form.new_password" type="password" required placeholder="Minimal 6 karakter"
-                   :class="['w-full bg-slate-100 border border-slate-200 rounded-xl py-3 px-4 text-xs text-white placeholder-slate-600 outline-none transition-all duration-300',
+                   :class="['w-full bg-slate-100 border border-slate-200 rounded-xl py-3 px-4 text-xs text-slate-900 placeholder-slate-400 outline-none transition-all duration-300',
                             isBekasi ? 'focus:border-emerald-500 focus:bg-emerald-500/10 focus:ring-2 focus:ring-emerald-500/20' : 'focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20']" />
             <p v-if="form.errors.new_password" class="text-red-400 text-[11px] mt-1">{{ form.errors.new_password }}</p>
           </div>
@@ -137,7 +137,7 @@
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Konfirmasi Password Baru</label>
             <input v-model="form.new_password_confirmation" type="password" required placeholder="Ulangi password baru"
-                   :class="['w-full bg-slate-100 border border-slate-200 rounded-xl py-3 px-4 text-xs text-white placeholder-slate-600 outline-none transition-all duration-300',
+                   :class="['w-full bg-slate-100 border border-slate-200 rounded-xl py-3 px-4 text-xs text-slate-900 placeholder-slate-400 outline-none transition-all duration-300',
                             isBekasi ? 'focus:border-emerald-500 focus:bg-emerald-500/10 focus:ring-2 focus:ring-emerald-500/20' : 'focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20']" />
           </div>
 

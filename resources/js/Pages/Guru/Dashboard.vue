@@ -31,6 +31,54 @@
           </div>
         </div>
 
+        <!-- Sesi Aktif Hari Ini (1 Klik Lanjutkan Mengajar) -->
+        <div v-if="activeSessionsToday && activeSessionsToday.length > 0" class="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-2.5">
+          <div class="text-xs font-black uppercase tracking-wider text-emerald-500 flex items-center gap-2">
+            <span>🟢</span> Sesi Mengajar Sedang Berjalan Hari Ini
+          </div>
+          <div
+            v-for="act in activeSessionsToday"
+            :key="'act-'+act.id"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-[#ffffff] border border-emerald-500/25"
+          >
+            <div>
+              <div class="font-bold text-sm text-slate-900">{{ act.nama_mapel }} — {{ act.nama_kelas }}</div>
+              <div class="text-xs text-slate-500 mt-0.5">Dimulai pukul {{ act.waktu_mulai }}</div>
+            </div>
+            <a
+              :href="`/guru/sesi-kbm/${act.id}`"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white text-center transition-all"
+            >
+              🟢 Lanjutkan Mengajar →
+            </a>
+          </div>
+        </div>
+
+        <!-- Pengingat Kiriman Tugas Belum Dinilai -->
+        <div v-if="ungradedTasks && ungradedTasks.length > 0" class="rounded-2xl border border-indigo-500/30 bg-indigo-500/5 p-4 space-y-2.5">
+          <div class="text-xs font-black uppercase tracking-wider text-indigo-500 flex items-center gap-2">
+            <span>📝</span> Kiriman Tugas Belum Dinilai
+          </div>
+          <div class="space-y-2">
+            <div
+              v-for="ut in ungradedTasks"
+              :key="'ut-'+ut.id_tugas"
+              class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#ffffff] border border-slate-200"
+            >
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">
+                  <span v-if="ut.tp_kode" class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 font-mono text-[10px] mr-1">{{ ut.tp_kode }}</span>
+                  {{ ut.judul }}
+                </div>
+                <div class="text-[11px] text-slate-500">{{ ut.nama_kelas }} • {{ ut.nama_mapel }} • <strong class="text-amber-600">{{ ut.ungraded_count }} belum dinilai</strong></div>
+              </div>
+              <a :href="ut.href" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0">
+                Nilai
+              </a>
+            </div>
+          </div>
+        </div>
+
         <!-- Sesi Inval / Pengganti yang dibuka Admin untuk guru ini hari ini -->
         <div v-if="invalSessionsToday && invalSessionsToday.length > 0" class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
           <div class="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-2">
@@ -579,6 +627,8 @@ const props = defineProps({
   operationMode: String,
   simpleAllocations: Array,
   invalSessionsToday: Array,
+  activeSessionsToday: Array,
+  ungradedTasks: Array,
   simpleStats: Object,
 });
 

@@ -63,7 +63,7 @@
                 type="email"
                 required
                 placeholder="nama@smk11maret.sch.id"
-                class="w-full bg-slate-100 border border-slate-200 rounded-xl py-3.5 pl-10 pr-4 text-sm text-white placeholder-slate-600 outline-none focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl py-3.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20 transition-all"
               />
             </div>
             <p v-if="form.errors.email" class="text-red-400 text-xs mt-1">{{ form.errors.email }}</p>
@@ -78,7 +78,7 @@
                 :type="showPass ? 'text' : 'password'"
                 required
                 placeholder="••••••••"
-                class="w-full bg-slate-100 border border-slate-200 rounded-xl py-3.5 pl-10 pr-10 text-sm text-white placeholder-slate-600 outline-none focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl py-3.5 pl-10 pr-10 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-indigo-500 focus:bg-indigo-500/10 focus:ring-2 focus:ring-indigo-500/20 transition-all"
               />
               <button type="button" @click="showPass = !showPass"
                 class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-600 transition-colors text-sm">
