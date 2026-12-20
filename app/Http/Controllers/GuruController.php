@@ -308,7 +308,11 @@ class GuruController extends Controller
             'mapel' => $session->subject->nama_mapel ?? 'Unknown',
         ]);
 
-        // Opsi Perangkat Pembelajaran (CP, Materi CP, TP + Slot, & Tugas Kelas — lengkap dengan status klaim team teaching)
+        // Opsi Perangkat Pembelajaran (CP, Materi CP, TP + Slot, & Tugas Kelas — difilter sesuai Tahun Ajaran & Semester Aktif)
+        $setting = \App\Models\AppSetting::current();
+        $activeSemester = $setting->active_semester ?? 'GANJIL';
+        $activeYear = $setting->academic_year ?? '2026/2027';
+
         $cpsRaw = \App\Models\CurriculumCp::with([
             'materials:id_cp_material,id_cp,judul_materi',
             'tps' => fn ($q) => $q->orderBy('urutan')->with([
@@ -316,6 +320,8 @@ class GuruController extends Controller
             ]),
         ])
             ->where('id_mapel', $session->id_mapel)
+            ->where('semester', $activeSemester)
+            ->where('academic_year', $activeYear)
             ->orderBy('urutan')
             ->get(['id_cp', 'kode_cp', 'elemen', 'judul_cp', 'fase']);
 
@@ -335,6 +341,9 @@ class GuruController extends Controller
             ])
             ->where('id_kelas', $session->id_kelas)
             ->where('id_mapel', $session->id_mapel)
+            ->where(function ($q) use ($activeSemester) {
+                $q->where('semester', $activeSemester)->orWhereNull('semester');
+            })
             ->orderBy('id_tp')
             ->orderBy('urutan_tp')
             ->orderByDesc('id_tugas')
