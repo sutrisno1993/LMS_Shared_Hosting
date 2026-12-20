@@ -230,7 +230,7 @@
                       :value="tp.id_tp"
                       :disabled="cp.is_locked_by_other"
                     >
-                      {{ tp.kode_tp }} — {{ tp.deskripsi_tp }}
+                      {{ formatTpOptionLabel(tp) }}
                     </option>
                   </optgroup>
                 </select>
@@ -826,6 +826,7 @@ const props = defineProps({
   totalStudents: Number,
   isTeamTeaching: Boolean,
   suggestedCpId: [String, Number],
+  taughtTpStats: { type: Object, default: () => ({}) },
   questionBanks: Array,
   perangkatOptions: Object,
 });
@@ -875,6 +876,15 @@ const onSelectSessionMaterial = () => {
   if (mat && !materiLog.value.trim()) {
     materiLog.value = mat.judul_materi;
   }
+};
+
+const formatTpOptionLabel = (tp) => {
+  const stat = props.taughtTpStats?.[tp.id_tp];
+  if (stat && stat.taught_count > 0) {
+    const datePart = stat.last_taught_display ? ` • ${stat.last_taught_display}` : '';
+    return `✓ [${stat.taught_count}x${datePart}] ${tp.kode_tp} — ${tp.deskripsi_tp}`;
+  }
+  return `○ ${tp.kode_tp} — ${tp.deskripsi_tp}`;
 };
 
 const onSelectGroupedTp = () => {

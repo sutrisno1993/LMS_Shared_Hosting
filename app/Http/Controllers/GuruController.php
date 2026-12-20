@@ -418,6 +418,23 @@ class GuruController extends Controller
             }
         }
 
+        $taughtTpStats = \App\Models\KbmSession::where('id_kelas', $session->id_kelas)
+            ->where('id_mapel', $session->id_mapel)
+            ->where('id', '!=', $session->id)
+            ->whereIn('status_sesi', ['AKTIF', 'SELESAI'])
+            ->whereNotNull('id_tp')
+            ->selectRaw('id_tp, COUNT(*) as taught_count, MAX(tanggal) as last_taught_at')
+            ->groupBy('id_tp')
+            ->get()
+            ->mapWithKeys(fn ($row) => [
+                (int) $row->id_tp => [
+                    'taught_count' => (int) $row->taught_count,
+                    'last_taught_display' => $row->last_taught_at
+                        ? \Carbon\Carbon::parse($row->last_taught_at)->format('d M')
+                        : '',
+                ],
+            ]);
+
         return Inertia::render('Guru/SesiKBM', [
             'sessionId' => $id,
             'session' => $sessionPayload,
@@ -426,6 +443,7 @@ class GuruController extends Controller
             'totalStudents' => $students->count(),
             'isTeamTeaching' => $isTeamTeaching,
             'suggestedCpId' => $suggestedCpId,
+            'taughtTpStats' => $taughtTpStats,
             'perangkatOptions' => [
                 'cps' => $cpsForSession,
                 'tasks' => $tasksForSession,
