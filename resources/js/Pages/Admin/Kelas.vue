@@ -6,12 +6,20 @@
     subtitle="Tambah dan kelola rombongan belajar, tingkat, jurusan, shift, dan wali kelas secara mandiri"
   >
     <template #topbar-actions>
-      <button
-        @click="openCreateModal"
-        class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-indigo-500/20 flex items-center gap-1.5"
-      >
-        <span>➕</span> Tambah Kelas
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          @click="openPromoteModal"
+          class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5"
+        >
+          <span>🎓</span> Kenaikan Kelas / Lulus
+        </button>
+        <button
+          @click="openCreateModal"
+          class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-indigo-500/20 flex items-center gap-1.5"
+        >
+          <span>➕</span> Tambah Kelas
+        </button>
+      </div>
     </template>
 
     <!-- Summary Cards -->
@@ -244,6 +252,67 @@
         </form>
       </div>
     </div>
+
+    <!-- Modal Kenaikan Kelas & Kelulusan Massal -->
+    <div v-if="showPromoteModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div class="w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden bg-white">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-100">
+          <h3 class="font-bold text-sm text-slate-900">🎓 Kenaikan Kelas & Kelulusan Massal</h3>
+          <button @click="showPromoteModal = false" class="text-slate-600 hover:text-slate-900">✕</button>
+        </div>
+
+        <form @submit.prevent="submitPromote" class="p-6 space-y-4">
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Aksi Massal *</label>
+            <select v-model="promoteForm.action" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none">
+              <option value="PROMOTE">Naik / Pindah Kelas Massal</option>
+              <option value="GRADUATE">Luluskan Semua Siswa Aktif di Kelas</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Kelas Asal *</label>
+            <select v-model="promoteForm.source_class_id" required class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none">
+              <option value="" disabled>-- Pilih Kelas Asal --</option>
+              <option v-for="c in classes" :key="c.id_kelas" :value="c.id_kelas">
+                {{ c.nama_kelas }} ({{ c.students_count || 0 }} siswa)
+              </option>
+            </select>
+            <p v-if="promoteForm.errors.source_class_id" class="text-rose-500 text-xs mt-1">{{ promoteForm.errors.source_class_id }}</p>
+          </div>
+
+          <div v-if="promoteForm.action === 'PROMOTE'">
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Kelas Tujuan *</label>
+            <select v-model="promoteForm.target_class_id" required class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none">
+              <option value="" disabled>-- Pilih Kelas Tujuan --</option>
+              <option v-for="c in classes" :key="c.id_kelas" :value="c.id_kelas" :disabled="c.id_kelas === promoteForm.source_class_id">
+                {{ c.nama_kelas }}
+              </option>
+            </select>
+            <p v-if="promoteForm.errors.target_class_id" class="text-rose-500 text-xs mt-1">{{ promoteForm.errors.target_class_id }}</p>
+          </div>
+
+          <div v-else>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Tanggal Lulus</label>
+            <input v-model="promoteForm.tanggal_lulus" type="date" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Update Tahun Ajaran Aktif (Opsional)</label>
+            <input v-model="promoteForm.academic_year" type="text" placeholder="Contoh: 2027/2028" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none" />
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 flex justify-end gap-2">
+            <button type="button" @click="showPromoteModal = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700">
+              Batal
+            </button>
+            <button type="submit" :disabled="promoteForm.processing" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-bold text-white disabled:opacity-50">
+              {{ promoteForm.processing ? 'Memproses...' : 'Eksekusi Sekarang' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </AppLayout>
 </template>
 
@@ -347,5 +416,28 @@ const submitForm = () => {
 const deleteKelas = (cls) => {
   if (!confirm(`Hapus / nonaktifkan kelas "${cls.nama_kelas}"?`)) return;
   router.delete(`/admin/kelas/${cls.id_kelas}`, { preserveScroll: true });
+};
+
+const showPromoteModal = ref(false);
+const promoteForm = useForm({
+  action: 'PROMOTE',
+  source_class_id: '',
+  target_class_id: '',
+  tanggal_lulus: new Date().toISOString().slice(0, 10),
+  academic_year: '',
+});
+
+const openPromoteModal = () => {
+  promoteForm.reset();
+  promoteForm.action = 'PROMOTE';
+  promoteForm.tanggal_lulus = new Date().toISOString().slice(0, 10);
+  showPromoteModal.value = true;
+};
+
+const submitPromote = () => {
+  promoteForm.post('/admin/kelas/promote', {
+    preserveScroll: true,
+    onSuccess: () => { showPromoteModal.value = false; },
+  });
 };
 </script>

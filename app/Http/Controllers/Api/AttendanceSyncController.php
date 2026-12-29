@@ -27,6 +27,7 @@ class AttendanceSyncController extends Controller
 
         $branch = $this->resolveBranch();
         $database = DB::connection()->getDatabaseName();
+        $setting = AppSetting::current();
 
         $classes = Clas::query()
             ->where('is_active', true)
@@ -72,12 +73,14 @@ class AttendanceSyncController extends Controller
             ->values();
 
         return response()->json([
-            'status'   => 'SUCCESS',
-            'branch'   => $branch,
-            'database' => $database,
-            'classes'  => $classes,
-            'teachers' => $teachers,
-            'students' => $students,
+            'status'          => 'SUCCESS',
+            'branch'          => $branch,
+            'database'        => $database,
+            'academic_year'   => $setting->academic_year ?? null,
+            'active_semester' => $setting->active_semester ?? null,
+            'classes'         => $classes,
+            'teachers'        => $teachers,
+            'students'        => $students,
         ], 200);
     }
 

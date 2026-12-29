@@ -101,6 +101,7 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
     Route::post('/kelas', [AdminMasterController::class, 'storeKelas'])->name('kelas.store');
     Route::put('/kelas/{id}', [AdminMasterController::class, 'updateKelas'])->name('kelas.update');
     Route::delete('/kelas/{id}', [AdminMasterController::class, 'deleteKelas'])->name('kelas.delete');
+    Route::post('/kelas/promote', [AdminMasterController::class, 'promoteKelas'])->name('kelas.promote');
 
     // Master Mata Pelajaran & KKM (Many-to-Many dengan Guru)
     Route::get('/mapel', [AdminMasterController::class, 'mapelIndex'])->name('mapel');

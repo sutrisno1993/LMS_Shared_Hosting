@@ -386,6 +386,55 @@ class AdminMasterController extends Controller
         return redirect()->back()->with('success', 'Data kelas berhasil dihapus.');
     }
 
+    /**
+     * Kenaikan Kelas Massal atau Kelulusan Massal (per kelas sumber).
+     */
+    public function promoteKelas(Request $request)
+    {
+        $validated = $request->validate([
+            'source_class_id' => 'required|exists:classes,id_kelas',
+            'action'          => 'required|in:PROMOTE,GRADUATE',
+            'target_class_id' => 'required_if:action,PROMOTE|nullable|exists:classes,id_kelas|different:source_class_id',
+            'academic_year'   => 'nullable|string|max:20',
+            'tanggal_lulus'   => 'nullable|date',
+        ]);
+
+        $sourceClass = Clas::findOrFail($validated['source_class_id']);
+        $targetClass = ! empty($validated['target_class_id']) ? Clas::find($validated['target_class_id']) : null;
+
+        $affected = DB::transaction(function () use ($validated, $sourceClass) {
+            $query = \App\Models\Student::where('id_kelas', $sourceClass->id_kelas)
+                ->where('status_siswa', 'AKTIF');
+
+            if ($validated['action'] === 'PROMOTE') {
+                $count = $query->update([
+                    'id_kelas' => $validated['target_class_id'],
+                ]);
+            } else {
+                $count = $query->update([
+                    'status_siswa'   => 'LULUS',
+                    'tanggal_keluar' => $validated['tanggal_lulus'] ?? now()->toDateString(),
+                    'alasan_keluar'  => 'Lulus / Tamat Belajar',
+                    'kelas_terakhir' => $sourceClass->nama_kelas,
+                ]);
+            }
+
+            if (! empty($validated['academic_year'])) {
+                \App\Models\AppSetting::current()->update([
+                    'academic_year' => trim($validated['academic_year']),
+                ]);
+            }
+
+            return $count;
+        });
+
+        if ($validated['action'] === 'PROMOTE') {
+            return redirect()->back()->with('success', "Berhasil menaikkan/memindahkan {$affected} siswa aktif dari {$sourceClass->nama_kelas} ke {$targetClass?->nama_kelas}.");
+        }
+
+        return redirect()->back()->with('success', "Berhasil meluluskan {$affected} siswa aktif dari {$sourceClass->nama_kelas} (status: LULUS).");
+    }
+
     // =========================================================================
     // 3. MASTER MATA PELAJARAN (Many-to-Many dengan Guru + KKM)
     // =========================================================================
