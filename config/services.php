@@ -37,6 +37,7 @@ return [
 
     'sitab' => [
         'key' => env('SITAB_API_KEY'),
+        'branch' => env('LMS_BRANCH'),
     ],
 
 ];

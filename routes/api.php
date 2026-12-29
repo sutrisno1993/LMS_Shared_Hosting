@@ -8,6 +8,8 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 Route::post('/v1/sync-all', [App\Http\Controllers\Api\TimetableSyncController::class, 'syncAll']);
+Route::get('/v1/master-attendance', [App\Http\Controllers\Api\AttendanceSyncController::class, 'masterAttendance']);
+Route::post('/v1/sync-attendance', [App\Http\Controllers\Api\AttendanceSyncController::class, 'syncAttendance']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/student/dashboard', [App\Http\Controllers\Api\StudentApiController::class, 'dashboard']);
