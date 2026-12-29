@@ -7,6 +7,7 @@ use App\Models\AppSetting;
 use App\Models\Clas;
 use App\Models\Student;
 use App\Models\StudentDailyAttendance;
+use App\Models\StudentDiscipline;
 use App\Models\Teacher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -109,13 +110,8 @@ class AttendanceSyncController extends Controller
         ]);
 
         // Isolasi cabang ketat (Jakarta != Bekasi) jika LMS_BRANCH dikonfigurasi
-        $configuredBranch = $this->resolveBranch(false);
-        $incomingBranch = isset($validated['branch']) ? strtoupper(trim($validated['branch'])) : null;
-        if ($configuredBranch && $incomingBranch && $configuredBranch !== $incomingBranch) {
-            return response()->json([
-                'status'  => 'ERROR',
-                'message' => "Branch mismatch: server LMS ini untuk cabang {$configuredBranch}, tetapi payload mengirim cabang {$incomingBranch}.",
-            ], 403);
+        if ($branchError = $this->checkBranchIsolation($validated['branch'] ?? null)) {
+            return $branchError;
         }
 
         $synced = 0;
@@ -298,6 +294,197 @@ class AttendanceSyncController extends Controller
             return $clean . ':00';
         }
         return $clean;
+    }
+
+    private function checkBranchIsolation(?string $branch): ?JsonResponse
+    {
+        $configuredBranch = $this->resolveBranch(false);
+        $incomingBranch = $branch !== null ? strtoupper(trim($branch)) : null;
+        if ($configuredBranch && $incomingBranch && $configuredBranch !== $incomingBranch) {
+            return response()->json([
+                'status'  => 'ERROR',
+                'message' => "Branch mismatch: server LMS ini untuk cabang {$configuredBranch}, tetapi payload mengirim cabang {$incomingBranch}.",
+            ], 403);
+        }
+
+        return null;
+    }
+
+    /**
+     * POST /api/v1/sync-student-status
+     * Menerima perubahan status siswa (DO, Mengundurkan Diri, Pindah Keluar, Lulus, Aktif) dari SI-Absensi.
+     */
+    public function syncStudentStatus(Request $request): JsonResponse
+    {
+        if ($authError = $this->authorizeRequest($request)) {
+            return $authError;
+        }
+
+        $validated = $request->validate([
+            'branch'                  => ['nullable', 'string', 'max:50'],
+            'records'                 => ['required', 'array', 'min:1'],
+            'records.*.nis'           => ['nullable', 'string', 'max:30'],
+            'records.*.nisn'          => ['nullable', 'string', 'max:30'],
+            'records.*.nama_siswa'    => ['nullable', 'string', 'max:150'],
+            'records.*.nama_kelas'    => ['nullable', 'string', 'max:80'],
+            'records.*.status_siswa'  => ['required', 'string', 'max:40'],
+            'records.*.tanggal_keluar'=> ['nullable', 'date'],
+            'records.*.alasan_keluar' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ($branchError = $this->checkBranchIsolation($validated['branch'] ?? null)) {
+            return $branchError;
+        }
+
+        $synced = 0;
+        $unmatched = [];
+
+        foreach ($validated['records'] as $idx => $rec) {
+            $student = $this->matchStudent($rec);
+            if (! $student) {
+                $unmatched[] = [
+                    'index'      => $idx,
+                    'nis'        => $rec['nis'] ?? null,
+                    'nisn'       => $rec['nisn'] ?? null,
+                    'nama_siswa' => $rec['nama_siswa'] ?? null,
+                ];
+                continue;
+            }
+
+            $mappedStatus = $this->mapStudentStatus($rec['status_siswa']);
+            if ($mappedStatus === 'AKTIF') {
+                $student->update([
+                    'status_siswa'   => 'AKTIF',
+                    'tanggal_keluar' => null,
+                    'alasan_keluar'  => null,
+                ]);
+            } else {
+                $student->update([
+                    'status_siswa'   => $mappedStatus,
+                    'tanggal_keluar' => !empty($rec['tanggal_keluar'])
+                        ? substr((string) $rec['tanggal_keluar'], 0, 10)
+                        : ($student->tanggal_keluar ?? now()->toDateString()),
+                    'alasan_keluar'  => $rec['alasan_keluar'] ?? $student->alasan_keluar,
+                ]);
+            }
+
+            $synced++;
+        }
+
+        return response()->json([
+            'status'  => 'SUCCESS',
+            'branch'  => $this->resolveBranch(),
+            'summary' => [
+                'total'     => count($validated['records']),
+                'synced'    => $synced,
+                'unmatched' => count($unmatched),
+            ],
+            'unmatched' => $unmatched,
+        ], 200);
+    }
+
+    /**
+     * POST /api/v1/sync-pembinaan
+     * Menerima catatan pembinaan / kasus siswa dari SI-ABSEN secara idempoten (aman untuk outbox retry).
+     */
+    public function syncPembinaan(Request $request): JsonResponse
+    {
+        if ($authError = $this->authorizeRequest($request)) {
+            return $authError;
+        }
+
+        $validated = $request->validate([
+            'branch'                     => ['nullable', 'string', 'max:50'],
+            'records'                    => ['required', 'array', 'min:1'],
+            'records.*.external_ref'     => ['nullable', 'string', 'max:100'],
+            'records.*.nis'              => ['nullable', 'string', 'max:30'],
+            'records.*.nisn'             => ['nullable', 'string', 'max:30'],
+            'records.*.nama_siswa'       => ['nullable', 'string', 'max:150'],
+            'records.*.nama_kelas'       => ['nullable', 'string', 'max:80'],
+            'records.*.kategori_kasus'   => ['nullable', 'string', 'max:100'],
+            'records.*.kasus_detail'     => ['nullable', 'string'],
+            'records.*.tipe_tindakan'    => ['required', 'string', 'max:150'],
+            'records.*.tanggal_tindakan' => ['required', 'date'],
+            'records.*.keterangan'       => ['nullable', 'string'],
+            'records.*.tindakan_lanjut'  => ['nullable', 'string'],
+        ]);
+
+        if ($branchError = $this->checkBranchIsolation($validated['branch'] ?? null)) {
+            return $branchError;
+        }
+
+        $synced = 0;
+        $unmatched = [];
+
+        foreach ($validated['records'] as $idx => $rec) {
+            $student = $this->matchStudent($rec);
+            if (! $student) {
+                $unmatched[] = [
+                    'index'        => $idx,
+                    'external_ref' => $rec['external_ref'] ?? null,
+                    'nis'          => $rec['nis'] ?? null,
+                    'nisn'         => $rec['nisn'] ?? null,
+                    'nama_siswa'   => $rec['nama_siswa'] ?? null,
+                ];
+                continue;
+            }
+
+            $tanggal = substr((string) $rec['tanggal_tindakan'], 0, 10);
+            $extRef = !empty($rec['external_ref']) ? trim((string) $rec['external_ref']) : null;
+
+            $attributes = [
+                'id_siswa'         => $student->id_siswa,
+                'kategori_kasus'   => $rec['kategori_kasus'] ?? 'PEMBINAAN',
+                'kasus_detail'     => $rec['kasus_detail'] ?? null,
+                'tipe_tindakan'    => $rec['tipe_tindakan'],
+                'tanggal_tindakan' => $tanggal,
+                'keterangan'       => $rec['keterangan'] ?? null,
+                'tindakan_lanjut'  => $rec['tindakan_lanjut'] ?? null,
+            ];
+
+            if ($extRef !== null) {
+                StudentDiscipline::updateOrCreate(
+                    ['external_ref' => $extRef],
+                    $attributes
+                );
+            } else {
+                StudentDiscipline::updateOrCreate(
+                    [
+                        'id_siswa'         => $student->id_siswa,
+                        'tanggal_tindakan' => $tanggal,
+                        'tipe_tindakan'    => $rec['tipe_tindakan'],
+                    ],
+                    $attributes
+                );
+            }
+
+            $synced++;
+        }
+
+        return response()->json([
+            'status'  => 'SUCCESS',
+            'branch'  => $this->resolveBranch(),
+            'summary' => [
+                'total'     => count($validated['records']),
+                'synced'    => $synced,
+                'unmatched' => count($unmatched),
+            ],
+            'unmatched' => $unmatched,
+        ], 200);
+    }
+
+    private function mapStudentStatus(string $raw): string
+    {
+        $key = strtoupper(str_replace([' ', '-'], '_', trim($raw)));
+
+        return match ($key) {
+            'AKTIF', 'ACTIVE'                       => 'AKTIF',
+            'DO', 'DROP_OUT', 'DROPOUT'             => 'DO',
+            'MENGUNDURKAN_DIRI', 'RESIGN', 'KELUAR' => 'MENGUNDURKAN_DIRI',
+            'PINDAH', 'PINDAH_KELUAR', 'MUTASI'     => 'PINDAH_KELUAR',
+            'LULUS', 'ALUMNI'                       => 'LULUS',
+            default                                 => substr($key, 0, 30),
+        };
     }
 
     private function resolveBranch(bool $withDefault = true): ?string

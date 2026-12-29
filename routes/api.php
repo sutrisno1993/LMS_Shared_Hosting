@@ -10,6 +10,8 @@ Route::get('/user', function (Request $request) {
 Route::post('/v1/sync-all', [App\Http\Controllers\Api\TimetableSyncController::class, 'syncAll']);
 Route::get('/v1/master-attendance', [App\Http\Controllers\Api\AttendanceSyncController::class, 'masterAttendance']);
 Route::post('/v1/sync-attendance', [App\Http\Controllers\Api\AttendanceSyncController::class, 'syncAttendance']);
+Route::post('/v1/sync-student-status', [App\Http\Controllers\Api\AttendanceSyncController::class, 'syncStudentStatus']);
+Route::post('/v1/sync-pembinaan', [App\Http\Controllers\Api\AttendanceSyncController::class, 'syncPembinaan']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/student/dashboard', [App\Http\Controllers\Api\StudentApiController::class, 'dashboard']);

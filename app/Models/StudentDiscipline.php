@@ -12,6 +12,7 @@ class StudentDiscipline extends Model
     protected $table = 'student_disciplines';
 
     protected $fillable = [
+        'external_ref',
         'id_siswa',
         'kategori_kasus',
         'kasus_detail',
