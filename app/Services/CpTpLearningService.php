@@ -662,4 +662,85 @@ class CpTpLearningService
             'ambiguous_tp_ids' => array_values(array_unique(array_merge($ambiguousTps, $unlinkedIds))),
         ];
     }
+
+    /**
+     * Ringkasan kelengkapan perangkat pembelajaran (CP & TP) per mapel beserta kelas & guru pengajarnya.
+     */
+    public function getSubjectCompletionSummary(string $academicYear, string $semester, ?\Illuminate\Support\Collection $subjects = null): array
+    {
+        $subjects = $subjects ?? \App\Models\Subject::where('is_active', true)
+            ->orderByRaw("CASE tingkat WHEN 'X' THEN 1 WHEN 'XI' THEN 2 WHEN 'XII' THEN 3 ELSE 4 END")
+            ->orderBy('kategori_mapel')
+            ->orderBy('nama_mapel')
+            ->get(['id_mapel', 'nama_mapel', 'cp_fase_umum', 'kategori_mapel', 'tingkat']);
+
+        $cpStats = \App\Models\CurriculumCp::query()
+            ->where('academic_year', $academicYear)
+            ->where('semester', $semester)
+            ->withCount('tps')
+            ->get()
+            ->groupBy('id_mapel');
+
+        $classAllocations = \App\Models\ClassSubject::with([
+            'clas:id_kelas,nama_kelas,tingkat,is_active',
+            'guruMutlak:id_guru,nama_guru,no_wa',
+        ])->get()->groupBy('id_mapel');
+
+        $teacherMapelRows = \Illuminate\Support\Facades\DB::table('teacher_subjects')
+            ->join('teachers', 'teachers.id_guru', '=', 'teacher_subjects.id_guru')
+            ->where('teachers.is_active', true)
+            ->select('teacher_subjects.id_mapel', 'teachers.id_guru', 'teachers.nama_guru', 'teachers.no_wa')
+            ->get()
+            ->groupBy('id_mapel');
+
+        return $subjects->map(function ($s) use ($cpStats, $classAllocations, $teacherMapelRows) {
+            $cpsForMapel = $cpStats->get($s->id_mapel, collect());
+            $cpCount = $cpsForMapel->count();
+            $tpCount = (int) $cpsForMapel->sum('tps_count');
+
+            $allocs = $classAllocations->get($s->id_mapel, collect())
+                ->filter(fn ($a) => $a->clas && $a->clas->is_active);
+
+            $classes = $allocs->map(fn ($a) => [
+                'id_kelas'   => $a->clas->id_kelas,
+                'nama_kelas' => $a->clas->nama_kelas,
+                'tingkat'    => $a->clas->tingkat,
+                'guru_nama'  => $a->guruMutlak?->nama_guru,
+                'guru_wa'    => $a->guruMutlak?->no_wa,
+            ])->values()->all();
+
+            $teachers = collect();
+            foreach ($allocs as $a) {
+                if ($a->guruMutlak) {
+                    $teachers->put($a->guruMutlak->id_guru, [
+                        'id_guru'   => $a->guruMutlak->id_guru,
+                        'nama_guru' => $a->guruMutlak->nama_guru,
+                        'no_wa'     => $a->guruMutlak->no_wa,
+                    ]);
+                }
+            }
+            if ($teachers->isEmpty()) {
+                foreach ($teacherMapelRows->get($s->id_mapel, collect()) as $tm) {
+                    $teachers->put($tm->id_guru, [
+                        'id_guru'   => $tm->id_guru,
+                        'nama_guru' => $tm->nama_guru,
+                        'no_wa'     => $tm->no_wa,
+                    ]);
+                }
+            }
+
+            return [
+                'id_mapel'       => $s->id_mapel,
+                'nama_mapel'     => $s->nama_mapel,
+                'tingkat'        => $s->tingkat ?: '-',
+                'kategori_mapel' => $s->kategori_mapel,
+                'has_cp_fase'    => !empty(trim((string) $s->cp_fase_umum)),
+                'cp_count'       => $cpCount,
+                'tp_count'       => $tpCount,
+                'is_empty'       => $cpCount === 0,
+                'classes'        => $classes,
+                'teachers'       => $teachers->values()->all(),
+            ];
+        })->values()->all();
+    }
 }

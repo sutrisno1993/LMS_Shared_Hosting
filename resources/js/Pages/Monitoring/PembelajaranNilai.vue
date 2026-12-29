@@ -86,6 +86,7 @@
             <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Status Kelengkapan</label>
             <select v-model="flt.status_kelengkapan" @change="applyFilters" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900">
               <option value="">Semua Status</option>
+              <option value="BELUM_ISI_PERANGKAT">Belum Isi Perangkat Sama Sekali (0 CP)</option>
               <option value="MENUNGGU_NILAI">Ada Tugas Menunggu Dinilai</option>
               <option value="BELUM_LENGKAP">Perangkat / Penilaian Belum Lengkap</option>
               <option value="LENGKAP">Lengkap &amp; Ternilai</option>

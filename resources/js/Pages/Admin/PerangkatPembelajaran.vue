@@ -31,14 +31,22 @@
         </div>
 
         <div class="mt-4 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div class="text-xs text-slate-600">
-            Status akses guru saat ini:
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span>Status akses guru saat ini:</span>
             <span
-              class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-black border"
+              class="px-2 py-0.5 rounded-full text-[10px] font-black border"
               :class="allowGlobalCpTpEdit ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' : 'bg-amber-500/15 text-amber-500 border-amber-500/30'"
             >
               {{ allowGlobalCpTpEdit ? '🔓 Dibuka untuk Guru' : '🔒 Terkunci bagi Guru (Admin tetap bisa edit)' }}
             </span>
+            <button
+              type="button"
+              @click="monitoringModal = true"
+              class="ml-1 px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer"
+              :class="emptySubjectCount > 0 ? 'bg-rose-500/15 text-rose-500 border-rose-500/30 hover:bg-rose-500/25' : 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'"
+            >
+              📋 Monitoring Mapel Kosong: {{ emptySubjectCount }} / {{ subjectMonitoring.length }} Mapel
+            </button>
           </div>
 
           <div v-if="selectedMapelId" class="flex flex-wrap gap-2">
@@ -209,6 +217,108 @@
         </div>
       </form>
     </div>
+
+    <!-- Modal Monitoring Mapel & Guru Belum Upload Perangkat -->
+    <div v-if="monitoringModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div class="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-200 shadow-2xl overflow-hidden bg-white">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-100">
+          <div>
+            <h3 class="font-bold text-sm text-slate-900">📋 Monitoring Kelengkapan Perangkat Pembelajaran ({{ ctx.academic_year }} • {{ ctx.semester }})</h3>
+            <p class="text-[11px] text-slate-600">Pantau mapel, kelas/grade, dan guru pengajar yang belum menginput CP–TP sama sekali.</p>
+          </div>
+          <button type="button" @click="monitoringModal = false" class="text-slate-600 hover:text-slate-900 text-lg cursor-pointer">✕</button>
+        </div>
+
+        <div class="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center gap-3">
+          <select v-model="monFilter.tingkat" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900">
+            <option value="">Semua Grade / Tingkat</option>
+            <option value="X">Tingkat X</option>
+            <option value="XI">Tingkat XI</option>
+            <option value="XII">Tingkat XII</option>
+          </select>
+          <select v-model="monFilter.status" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900">
+            <option value="EMPTY">Belum Upload / Kosong (0 CP)</option>
+            <option value="ALL">Semua Mapel ({{ subjectMonitoring.length }})</option>
+            <option value="FILLED">Sudah Terisi (&ge; 1 CP)</option>
+          </select>
+          <input
+            v-model="monFilter.q"
+            type="text"
+            placeholder="🔍 Cari mapel, kelas, atau nama guru..."
+            class="flex-1 min-w-[200px] bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"
+          />
+          <span class="text-xs font-bold text-slate-600">{{ filteredMonitoring.length }} mapel</span>
+        </div>
+
+        <div class="overflow-y-auto flex-1">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-100 sticky top-0">
+              <tr class="border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
+                <th class="px-4 py-3">Grade</th>
+                <th class="px-4 py-3">Mata Pelajaran</th>
+                <th class="px-4 py-3">Kelas yang Memakai</th>
+                <th class="px-4 py-3">Guru Pengajar</th>
+                <th class="px-4 py-3 text-center">Status Perangkat</th>
+                <th class="px-4 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-xs">
+              <tr v-if="filteredMonitoring.length === 0">
+                <td colspan="6" class="px-4 py-8 text-center text-slate-500">Tidak ada data mapel yang cocok dengan filter.</td>
+              </tr>
+              <tr v-for="m in filteredMonitoring" :key="m.id_mapel" class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-bold text-slate-700">{{ m.tingkat }}</td>
+                <td class="px-4 py-3">
+                  <div class="font-bold text-slate-900">{{ m.nama_mapel }}</div>
+                  <div class="text-[10px] text-slate-500">{{ m.kategori_mapel }} • CP Fase: {{ m.has_cp_fase ? 'Terisi' : 'Kosong' }}</div>
+                </td>
+                <td class="px-4 py-3">
+                  <div v-if="m.classes.length" class="flex flex-wrap gap-1">
+                    <span v-for="c in m.classes" :key="c.id_kelas" class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-700">
+                      {{ c.nama_kelas }}
+                    </span>
+                  </div>
+                  <span v-else class="text-[11px] text-slate-400 italic">Belum dialokasikan ke kelas</span>
+                </td>
+                <td class="px-4 py-3">
+                  <div v-if="m.teachers.length" class="space-y-1">
+                    <div v-for="t in m.teachers" :key="t.id_guru" class="flex items-center gap-1.5">
+                      <span class="font-semibold text-slate-800">{{ t.nama_guru }}</span>
+                      <a
+                        v-if="t.no_wa"
+                        :href="buildWaUrl(t, m)"
+                        target="_blank"
+                        class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 text-[10px] font-bold hover:bg-emerald-500/25"
+                      >
+                        WA
+                      </a>
+                    </div>
+                  </div>
+                  <span v-else class="text-[11px] text-slate-400 italic">Belum ada guru pengajar</span>
+                </td>
+                <td class="px-4 py-3 text-center">
+                  <span v-if="m.is_empty" class="px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-500/15 text-rose-600 border border-rose-500/30">
+                    ❌ Kosong (0 CP)
+                  </span>
+                  <span v-else class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
+                    ✓ {{ m.cp_count }} CP • {{ m.tp_count }} TP
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <button
+                    type="button"
+                    @click="selectMapelFromMonitoring(m.id_mapel)"
+                    class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white hover:bg-indigo-500 cursor-pointer"
+                  >
+                    Pilih &amp; Isi
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </AppLayout>
 </template>
 
@@ -225,7 +335,40 @@ const props = defineProps({
   semester: String,
   cps: { type: Array, default: () => [] },
   allowGlobalCpTpEdit: { type: Boolean, default: false },
+  subjectMonitoring: { type: Array, default: () => [] },
 });
+
+const monitoringModal = ref(false);
+const monFilter = reactive({ tingkat: '', status: 'EMPTY', q: '' });
+const emptySubjectCount = computed(() => props.subjectMonitoring.filter((m) => m.is_empty).length);
+const filteredMonitoring = computed(() => {
+  const q = monFilter.q.trim().toLowerCase();
+  return props.subjectMonitoring.filter((m) => {
+    if (monFilter.tingkat && m.tingkat !== monFilter.tingkat) return false;
+    if (monFilter.status === 'EMPTY' && !m.is_empty) return false;
+    if (monFilter.status === 'FILLED' && m.is_empty) return false;
+    if (q) {
+      const hitMapel = m.nama_mapel?.toLowerCase().includes(q);
+      const hitKelas = (m.classes || []).some((c) => c.nama_kelas?.toLowerCase().includes(q));
+      const hitGuru = (m.teachers || []).some((t) => t.nama_guru?.toLowerCase().includes(q));
+      if (!hitMapel && !hitKelas && !hitGuru) return false;
+    }
+    return true;
+  });
+});
+
+const selectMapelFromMonitoring = (idMapel) => {
+  monitoringModal.value = false;
+  ctx.id_mapel = idMapel;
+  reloadContext();
+};
+
+const buildWaUrl = (teacher, mapel) => {
+  let phone = String(teacher.no_wa || '').replace(/[^0-9]/g, '');
+  if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+  const text = encodeURIComponent(`Assalamu'alaikum Bapak/Ibu ${teacher.nama_guru}, mohon segera melengkapi Perangkat Pembelajaran (CP–TP) untuk mapel ${mapel.nama_mapel} (${ctx.academic_year} ${ctx.semester}) di LMS. Terima kasih.`);
+  return `https://wa.me/${phone}?text=${text}`;
+};
 
 const ctx = reactive({
   id_mapel: props.selectedMapelId || '',

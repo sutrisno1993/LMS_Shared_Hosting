@@ -226,6 +226,12 @@ class AdminController extends Controller
             ['step' => 6, 'label' => 'Jadwal JP & Timetable', 'href' => '/admin/timetable', 'count' => \App\Models\Timetable::count(), 'done' => \App\Models\Timetable::exists()],
         ];
 
+        $setting = \App\Models\AppSetting::current();
+        $academicYear = $setting->academic_year ?? '2026/2027';
+        $activeSemester = $setting->active_semester ?? 'GANJIL';
+        $subjectMonitoring = app(\App\Services\CpTpLearningService::class)
+            ->getSubjectCompletionSummary($academicYear, $activeSemester);
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => $stats,
             'live_kbm' => $liveKbm,
@@ -243,6 +249,9 @@ class AdminController extends Controller
             'pendingTeacherLeavesCount' => $pendingTeacherLeavesCount,
             'activeQuestionnaires' => $activeQuestionnaires,
             'masterSetupChecklist' => $masterSetupChecklist,
+            'subjectMonitoring' => $subjectMonitoring,
+            'academicYear' => $academicYear,
+            'activeSemester' => $activeSemester,
         ]);
     }
 

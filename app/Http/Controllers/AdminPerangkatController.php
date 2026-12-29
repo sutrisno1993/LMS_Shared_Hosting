@@ -95,6 +95,8 @@ class AdminPerangkatController extends Controller
             ])->values();
         }
 
+        $subjectMonitoring = $this->cpTpService->getSubjectCompletionSummary($academicYear, $semester, $subjects);
+
         return Inertia::render('Admin/PerangkatPembelajaran', [
             'subjects' => $subjects,
             'selectedMapelId' => $selectedMapelId,
@@ -102,6 +104,7 @@ class AdminPerangkatController extends Controller
             'semester' => $semester,
             'cps' => $cpsPayload,
             'allowGlobalCpTpEdit' => (bool) ($setting->allow_global_cp_tp_edit ?? false),
+            'subjectMonitoring' => $subjectMonitoring,
         ]);
     }
 

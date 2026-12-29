@@ -1073,6 +1073,9 @@ class GradingService
             // Filter status kelengkapan bila diminta
             $isCompleteRow = $allocIncompleteTps === 0 && $allocPublishedSumatifSlots > 0 && $allocWaitingGrading === 0;
             if (!empty($filters['status_kelengkapan'])) {
+                if ($filters['status_kelengkapan'] === 'BELUM_ISI_PERANGKAT' && $matrix['cps']->count() > 0) {
+                    continue;
+                }
                 if ($filters['status_kelengkapan'] === 'BELUM_LENGKAP' && $isCompleteRow) {
                     continue;
                 }
