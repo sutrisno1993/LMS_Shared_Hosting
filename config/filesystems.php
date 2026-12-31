@@ -69,8 +69,12 @@ return [
             'url' => env('R2_PUBLIC_URL'),
             'endpoint' => env('R2_ENDPOINT'),
             'use_path_style_endpoint' => env('R2_USE_PATH_STYLE_ENDPOINT', false),
-            'visibility' => 'public',
-            'throw' => false,
+            'visibility' => 'private',
+            'http' => [
+                'connect_timeout' => 3,
+                'timeout' => 8,
+            ],
+            'throw' => true,
             'report' => false,
         ],
 

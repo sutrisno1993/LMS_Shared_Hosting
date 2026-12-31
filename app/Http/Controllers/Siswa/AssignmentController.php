@@ -13,6 +13,7 @@ use App\Models\CurriculumCp;
 use App\Models\Student;
 use App\Services\CpTpLearningService;
 use App\Services\GradingService;
+use App\Services\HybridStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -67,7 +68,7 @@ class AssignmentController extends Controller
             'can_resubmit' => $canResubmit,
             'my_submission' => $submission ? [
                 'id_pengumpulan' => $submission->id_pengumpulan,
-                'file_path' => $submission->file_path ? Storage::url($submission->file_path) : null,
+                'file_path' => $submission->file_path ? HybridStorageService::url($submission->file_path) : null,
                 'has_file' => !empty($submission->file_path),
                 'file_name' => $submission->file_name,
                 'file_type' => $submission->file_type,
@@ -339,7 +340,7 @@ class AssignmentController extends Controller
             if (!in_array($detectedMime, $safeMimeTypes[$extension], true)) {
                 return $this->errorResponse($request, 'Tipe isi berkas tidak sesuai dengan ekstensi yang diizinkan.', 422);
             }
-            $storedPath = $file->store('tugas/' . $assignment->id_tugas, 'public');
+            $storedPath = HybridStorageService::storeUploadedFile($file, 'tugas/' . $assignment->id_tugas);
             $fileName = $file->getClientOriginalName();
             $fileType = $file->getClientMimeType() ?: ($file->getMimeType() ?: 'application/octet-stream');
             $fileSize = (int) $file->getSize();
@@ -361,8 +362,8 @@ class AssignmentController extends Controller
                 $isLate = $hasDeadline && $assignment->deadline && $now->gt($assignment->deadline);
 
                 if ($existingSubmission) {
-                    if ($storedPath !== '' && $existingSubmission->file_path && Storage::disk('public')->exists($existingSubmission->file_path)) {
-                        Storage::disk('public')->delete($existingSubmission->file_path);
+                    if ($storedPath !== '' && $existingSubmission->file_path) {
+                        HybridStorageService::delete($existingSubmission->file_path);
                     }
 
                     $existingSubmission->update([
@@ -425,8 +426,8 @@ class AssignmentController extends Controller
                 }
             });
         } catch (\Throwable $e) {
-            if ($storedPath !== '' && Storage::disk('public')->exists($storedPath)) {
-                Storage::disk('public')->delete($storedPath);
+            if ($storedPath !== '') {
+                HybridStorageService::delete($storedPath);
             }
             if ($e instanceof \RuntimeException && $e->getMessage() === 'ALREADY_SUBMITTED') {
                 return $this->errorResponse($request, 'Anda sudah mengumpulkan tugas ini.', 422);

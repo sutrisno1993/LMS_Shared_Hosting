@@ -13,6 +13,7 @@ use App\Models\AssignmentSubmission;
 use App\Models\ClassSubject;
 use App\Models\KbmSession;
 use App\Models\Student;
+use App\Services\HybridStorageService;
 use App\Models\Teacher;
 
 class AssignmentController extends Controller
@@ -129,7 +130,7 @@ class AssignmentController extends Controller
                 'nis' => $s->nis,
                 'submission' => $sub ? [
                     'id_pengumpulan' => $sub->id_pengumpulan,
-                    'file_path' => $sub->file_path,
+                    'file_path' => HybridStorageService::url($sub->file_path),
                     'file_name' => $sub->file_name,
                     'file_type' => $sub->file_type,
                     'file_size' => $sub->file_size,
@@ -197,9 +198,7 @@ class AssignmentController extends Controller
 
         // Hapus file submission fisik
         foreach ($assignment->submissions as $sub) {
-            if (Storage::disk('public')->exists($sub->file_path)) {
-                Storage::disk('public')->delete($sub->file_path);
-            }
+            HybridStorageService::delete($sub->file_path);
         }
 
         $assignment->delete();

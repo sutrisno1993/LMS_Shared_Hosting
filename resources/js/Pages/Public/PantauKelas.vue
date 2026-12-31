@@ -36,7 +36,7 @@
 
     <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
       <!-- INFO TANGGAL & PEMILIH CEPAT DETAIL 1 ANAK -->
-      <div class="rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/60 via-[#f8fafc] to-[#ffffff] p-4 sm:p-5 space-y-4 shadow-xl">
+      <div class="rounded-2xl border border-indigo-500/30 bg-[#111827] p-4 sm:p-5 space-y-4 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="font-bold text-indigo-300">📅 Laporan Hari: {{ formattedTanggal }}</span>
           <span class="text-[11px] text-slate-600 font-mono">Update: {{ lastUpdated }} • T.A {{ academicYear }} ({{ semester }})</span>
@@ -306,10 +306,10 @@
               @click="openStudentModalById(top.id_siswa)"
               class="rounded-2xl border p-4 cursor-pointer transition-all hover:-translate-y-0.5"
               :class="top.peringkat === 1
-                ? 'border-amber-400/50 bg-gradient-to-br from-amber-500/15 to-[#f8fafc]'
+                ? 'border-amber-400/50 bg-[#161c2e]'
                 : top.peringkat === 2
-                  ? 'border-slate-300/40 bg-gradient-to-br from-slate-400/10 to-[#f8fafc]'
-                  : 'border-orange-500/40 bg-gradient-to-br from-orange-500/10 to-[#f8fafc]'"
+                  ? 'border-slate-400/40 bg-[#141a2b]'
+                  : 'border-orange-500/40 bg-[#161a29]'"
             >
               <div class="flex items-center justify-between">
                 <span class="text-2xl">{{ top.peringkat === 1 ? '🥇' : top.peringkat === 2 ? '🥈' : '🥉' }}</span>
@@ -401,7 +401,7 @@
     >
       <div class="bg-[#ffffff] border border-slate-200 rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
         <!-- Modal Header -->
-        <div class="px-5 py-4 border-b border-slate-200 bg-gradient-to-r from-indigo-900/50 to-[#f8fafc] flex items-start justify-between gap-3">
+        <div class="px-5 py-4 border-b border-slate-800 bg-[#111827] flex items-start justify-between gap-3">
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h3 class="font-black text-base sm:text-lg text-slate-900">{{ selectedProfile.nama_siswa }}</h3>

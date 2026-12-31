@@ -19,6 +19,7 @@ use App\Models\Timetable;
 use App\Models\TpAssessmentSlot;
 use App\Services\CpTpLearningService;
 use App\Services\GradingService;
+use App\Services\HybridStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -1071,7 +1072,7 @@ class PerangkatPembelajaranController extends Controller
                 'dispensation_alasan' => $disp?->alasan,
                 'submission' => $sub ? [
                     'id_pengumpulan' => $sub->id_pengumpulan,
-                    'file_path' => $sub->file_path ? Storage::url($sub->file_path) : null,
+                    'file_path' => $sub->file_path ? HybridStorageService::url($sub->file_path) : null,
                     'has_file' => !empty($sub->file_path),
                     'file_name' => $sub->file_name,
                     'jawaban_teks' => $sub->jawaban_teks,
