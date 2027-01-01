@@ -475,10 +475,21 @@ class PerangkatPembelajaranController extends Controller
 
         $nextOrder = (int) CpMaterial::where('id_cp', $cp->id_cp)->max('urutan') + 1;
 
+        $targetKelasId = $validated['id_kelas'] ?? null;
+        $siblingCount = 0;
+        if (!empty($targetKelasId)) {
+            $siblingIds = $this->cpTpService->getSameGradeSiblingClassIds((int) $user->id_guru, (int) $targetKelasId, (int) $cp->id_mapel);
+            if (!empty($siblingIds)) {
+                $siblingCount = count($siblingIds);
+                // Bagikan ke seluruh kelas se-tingkat pada mapel ini (id_kelas null = lintas kelas pada CP mapel tsb)
+                $targetKelasId = null;
+            }
+        }
+
         $material = CpMaterial::create([
             'id_cp' => $cp->id_cp,
             'id_guru' => $user->id_guru,
-            'id_kelas' => $validated['id_kelas'] ?? null,
+            'id_kelas' => $targetKelasId,
             'judul_materi' => $validated['judul_materi'],
             'ringkasan' => $validated['ringkasan'] ?? null,
             'tautan_url' => $validated['tautan_url'] ?? null,
@@ -495,7 +506,11 @@ class PerangkatPembelajaranController extends Controller
             }
         }
 
-        return back()->with('success', 'Materi ajar berhasil ditambahkan dan langsung dapat dibaca siswa.');
+        $msg = $siblingCount > 0
+            ? "Materi ajar berhasil ditambahkan dan otomatis tersedia untuk {$siblingCount} kelas sejajar lainnya (grade & mapel sama)."
+            : 'Materi ajar berhasil ditambahkan dan langsung dapat dibaca siswa.';
+
+        return back()->with('success', $msg);
     }
 
     public function destroyCpMaterial($idCpMaterial)
@@ -935,6 +950,9 @@ class PerangkatPembelajaranController extends Controller
             'id_tugas' => 'nullable|integer|exists:assignments,id_tugas',
             'id_mapel' => 'required|integer|exists:subjects,id_mapel',
             'id_kelas' => 'required|integer|exists:classes,id_kelas',
+            'target_class_ids' => 'nullable|array',
+            'target_class_ids.*' => 'integer|exists:classes,id_kelas',
+            'auto_copy_same_grade' => 'nullable|boolean',
             'academic_year' => 'required|string|max:20',
             'semester' => 'required|in:GANJIL,GENAP',
             'judul' => 'required|string|max:255',
@@ -993,10 +1011,10 @@ class PerangkatPembelajaranController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($user, $validated, $validTpIds, $existingAssignment) {
-            $payload = [
+        $copiedCrossCount = 0;
+        DB::transaction(function () use ($user, $validated, $validTpIds, $existingAssignment, &$copiedCrossCount) {
+            $basePayload = [
                 'id_mapel' => $validated['id_mapel'],
-                'id_kelas' => $validated['id_kelas'],
                 'id_guru' => $user->id_guru,
                 'id_tp' => null,
                 'id_slot' => null,
@@ -1019,16 +1037,41 @@ class PerangkatPembelajaranController extends Controller
             ];
 
             if ($existingAssignment) {
-                $existingAssignment->update($payload);
-                $assignment = $existingAssignment;
-            } else {
-                $assignment = Assignment::create($payload);
+                $existingAssignment->update(array_merge($basePayload, ['id_kelas' => $validated['id_kelas']]));
+                $existingAssignment->mappedTps()->sync($validTpIds);
+                return;
             }
 
-            $assignment->mappedTps()->sync($validTpIds);
+            $targetClassIds = !empty($validated['target_class_ids'])
+                ? array_values(array_unique(array_map('intval', $validated['target_class_ids'])))
+                : [(int) $validated['id_kelas']];
+
+            if (!in_array((int) $validated['id_kelas'], $targetClassIds, true)) {
+                array_unshift($targetClassIds, (int) $validated['id_kelas']);
+            }
+
+            if (empty($validated['target_class_ids']) && ($validated['auto_copy_same_grade'] ?? true)) {
+                $siblings = $this->cpTpService->getSameGradeSiblingClassIds(
+                    (int) $user->id_guru,
+                    (int) $validated['id_kelas'],
+                    (int) $validated['id_mapel']
+                );
+                $targetClassIds = array_values(array_unique(array_merge($targetClassIds, $siblings)));
+            }
+
+            foreach ($targetClassIds as $targetClassId) {
+                $this->assertTeachesClassSubject((int) $user->id_guru, (int) $targetClassId, (int) $validated['id_mapel']);
+                $assignment = Assignment::create(array_merge($basePayload, ['id_kelas' => $targetClassId]));
+                $assignment->mappedTps()->sync($validTpIds);
+            }
+            $copiedCrossCount = max(0, count($targetClassIds) - 1);
         });
 
-        return back()->with('success', 'Ulangan Harian Lintas TP berhasil disimpan.');
+        $msg = $copiedCrossCount > 0
+            ? "Ulangan Harian Lintas TP berhasil disimpan & disalin ke {$copiedCrossCount} kelas sejajar."
+            : 'Ulangan Harian Lintas TP berhasil disimpan.';
+
+        return back()->with('success', $msg);
     }
 
     /**
@@ -1423,6 +1466,7 @@ class PerangkatPembelajaranController extends Controller
             'deadline_mode' => 'required|in:HARI_INI,TANGGAL,TANPA_BATAS',
             'deadline' => 'nullable|date',
             'allow_late_submit' => 'nullable|boolean',
+            'auto_copy_same_grade' => 'nullable|boolean',
         ]);
 
         $tp = LearningObjective::with('cp')->findOrFail($validated['id_tp']);
@@ -1442,21 +1486,21 @@ class PerangkatPembelajaranController extends Controller
             $validated['deadline'] ?? null
         );
 
-        $assignment = DB::transaction(function () use ($tp, $session, $user, $validated, $academicYear, $semester, $deadlineResolved) {
+        $autoCopy = array_key_exists('auto_copy_same_grade', $validated) ? (bool) $validated['auto_copy_same_grade'] : true;
+        $copiedCount = 0;
+
+        $assignment = DB::transaction(function () use ($tp, $session, $user, $validated, $academicYear, $semester, $deadlineResolved, $autoCopy, &$copiedCount) {
             $nextSeq = (int) Assignment::where('id_tp', $tp->id_tp)
                 ->where('id_kelas', $session->id_kelas)
                 ->max('urutan_tp') + 1;
 
-            $createdAssignment = Assignment::create([
+            $baseAttrs = [
                 'id_slot' => null,
                 'id_tp' => $tp->id_tp,
                 'id_mapel' => $session->id_mapel,
-                'id_kelas' => $session->id_kelas,
                 'id_guru' => $user->id_guru,
-                'id_kbm_session' => $session->id,
                 'academic_year' => $academicYear,
                 'semester' => $semester,
-                'urutan_tp' => $nextSeq,
                 'judul' => $validated['judul'],
                 'deskripsi' => $validated['instruksi'] ?? null,
                 'tipe' => $validated['jenis_kegiatan'] === 'PROJECT' ? 'PROJECT' : 'HARIAN',
@@ -1471,7 +1515,13 @@ class PerangkatPembelajaranController extends Controller
                 'max_file_mb' => 20,
                 'allowed_ext' => CpTpLearningService::DEFAULT_ALLOWED_EXT,
                 'status' => 'AKTIF',
-            ]);
+            ];
+
+            $createdAssignment = Assignment::create(array_merge($baseAttrs, [
+                'id_kelas' => $session->id_kelas,
+                'id_kbm_session' => $session->id,
+                'urutan_tp' => $nextSeq,
+            ]));
 
             $session->update([
                 'id_cp' => $tp->id_cp ?? $session->id_cp,
@@ -1479,10 +1529,33 @@ class PerangkatPembelajaranController extends Controller
                 'id_tugas_fokus' => $createdAssignment->id_tugas,
             ]);
 
+            if ($autoCopy) {
+                $siblings = $this->cpTpService->getSameGradeSiblingClassIds(
+                    (int) $user->id_guru,
+                    (int) $session->id_kelas,
+                    (int) $session->id_mapel
+                );
+                foreach ($siblings as $siblingClassId) {
+                    if ($tp->id_cp && !$this->cpTpService->tryClaimCpForClassSilently((int) $tp->id_cp, $siblingClassId, (int) $user->id_guru)) {
+                        continue;
+                    }
+                    $siblingSeq = (int) Assignment::where('id_tp', $tp->id_tp)
+                        ->where('id_kelas', $siblingClassId)
+                        ->max('urutan_tp') + 1;
+                    Assignment::create(array_merge($baseAttrs, [
+                        'id_kelas' => $siblingClassId,
+                        'id_kbm_session' => null,
+                        'urutan_tp' => $siblingSeq,
+                    ]));
+                    $copiedCount++;
+                }
+            }
+
             return $createdAssignment;
         });
 
-        return back()->with('success', "Tugas '{$assignment->judul}' berhasil dibuat pada {$tp->kode_tp} dan langsung ditugaskan ke siswa!");
+        $copyNote = $copiedCount > 0 ? " dan otomatis disalin ke {$copiedCount} kelas sejajar (grade & mapel sama)" : '';
+        return back()->with('success', "Tugas '{$assignment->judul}' berhasil dibuat pada {$tp->kode_tp}{$copyNote}!");
     }
 
     /**

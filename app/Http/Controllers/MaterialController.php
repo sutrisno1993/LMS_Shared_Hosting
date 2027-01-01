@@ -10,6 +10,7 @@ use App\Models\Material;
 use App\Models\ClassSubject;
 use App\Models\Student;
 use App\Models\Timetable;
+use App\Services\CpTpLearningService;
 
 class MaterialController extends Controller
 {
@@ -65,24 +66,44 @@ class MaterialController extends Controller
             'id_kelas' => 'required|exists:classes,id_kelas',
             'id_mapel' => 'required|exists:subjects,id_mapel',
             'file' => 'required|file|max:20480', // Maks 20MB
+            'auto_copy_same_grade' => 'nullable|boolean',
         ]);
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
             $path = $file->store('materials', 'public');
+            $fileName = $file->getClientOriginalName();
+            $fileSize = $file->getSize();
 
-            Material::create([
-                'id_guru' => $user->id_guru,
-                'id_mapel' => $request->id_mapel,
-                'id_kelas' => $request->id_kelas,
-                'judul' => $request->judul,
-                'deskripsi' => $request->deskripsi,
-                'file_path' => $path,
-                'file_name' => $file->getClientOriginalName(),
-                'file_size' => $file->getSize(),
-            ]);
+            $targetClassIds = [(int) $request->id_kelas];
+            if ($request->boolean('auto_copy_same_grade', true)) {
+                $siblings = app(CpTpLearningService::class)->getSameGradeSiblingClassIds(
+                    (int) $user->id_guru,
+                    (int) $request->id_kelas,
+                    (int) $request->id_mapel
+                );
+                $targetClassIds = array_values(array_unique(array_merge($targetClassIds, $siblings)));
+            }
 
-            return redirect()->back()->with('message', 'Materi berhasil diunggah.');
+            foreach ($targetClassIds as $targetClassId) {
+                Material::create([
+                    'id_guru' => $user->id_guru,
+                    'id_mapel' => $request->id_mapel,
+                    'id_kelas' => $targetClassId,
+                    'judul' => $request->judul,
+                    'deskripsi' => $request->deskripsi,
+                    'file_path' => $path,
+                    'file_name' => $fileName,
+                    'file_size' => $fileSize,
+                ]);
+            }
+
+            $copiedCount = count($targetClassIds) - 1;
+            $msg = $copiedCount > 0
+                ? "Materi berhasil diunggah dan otomatis disalin ke {$copiedCount} kelas sejajar (grade & mapel sama)."
+                : 'Materi berhasil diunggah.';
+
+            return redirect()->back()->with('message', $msg);
         }
 
         return redirect()->back()->with('error', 'Gagal mengunggah file.');
@@ -93,8 +114,12 @@ class MaterialController extends Controller
         $user = Auth::user();
         $material = Material::where('id_guru', $user->id_guru)->findOrFail($id);
 
-        // Hapus file fisik
-        if (Storage::disk('public')->exists($material->file_path)) {
+        // Hapus file fisik hanya jika tidak lagi dipakai oleh salinan materi di kelas lain
+        $stillUsedElsewhere = Material::where('file_path', $material->file_path)
+            ->where('id_materi', '!=', $material->id_materi)
+            ->exists();
+
+        if (!$stillUsedElsewhere && Storage::disk('public')->exists($material->file_path)) {
             Storage::disk('public')->delete($material->file_path);
         }
 

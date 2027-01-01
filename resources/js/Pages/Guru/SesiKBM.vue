@@ -520,8 +520,13 @@
                 <span>Lewat tenggat tetap bisa kumpul (ditandai Terlambat)</span>
               </label>
 
+              <label class="flex items-center gap-2 text-[11px] text-emerald-700 font-semibold cursor-pointer">
+                <input type="checkbox" v-model="createTaskForm.auto_copy_same_grade" class="rounded" />
+                <span>Otomatis salin tugas ke kelas sejajar (grade &amp; mapel sama yang saya ampu)</span>
+              </label>
+
               <button type="submit" :disabled="createTaskForm.processing" class="w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 cursor-pointer">
-                🚀 Buat Tugas Khusus Kelas Ini
+                Buat Tugas &amp; Tugaskan
               </button>
             </template>
           </form>
@@ -964,6 +969,7 @@ const assignSlotForm = useForm({
   deadline_mode: 'HARI_INI',
   deadline: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16),
   allow_late_submit: true,
+  auto_copy_same_grade: true,
 });
 
 const createTaskForm = useForm({
@@ -977,6 +983,7 @@ const createTaskForm = useForm({
   deadline_mode: 'HARI_INI',
   deadline: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16),
   allow_late_submit: true,
+  auto_copy_same_grade: true,
 });
 
 const submitAssignSlotFromKbm = () => {

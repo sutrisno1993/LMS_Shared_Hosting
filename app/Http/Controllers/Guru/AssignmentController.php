@@ -87,19 +87,45 @@ class AssignmentController extends Controller
             'allowed_ext' => 'nullable|array',
             'allowed_ext.*' => 'string',
             'status' => 'required|in:DRAFT,AKTIF',
+            'auto_copy_same_grade' => 'nullable|boolean',
         ]);
 
         $data = $validator->validated();
-        $data['id_kbm_session'] = $sessionId;
+        $autoCopy = array_key_exists('auto_copy_same_grade', $data) ? (bool) $data['auto_copy_same_grade'] : true;
+        unset($data['auto_copy_same_grade']);
+
         $data['id_mapel'] = $session->id_mapel;
-        $data['id_kelas'] = $session->id_kelas;
         $data['id_guru'] = $user->id_guru;
         $data['max_file_mb'] = $data['max_file_mb'] ?? 20;
         $data['allowed_ext'] = $data['allowed_ext'] ?? ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'xlsx', 'zip'];
 
-        $assignment = Assignment::create($data);
+        $primaryData = array_merge($data, [
+            'id_kbm_session' => $sessionId,
+            'id_kelas' => $session->id_kelas,
+        ]);
+        Assignment::create($primaryData);
 
-        return redirect()->back()->with('message', 'Tugas berhasil dibuat.');
+        $copiedCount = 0;
+        if ($autoCopy) {
+            $siblings = app(\App\Services\CpTpLearningService::class)->getSameGradeSiblingClassIds(
+                (int) $user->id_guru,
+                (int) $session->id_kelas,
+                (int) $session->id_mapel
+            );
+            foreach ($siblings as $siblingClassId) {
+                Assignment::create(array_merge($data, [
+                    'id_kbm_session' => null,
+                    'id_kelas' => $siblingClassId,
+                ]));
+                $copiedCount++;
+            }
+        }
+
+        $msg = $copiedCount > 0
+            ? "Tugas berhasil dibuat & otomatis disalin ke {$copiedCount} kelas sejajar (grade & mapel sama)."
+            : 'Tugas berhasil dibuat.';
+
+        return redirect()->back()->with('message', $msg);
     }
 
     // Guru: Detail tugas + daftar pengumpulan

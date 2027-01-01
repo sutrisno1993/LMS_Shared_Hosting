@@ -796,7 +796,12 @@
             <textarea v-model="quickTaskForm.instruksi" rows="2" placeholder="Catatan pengerjaan untuk siswa..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"></textarea>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Kelas Sasaran *</label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label class="block text-xs font-bold text-slate-600">Pilih Kelas Sasaran *</label>
+              <span v-if="sameGradeClassIds.length > 1" class="text-[11px] font-semibold text-emerald-700">
+                Otomatis dipilih {{ sameGradeClassIds.length }} kelas se-grade
+              </span>
+            </div>
             <div class="flex flex-wrap gap-2 bg-slate-100 p-3 rounded-xl border border-slate-200">
               <label v-for="c in activeSubjectClasses" :key="'qt-'+c.id_kelas" class="flex items-center gap-1.5 text-xs text-slate-800 cursor-pointer px-2 py-1 rounded-lg bg-[#ffffff] border border-slate-200">
                 <input type="checkbox" :value="c.id_kelas" v-model="quickTaskForm.class_ids" class="rounded" />
@@ -993,6 +998,20 @@
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Catatan / Kisi-kisi (Opsional)</label>
             <textarea v-model="crossForm.deskripsi" rows="2" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900"></textarea>
+          </div>
+          <div v-if="!crossForm.id_tugas && activeSubjectClasses.length > 1">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label class="block text-xs font-bold text-slate-600">Salin Otomatis ke Kelas Sasaran (Grade Sama)</label>
+              <span v-if="sameGradeClassIds.length > 1" class="text-[11px] font-semibold text-emerald-700">
+                {{ sameGradeClassIds.length }} kelas se-grade dipilih
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-2 bg-slate-100 p-3 rounded-xl border border-slate-200">
+              <label v-for="c in activeSubjectClasses" :key="'cr-'+c.id_kelas" class="flex items-center gap-1.5 text-xs text-slate-800 cursor-pointer px-2 py-1 rounded-lg bg-[#ffffff] border border-slate-200">
+                <input type="checkbox" :value="c.id_kelas" v-model="crossForm.target_class_ids" class="rounded" />
+                <span>{{ c.nama_kelas }}</span>
+              </label>
+            </div>
           </div>
         </div>
         <div class="px-5 py-3.5 border-t border-slate-200 flex justify-end gap-2 bg-slate-100">
@@ -1346,6 +1365,27 @@ const activeClassName = computed(() => {
   return cls?.nama_kelas || '-';
 });
 
+const resolveGradePrefix = (cls) => {
+  if (!cls) return '';
+  const t = String(cls.tingkat || '').trim().toUpperCase();
+  if (t) return t;
+  const m = String(cls.nama_kelas || '').match(/^\s*(XII|XI|X|\d+)\b/i);
+  return m ? m[1].toUpperCase() : '';
+};
+
+// Kelas se-tingkat (grade & mapel sama yang diampu guru) untuk auto-copy tugas/publikasi
+const sameGradeClassIds = computed(() => {
+  const current = activeSubjectClasses.value.find(c => Number(c.id_kelas) === Number(ctx.id_kelas));
+  const grade = resolveGradePrefix(current);
+  if (!grade) {
+    return ctx.id_kelas ? [Number(ctx.id_kelas)] : [];
+  }
+  const matched = activeSubjectClasses.value
+    .filter(c => resolveGradePrefix(c) === grade)
+    .map(c => Number(c.id_kelas));
+  return matched.length ? matched : (ctx.id_kelas ? [Number(ctx.id_kelas)] : []);
+});
+
 const downloadTpMatrixExcel = () => {
   const students = props.tpMatrix?.students || [];
   const tps = props.tpMatrix?.tps || [];
@@ -1558,7 +1598,7 @@ const openQuickTaskModal = (cp, tp) => {
   quickTaskModal.cp = cp;
   quickTaskModal.tp = tp;
   quickTaskForm.reset();
-  quickTaskForm.class_ids = ctx.id_kelas ? [Number(ctx.id_kelas)] : [];
+  quickTaskForm.class_ids = [...sameGradeClassIds.value];
   quickTaskModal.open = true;
 };
 
@@ -1604,7 +1644,7 @@ const openTpModal = (cp, tp = null) => {
   tpForm.batas_kktp = tp?.batas_kktp ?? null;
   tpForm.target_penilaian_sumatif = tp ? (tp.slots?.length || tp.target_penilaian_sumatif || 1) : 2;
   tpForm.material_ids = tp?.material_ids ? [...tp.material_ids] : [];
-  tpForm.publish_class_ids = ctx.id_kelas ? [Number(ctx.id_kelas)] : [];
+  tpForm.publish_class_ids = [...sameGradeClassIds.value];
   tpModal.open = true;
 };
 
@@ -1643,7 +1683,7 @@ const defaultDeadlineString = () => {
 const openSlotsModal = (cp, tp) => {
   slotsModal.cp = cp;
   slotsModal.tp = tp;
-  slotsForm.target_class_ids = ctx.id_kelas ? [Number(ctx.id_kelas)] : [];
+  slotsForm.target_class_ids = [...sameGradeClassIds.value];
   slotsForm.slots = (tp.slots || []).map(s => ({
     judul: s.judul,
     instruksi: s.instruksi || '',
@@ -1703,6 +1743,7 @@ const crossForm = useForm({
   id_tugas: null,
   id_mapel: '',
   id_kelas: '',
+  target_class_ids: [],
   academic_year: '',
   semester: '',
   judul: '',
@@ -1718,6 +1759,7 @@ const openCrossTpModal = (uh = null) => {
   crossForm.id_tugas = uh?.id_tugas || null;
   crossForm.id_mapel = ctx.id_mapel;
   crossForm.id_kelas = ctx.id_kelas;
+  crossForm.target_class_ids = uh ? [Number(ctx.id_kelas)] : [...sameGradeClassIds.value];
   crossForm.academic_year = ctx.academic_year;
   crossForm.semester = ctx.semester;
   crossForm.judul = uh?.judul || 'Ulangan Harian Lingkup Materi';

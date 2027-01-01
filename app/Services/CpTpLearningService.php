@@ -7,12 +7,14 @@ use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\AssignmentSubmissionHistory;
 use App\Models\AssignmentUnlockDispensation;
+use App\Models\Clas;
 use App\Models\ClassSubject;
 use App\Models\CpClassTeacher;
 use App\Models\CurriculumCp;
 use App\Models\LearningElement;
 use App\Models\LearningObjective;
 use App\Models\Subject;
+use App\Models\Timetable;
 use App\Models\TpAssessmentSlot;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -742,5 +744,77 @@ class CpTpLearningService
                 'teachers'       => $teachers->values()->all(),
             ];
         })->values()->all();
+    }
+
+    /**
+     * Ekstrak grade/tingkat kelas (mis. X, XI, XII) dari kolom tingkat atau prefix nama_kelas.
+     */
+    public function resolveClassGrade(?Clas $clas): string
+    {
+        if (!$clas) {
+            return '';
+        }
+
+        $tingkat = strtoupper(trim((string) $clas->tingkat));
+        if ($tingkat !== '') {
+            return $tingkat;
+        }
+
+        if (preg_match('/^\s*(XII|XI|X|\d+)\b/i', (string) $clas->nama_kelas, $matches)) {
+            return strtoupper($matches[1]);
+        }
+
+        return '';
+    }
+
+    /**
+     * Ambil ID kelas aktif lain di grade & mapel yang sama yang juga diampu guru tersebut.
+     *
+     * @return int[]
+     */
+    public function getSameGradeSiblingClassIds(int $idGuru, int $idKelasSumber, int $idMapel): array
+    {
+        $sourceClass = Clas::find($idKelasSumber);
+        $sourceGrade = $this->resolveClassGrade($sourceClass);
+        if ($sourceGrade === '') {
+            return [];
+        }
+
+        $timetableClassSubjectIds = Timetable::where('id_guru', $idGuru)
+            ->pluck('id_class_subject')
+            ->all();
+
+        $allocations = ClassSubject::with('clas:id_kelas,nama_kelas,tingkat,is_active')
+            ->where('id_mapel', $idMapel)
+            ->where('id_kelas', '!=', $idKelasSumber)
+            ->whereHas('clas', fn ($q) => $q->where('is_active', true))
+            ->where(function ($query) use ($idGuru, $timetableClassSubjectIds) {
+                $query->where('id_guru_mutlak', $idGuru);
+                if (!empty($timetableClassSubjectIds)) {
+                    $query->orWhereIn('id_class_subject', $timetableClassSubjectIds);
+                }
+            })
+            ->get();
+
+        return $allocations
+            ->filter(fn ($cs) => $this->resolveClassGrade($cs->clas) === $sourceGrade)
+            ->pluck('id_kelas')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Verifikasi kepemilikan Elemen/CP di kelas saudara tanpa menggagalkan proses salin kelas utama.
+     */
+    public function tryClaimCpForClassSilently(int $idCp, int $idKelas, int $idGuru): bool
+    {
+        try {
+            $this->ensureTeacherCanUseCpInClass($idCp, $idKelas, $idGuru);
+            return true;
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 }
