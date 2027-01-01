@@ -371,4 +371,49 @@ class GuruUxAndNotificationTest extends TestCase
         $this->assertEquals(1, Assignment::where('id_mapel', $mapel->id_mapel)->where('id_kelas', $kelasX2->id_kelas)->where('judul', 'Latihan SPLDV Bab 1')->count());
         $this->assertEquals(0, Assignment::where('id_mapel', $mapel->id_mapel)->where('id_kelas', $kelasXI1->id_kelas)->where('judul', 'Latihan SPLDV Bab 1')->count());
     }
+
+    public function test_nilai_akhir_filters_kelas_list_strictly_by_selected_mapel_allocation(): void
+    {
+        $guru = Teacher::create(['nama_guru' => 'Pak Multi Mapel', 'is_active' => true]);
+        $userGuru = User::create([
+            'name' => $guru->nama_guru,
+            'email' => 'guru_na_' . uniqid() . '@test.local',
+            'password' => Hash::make('secret123'),
+            'role' => 'TEACHER',
+            'id_guru' => $guru->id_guru,
+            'password_changed_at' => now(),
+        ]);
+
+        $kelasOtkp = Clas::create(['nama_kelas' => 'X OTKP 1', 'tingkat' => 'X', 'shift_operasional' => 'PAGI', 'is_active' => true]);
+        $kelasTjkt = Clas::create(['nama_kelas' => 'X TJKT 1', 'tingkat' => 'X', 'shift_operasional' => 'PAGI', 'is_active' => true]);
+
+        $mapelInfo = Subject::create(['nama_mapel' => 'Informatika', 'kategori_mapel' => 'Umum', 'kkm' => 75, 'is_active' => true]);
+        $mapelTjkt = Subject::create(['nama_mapel' => 'Dasar-Dasar TJKT', 'kategori_mapel' => 'Kejuruan', 'kkm' => 80, 'is_active' => true]);
+
+        ClassSubject::create([
+            'id_kelas' => $kelasOtkp->id_kelas,
+            'id_mapel' => $mapelInfo->id_mapel,
+            'durasi_jp' => 2,
+            'id_guru_mutlak' => $guru->id_guru,
+        ]);
+
+        ClassSubject::create([
+            'id_kelas' => $kelasTjkt->id_kelas,
+            'id_mapel' => $mapelTjkt->id_mapel,
+            'durasi_jp' => 4,
+            'id_guru_mutlak' => $guru->id_guru,
+        ]);
+
+        // Ketika guru memilih mapel TJKT namun parameter kelas masih X OTKP 1, backend harus memfilter ke X TJKT 1 saja
+        $this->actingAs($userGuru)
+            ->get("/guru/nilai-akhir?id_mapel={$mapelTjkt->id_mapel}&id_kelas={$kelasOtkp->id_kelas}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Guru/NilaiAkhir')
+                ->where('selectedMapel', $mapelTjkt->id_mapel)
+                ->where('selectedKelas', $kelasTjkt->id_kelas)
+                ->has('kelasList', 1)
+                ->where('kelasList.0.id_kelas', $kelasTjkt->id_kelas)
+            );
+    }
 }

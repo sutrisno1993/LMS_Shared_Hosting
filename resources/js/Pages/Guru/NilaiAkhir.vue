@@ -8,20 +8,20 @@
   >
     <template #topbar-actions>
       <!-- Dropdown Pilih Mapel -->
-      <div class="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-4">
+      <div class="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-3">
         <label class="text-xs text-slate-500 font-semibold uppercase hidden sm:inline">Mapel:</label>
-        <select v-model="filterForm.id_mapel" class="bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-1.5 sm:px-3 text-xs sm:text-sm text-slate-900 outline-none focus:border-indigo-500">
+        <select v-model="filterForm.id_mapel" @change="onMapelFilterChange" class="bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-1.5 sm:px-3 text-xs sm:text-sm text-slate-900 outline-none focus:border-indigo-500 max-w-[200px] sm:max-w-[240px]">
           <option v-for="mapel in mapelList" :key="mapel.id_mapel" :value="mapel.id_mapel">
             {{ mapel.nama_mapel }}
           </option>
         </select>
       </div>
 
-      <!-- Dropdown Pilih Kelas -->
-      <div class="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-4">
+      <!-- Dropdown Pilih Kelas (difilter berdasarkan alokasi mapel terpilih) -->
+      <div class="flex items-center gap-1.5 sm:gap-2 mr-2 sm:mr-3">
         <label class="text-xs text-slate-500 font-semibold uppercase hidden sm:inline">Kelas:</label>
-        <select v-model="filterForm.id_kelas" class="bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-1.5 sm:px-3 text-xs sm:text-sm text-slate-900 outline-none focus:border-indigo-500">
-          <option v-for="cls in kelasList" :key="cls.id_kelas" :value="cls.id_kelas">
+        <select v-model="filterForm.id_kelas" @change="onKelasFilterChange" class="bg-[#ffffff] border border-slate-200 rounded-lg px-2 py-1.5 sm:px-3 text-xs sm:text-sm text-slate-900 outline-none focus:border-indigo-500">
+          <option v-for="cls in filteredKelasList" :key="cls.id_kelas" :value="cls.id_kelas">
             {{ cls.nama_kelas }}
           </option>
         </select>
@@ -874,6 +874,7 @@ const endWeights = computed(() => props.endSemesterData?.config || {
 const props = defineProps({
   kelasList: Array,
   mapelList: Array,
+  allocationsByMapel: { type: Object, default: () => ({}) },
   selectedKelas: [String, Number],
   selectedMapel: [String, Number],
   midSemesterData: Object,
@@ -988,13 +989,46 @@ const filterForm = useForm({
   id_mapel: props.selectedMapel,
 });
 
-// Watch filter changes
-watch(() => filterForm.id_kelas, (val) => {
-  if (val) router.get('/guru/nilai-akhir', { id_kelas: val, id_mapel: filterForm.id_mapel }, { preserveState: true });
+const filteredKelasList = computed(() => {
+  const mapelKey = String(filterForm.id_mapel || '');
+  const mapped = props.allocationsByMapel?.[mapelKey];
+  if (Array.isArray(mapped) && mapped.length > 0) {
+    return mapped;
+  }
+  return props.kelasList || [];
 });
-watch(() => filterForm.id_mapel, (val) => {
-  if (val) router.get('/guru/nilai-akhir', { id_kelas: filterForm.id_kelas, id_mapel: val }, { preserveState: true });
-});
+
+watch(
+  () => [props.selectedKelas, props.selectedMapel],
+  ([newKelas, newMapel]) => {
+    filterForm.id_kelas = newKelas;
+    filterForm.id_mapel = newMapel;
+    raporForm.id_kelas = newKelas;
+    raporForm.id_mapel = newMapel;
+  }
+);
+
+const onMapelFilterChange = () => {
+  const validClasses = filteredKelasList.value;
+  const currentStillValid = validClasses.some((c) => Number(c.id_kelas) === Number(filterForm.id_kelas));
+  const nextKelas = currentStillValid
+    ? filterForm.id_kelas
+    : (validClasses[0]?.id_kelas || '');
+  filterForm.id_kelas = nextKelas;
+
+  router.get('/guru/nilai-akhir', {
+    id_mapel: filterForm.id_mapel,
+    id_kelas: nextKelas,
+  }, { preserveState: true });
+};
+
+const onKelasFilterChange = () => {
+  if (!filterForm.id_kelas) return;
+  router.get('/guru/nilai-akhir', {
+    id_kelas: filterForm.id_kelas,
+    id_mapel: filterForm.id_mapel,
+  }, { preserveState: true });
+};
 
 const downloadNilaiExcel = () => {
   const midStudents = props.midSemesterData?.students || [];

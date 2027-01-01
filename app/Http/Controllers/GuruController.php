@@ -980,19 +980,56 @@ class GuruController extends Controller
     {
         $user = Auth::user();
 
-        // 1. Ambil daftar kelas & mapel yang diajar
+        // 1. Ambil daftar kelas aktif & mapel yang diajar oleh guru ini
+        $timetableCsIds = \App\Models\Timetable::where('id_guru', $user->id_guru)->pluck('id_class_subject');
         $kelasMapelList = \App\Models\ClassSubject::with(['clas', 'subject'])
-            ->where(function($query) use ($user) {
-                $query->where('id_guru_mutlak', $user->id_guru)
-                      ->orWhereIn('id_class_subject', \App\Models\Timetable::where('id_guru', $user->id_guru)->pluck('id_class_subject'));
+            ->whereHas('clas', fn ($q) => $q->where('is_active', true))
+            ->where(function ($query) use ($user, $timetableCsIds) {
+                $query->where('id_guru_mutlak', $user->id_guru);
+                if ($timetableCsIds->isNotEmpty()) {
+                    $query->orWhereIn('id_class_subject', $timetableCsIds);
+                }
             })
             ->get();
 
-        $kelasList = $kelasMapelList->pluck('clas')->filter()->unique('id_kelas')->values();
-        $mapelList = $kelasMapelList->pluck('subject')->filter()->unique('id_mapel')->values();
+        $mapelList = $kelasMapelList->pluck('subject')
+            ->filter()
+            ->unique('id_mapel')
+            ->sortBy('nama_mapel')
+            ->values();
 
-        $selectedKelas = $request->input('id_kelas', $kelasList->first()->id_kelas ?? null);
-        $selectedMapel = $request->input('id_mapel', $mapelList->first()->id_mapel ?? null);
+        $requestedMapel = $request->input('id_mapel');
+        $selectedMapel = $mapelList->contains('id_mapel', (int) $requestedMapel)
+            ? (int) $requestedMapel
+            : ($mapelList->first()?->id_mapel ? (int) $mapelList->first()->id_mapel : null);
+
+        // Filter kelasList hanya untuk kelas yang dialokasikan pada selectedMapel yang diampu guru ini
+        $kelasList = $kelasMapelList
+            ->filter(fn ($cs) => (int) $cs->id_mapel === (int) $selectedMapel)
+            ->pluck('clas')
+            ->filter()
+            ->unique('id_kelas')
+            ->sortBy('nama_kelas')
+            ->values();
+
+        $requestedKelas = $request->input('id_kelas');
+        $selectedKelas = $kelasList->contains('id_kelas', (int) $requestedKelas)
+            ? (int) $requestedKelas
+            : ($kelasList->first()?->id_kelas ? (int) $kelasList->first()->id_kelas : null);
+
+        $allocationsMap = $kelasMapelList
+            ->filter(fn ($cs) => $cs->clas && $cs->subject)
+            ->groupBy('id_mapel')
+            ->map(fn ($group) => $group->pluck('clas')
+                ->filter()
+                ->unique('id_kelas')
+                ->sortBy('nama_kelas')
+                ->map(fn ($c) => [
+                    'id_kelas' => (int) $c->id_kelas,
+                    'nama_kelas' => $c->nama_kelas,
+                ])
+                ->values())
+            ->all();
 
         $midSemesterData = null;
         $endSemesterData = null;
@@ -1063,6 +1100,7 @@ class GuruController extends Controller
         return Inertia::render('Guru/NilaiAkhir', [
             'kelasList' => $kelasList,
             'mapelList' => $mapelList,
+            'allocationsByMapel' => $allocationsMap,
             'selectedKelas' => $selectedKelas,
             'selectedMapel' => $selectedMapel,
             'midSemesterData' => $midSemesterData,
