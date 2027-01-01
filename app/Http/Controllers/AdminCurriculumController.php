@@ -155,6 +155,7 @@ class AdminCurriculumController extends Controller
             'simple_mode' => 'nullable|boolean',
             'require_student_qr_validation' => 'nullable|boolean',
             'allow_global_cp_tp_edit' => 'nullable|boolean',
+            'guru_cp_edit_mode' => 'nullable|in:LOCKED,OWN_ONLY,COLLABORATIVE',
             'global_cp_tp_start_date' => 'nullable|date',
             'global_cp_tp_deadline' => 'nullable|date',
             'regenerate_shared_token' => 'nullable|boolean',
@@ -187,8 +188,16 @@ class AdminCurriculumController extends Controller
         if (array_key_exists('require_student_qr_validation', $validated)) {
             $updates['require_student_qr_validation'] = (bool) $validated['require_student_qr_validation'];
         }
-        if (array_key_exists('allow_global_cp_tp_edit', $validated)) {
+        if (array_key_exists('guru_cp_edit_mode', $validated) && $validated['guru_cp_edit_mode'] !== null) {
+            $cpMode = $validated['guru_cp_edit_mode'];
+            $updates['guru_cp_edit_mode'] = $cpMode;
+            $updates['allow_global_cp_tp_edit'] = ($cpMode === 'COLLABORATIVE');
+            if ($updates['allow_global_cp_tp_edit'] && empty($setting->shared_cp_tp_token)) {
+                $updates['shared_cp_tp_token'] = Str::random(24);
+            }
+        } elseif (array_key_exists('allow_global_cp_tp_edit', $validated)) {
             $updates['allow_global_cp_tp_edit'] = (bool) $validated['allow_global_cp_tp_edit'];
+            $updates['guru_cp_edit_mode'] = $updates['allow_global_cp_tp_edit'] ? 'COLLABORATIVE' : 'LOCKED';
             if ($updates['allow_global_cp_tp_edit'] && empty($setting->shared_cp_tp_token)) {
                 $updates['shared_cp_tp_token'] = Str::random(24);
             }

@@ -45,7 +45,15 @@
               class="ml-1 px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer"
               :class="emptySubjectCount > 0 ? 'bg-rose-500/15 text-rose-500 border-rose-500/30 hover:bg-rose-500/25' : 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'"
             >
-              📋 Monitoring Mapel Kosong: {{ emptySubjectCount }} / {{ subjectMonitoring.length }} Mapel
+              Monitoring Mapel Kosong: {{ emptySubjectCount }} / {{ subjectMonitoring.length }} Mapel
+            </button>
+            <button
+              v-if="selectedMapelId"
+              type="button"
+              @click="auditModal = true"
+              class="px-3 py-1 rounded-full text-[11px] font-bold border border-indigo-500/30 bg-indigo-500/10 text-indigo-600 hover:bg-indigo-500/20 transition cursor-pointer tabular-nums"
+            >
+              Riwayat Perubahan CP–TP ({{ auditLogs.length }})
             </button>
           </div>
 
@@ -106,9 +114,22 @@
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-lg text-xs font-black bg-indigo-600 text-white font-mono">{{ cp.kode_cp }}</span>
               <span v-if="cp.fase" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">Fase {{ cp.fase }}</span>
+              <span
+                class="px-2 py-0.5 rounded-md text-[11px] font-semibold border"
+                :class="cp.is_global ? 'bg-slate-200/70 text-slate-700 border-slate-300' : 'bg-amber-500/10 text-amber-700 border-amber-500/30'"
+              >
+                {{ cp.is_global ? 'CP Sekolah / Bersama' : 'Privat Guru' }}
+              </span>
             </div>
             <h3 class="text-base font-bold text-slate-900">{{ cp.elemen || cp.judul_cp }}</h3>
             <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">{{ cp.deskripsi_cp }}</p>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 pt-1">
+              <span>Ditambahkan oleh: <strong class="text-slate-700">{{ cp.creator_name || '-' }}</strong></span>
+              <span v-if="cp.last_editor_name">
+                • Terakhir diubah oleh: <strong class="text-slate-700">{{ cp.last_editor_name }}</strong>
+                <span v-if="cp.last_edited_at" class="tabular-nums"> ({{ cp.last_edited_at }})</span>
+              </span>
+            </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -319,6 +340,64 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal Riwayat Log Perubahan CP-TP -->
+    <div v-if="auditModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div class="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-200 shadow-2xl overflow-hidden bg-white">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-100">
+          <div>
+            <h3 class="font-bold text-sm text-slate-900">Riwayat Perubahan Elemen CP &amp; TP ({{ activeSubjectObj?.nama_mapel || 'Mapel' }})</h3>
+            <p class="text-[11px] text-slate-600">Mencatat seluruh aksi tambah, ubah, import, dan hapus beserta nama guru/admin pelaku.</p>
+          </div>
+          <button type="button" @click="auditModal = false" class="text-slate-600 hover:text-slate-900 text-lg cursor-pointer">×</button>
+        </div>
+
+        <div class="p-4 border-b border-slate-200 bg-slate-50">
+          <input
+            v-model="auditFilter"
+            type="text"
+            placeholder="Cari nama guru, kode CP/TP, atau aksi..."
+            class="w-full sm:w-80 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <div class="flex-1 overflow-y-auto divide-y divide-slate-200">
+          <div v-if="filteredAuditLogs.length === 0" class="px-6 py-10 text-center text-xs text-slate-500">
+            Belum ada riwayat perubahan CP–TP untuk mata pelajaran ini.
+          </div>
+          <div v-for="log in filteredAuditLogs" :key="log.id" class="p-4 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span
+                  class="px-2 py-0.5 rounded-md text-[10px] font-bold border"
+                  :class="log.action === 'CREATE' || log.action === 'IMPORT'
+                    ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30'
+                    : (log.action === 'DELETE' ? 'bg-rose-500/10 text-rose-700 border-rose-500/30' : 'bg-indigo-500/10 text-indigo-700 border-indigo-500/30')"
+                >
+                  {{ log.action }} {{ log.entity_type }}
+                </span>
+                <span class="font-mono font-bold text-slate-900">{{ log.kode_item || `#${log.entity_id}` }}</span>
+                <span class="text-slate-600">oleh <strong class="text-slate-900">{{ log.actor_name }}</strong> ({{ log.actor_role === 'ADMIN' ? 'Admin' : 'Guru' }})</span>
+              </div>
+              <span class="text-[11px] text-slate-500 tabular-nums">{{ log.created_at }}</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
+              <div v-if="log.before_summary" class="rounded-lg bg-rose-50/70 border border-rose-200 p-2.5">
+                <div class="font-bold text-rose-700 mb-1">Sebelum</div>
+                <div class="text-slate-700">{{ log.before_summary.elemen || log.before_summary.kode_tp || '' }}</div>
+                <div class="text-slate-600 mt-0.5 line-clamp-3">{{ log.before_summary.deskripsi_cp || log.before_summary.deskripsi_tp || '' }}</div>
+              </div>
+              <div v-if="log.after_summary" class="rounded-lg bg-emerald-50/70 border border-emerald-200 p-2.5" :class="{ 'md:col-span-2': !log.before_summary }">
+                <div class="font-bold text-emerald-700 mb-1">Sesudah</div>
+                <div class="text-slate-700">{{ log.after_summary.elemen || log.after_summary.kode_tp || '' }}</div>
+                <div class="text-slate-600 mt-0.5 line-clamp-3">{{ log.after_summary.deskripsi_cp || log.after_summary.deskripsi_tp || '' }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </AppLayout>
 </template>
 
@@ -334,8 +413,22 @@ const props = defineProps({
   academicYear: String,
   semester: String,
   cps: { type: Array, default: () => [] },
+  auditLogs: { type: Array, default: () => [] },
   allowGlobalCpTpEdit: { type: Boolean, default: false },
   subjectMonitoring: { type: Array, default: () => [] },
+});
+
+const auditModal = ref(false);
+const auditFilter = ref('');
+const filteredAuditLogs = computed(() => {
+  const q = auditFilter.value.trim().toLowerCase();
+  const list = props.auditLogs || [];
+  if (!q) return list;
+  return list.filter(l =>
+    (l.actor_name || '').toLowerCase().includes(q)
+    || (l.kode_item || '').toLowerCase().includes(q)
+    || (l.action || '').toLowerCase().includes(q)
+  );
 });
 
 const monitoringModal = ref(false);

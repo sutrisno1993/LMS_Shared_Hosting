@@ -12,6 +12,7 @@ class AppSetting extends Model
         'branch_name',
         'operation_mode',
         'allow_global_cp_tp_edit',
+        'guru_cp_edit_mode',
         'global_cp_tp_start_date',
         'global_cp_tp_deadline',
         'shared_cp_tp_token',
@@ -81,21 +82,38 @@ class AppSetting extends Model
         return $this->belongsTo(CurriculumProfile::class, 'active_curriculum_id');
     }
 
-    public function isGlobalCpTpOpen(): bool
+    public function resolveGuruCpEditMode(): string
     {
-        if (! (bool) ($this->allow_global_cp_tp_edit ?? false)) {
-            return false;
+        $rawMode = strtoupper(trim((string) ($this->guru_cp_edit_mode ?? '')));
+        if (!in_array($rawMode, ['LOCKED', 'OWN_ONLY', 'COLLABORATIVE'], true)) {
+            $rawMode = (bool) ($this->allow_global_cp_tp_edit ?? false) ? 'COLLABORATIVE' : 'LOCKED';
+        } elseif ($rawMode === 'LOCKED' && (bool) ($this->allow_global_cp_tp_edit ?? false)) {
+            $rawMode = 'COLLABORATIVE';
+        }
+
+        if ($rawMode === 'LOCKED') {
+            return 'LOCKED';
         }
 
         $today = now()->toDateString();
         if ($this->global_cp_tp_start_date && $today < $this->global_cp_tp_start_date->format('Y-m-d')) {
-            return false;
+            return 'LOCKED';
         }
         if ($this->global_cp_tp_deadline && $today > $this->global_cp_tp_deadline->format('Y-m-d')) {
-            return false;
+            return 'LOCKED';
         }
 
-        return true;
+        return $rawMode;
+    }
+
+    public function canTeacherAddCp(): bool
+    {
+        return in_array($this->resolveGuruCpEditMode(), ['OWN_ONLY', 'COLLABORATIVE'], true);
+    }
+
+    public function isGlobalCpTpOpen(): bool
+    {
+        return $this->resolveGuruCpEditMode() === 'COLLABORATIVE';
     }
 
     public static function current(): self

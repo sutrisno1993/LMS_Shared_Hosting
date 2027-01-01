@@ -1163,6 +1163,9 @@ class CpTpLearningService
                 $classTuntas = 0;
 
                 foreach ($mapelCps as $cp) {
+                    if (($cp->is_global === false || $cp->is_global === 0) && (int) $cp->id_guru !== $idGuru) {
+                        continue;
+                    }
                     $claimKey = $cp->id_cp . '-' . $idKelas;
                     if (array_key_exists($claimKey, $cpOwnerMap) && $cpOwnerMap[$claimKey] !== $idGuru) {
                         continue;

@@ -85,14 +85,14 @@
               📄 Download Format Excel
             </button>
             <label
-              v-if="allowGlobalCpTpEdit"
+              v-if="canAddCp"
               class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-all cursor-pointer inline-flex items-center gap-1.5"
             >
-              <span>📥 Import Excel CP–TP</span>
+              <span>Import Excel CP–TP</span>
               <input type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="handleImportCpTp" />
             </label>
             <button
-              v-if="allowGlobalCpTpEdit"
+              v-if="canAddCp"
               type="button"
               @click="openCpModal()"
               class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20 transition-all cursor-pointer"
@@ -102,21 +102,25 @@
           </div>
         </div>
 
-        <!-- Banner Status Momen Penyusunan Kerangka CP-TP Global -->
+        <!-- Banner Status Momen & Mode Penyusunan CP -->
         <div
           v-if="selectedMapelId"
           class="mt-4 rounded-xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-          :class="allowGlobalCpTpEdit ? 'bg-amber-500/10 border-amber-500/30 text-amber-700' : 'bg-slate-100 border-slate-200 text-slate-600'"
+          :class="canAddCp ? 'bg-amber-500/10 border-amber-500/30 text-amber-700' : 'bg-slate-100 border-slate-200 text-slate-600'"
         >
           <div>
-            <strong v-if="allowGlobalCpTpEdit">🔓 Momen Penyusunan Kerangka CP, Elemen &amp; TP Global Sedang Dibuka</strong>
-            <strong v-else>🔒 Kerangka CP, Elemen &amp; TP Global Dikunci oleh Admin Kurikulum</strong>
+            <strong v-if="guruCpEditMode === 'COLLABORATIVE'">Mode Kolaborasi CP–TP Aktif (Semua Pengampu Mapel)</strong>
+            <strong v-else-if="guruCpEditMode === 'OWN_ONLY'">Mode Tambah Elemen CP Pribadi Aktif</strong>
+            <strong v-else>Kerangka CP, Elemen &amp; TP Global Dikunci oleh Admin Kurikulum</strong>
             <span class="block text-[11px] mt-0.5 opacity-90">
-              <template v-if="allowGlobalCpTpEdit">
-                Seluruh guru pengampu mapel ini dapat menyusun/mengimpor kerangka CP–TP bersama{{ globalCpTpDeadline ? ` (Batas: ${globalCpTpDeadline})` : '' }}.
+              <template v-if="guruCpEditMode === 'COLLABORATIVE'">
+                Seluruh guru pengampu mapel ini dapat menyusun/mengimpor kerangka CP–TP bersama{{ globalCpTpDeadline ? ` (Batas: ${globalCpTpDeadline})` : '' }}. Setiap perubahan mencatat nama guru.
+              </template>
+              <template v-else-if="guruCpEditMode === 'OWN_ONLY'">
+                Anda dapat menambah Elemen CP baru dan mengubah Elemen CP buatan Anda sendiri (bersifat privat di akun Anda), serta tetap bebas menambah TP, Materi, &amp; Tugas.
               </template>
               <template v-else>
-                Kerangka CP–TP sudah baku. Anda tetap bebas mengunggah <strong>Materi Ajar</strong> &amp; mengelola <strong>Tugas/Ulangan</strong> untuk kelas Anda sendiri.
+                Kerangka CP–TP sudah baku. Anda tetap bebas menambah <strong>TP</strong>, mengunggah <strong>Materi Ajar</strong>, &amp; mengelola <strong>Tugas/Ulangan</strong> untuk kelas Anda sendiri.
               </template>
             </span>
           </div>
@@ -181,7 +185,7 @@
           <p class="text-xs text-slate-500 max-w-lg mx-auto">
             Pastikan <strong>CP Umum Fase</strong> di atas sudah diisi, lalu tambahkan <strong>Elemen</strong>, unggah <strong>Materi</strong>, dan buat <strong>TP</strong> beserta urutan tugasnya.
           </p>
-          <button v-if="allowGlobalCpTpEdit" type="button" @click="openCpModal()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">
+          <button v-if="canAddCp" type="button" @click="openCpModal()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">
             + Tambah Elemen Pertama
           </button>
         </div>
@@ -204,6 +208,11 @@
               </div>
               <h3 class="text-base font-bold text-slate-900">{{ cp.elemen || cp.judul_cp }}</h3>
               <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">{{ cp.deskripsi_cp }}</p>
+              <div v-if="cp.creator_name || cp.last_editor_name" class="text-[11px] text-slate-500">
+                <span>Pembuat: <strong class="text-slate-700">{{ cp.creator_name || '-' }}</strong></span>
+                <span v-if="cp.last_editor_name"> • Diubah terakhir: <strong class="text-slate-700">{{ cp.last_editor_name }}</strong></span>
+                <span v-if="!cp.is_global" class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 border border-amber-500/25 text-[10px] font-semibold">Privat Anda</span>
+              </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -229,11 +238,11 @@
               <button v-if="!cp.is_locked_by_other" type="button" @click="openTpModal(cp)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
                 🎯 + Tambah Topik (TP)
               </button>
-              <button v-if="allowGlobalCpTpEdit" type="button" @click="openCpModal(cp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 cursor-pointer">
-                ✏️
+              <button v-if="cp.can_edit_cp" type="button" @click="openCpModal(cp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 cursor-pointer">
+                Edit
               </button>
-              <button v-if="allowGlobalCpTpEdit" type="button" @click="deleteCp(cp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 cursor-pointer">
-                🗑️
+              <button v-if="cp.can_delete_cp" type="button" @click="deleteCp(cp)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 border border-rose-500/20 text-rose-500 hover:bg-rose-500/20 cursor-pointer">
+                Hapus
               </button>
             </div>
           </div>
@@ -1255,6 +1264,8 @@ const props = defineProps({
   questionBanks: { type: Array, default: () => [] },
   defaultAllowedExt: { type: Array, default: () => ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'xlsx', 'zip'] },
   allowGlobalCpTpEdit: { type: Boolean, default: false },
+  canAddCp: { type: Boolean, default: false },
+  guruCpEditMode: { type: String, default: 'LOCKED' },
   globalCpTpDeadline: { type: String, default: null },
 });
 

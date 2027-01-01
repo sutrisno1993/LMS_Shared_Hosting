@@ -6,10 +6,12 @@ use App\Models\AppSetting;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\ClassSubject;
+use App\Models\CpTpAuditLog;
 use App\Models\CurriculumCp;
 use App\Models\LearningObjective;
 use App\Models\Subject;
 use App\Models\Teacher;
+use App\Services\CpTpAuditService;
 use App\Services\CpTpLearningService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -63,8 +65,15 @@ class AdminPerangkatController extends Controller
         $semester = $request->input('semester', $setting->active_semester ?? 'GANJIL');
 
         $cpsPayload = [];
+        $auditLogs = collect();
         if ($selectedMapelId) {
-            $cps = CurriculumCp::with(['tps'])
+            $cps = CurriculumCp::with([
+                'teacher:id_guru,nama_guru',
+                'editorTeacher:id_guru,nama_guru',
+                'creatorUser:id,name',
+                'editorUser:id,name',
+                'tps',
+            ])
                 ->where('id_mapel', $selectedMapelId)
                 ->where('academic_year', $academicYear)
                 ->where('semester', $semester)
@@ -72,27 +81,54 @@ class AdminPerangkatController extends Controller
                 ->orderBy('id_cp')
                 ->get();
 
-            $cpsPayload = $cps->map(fn ($cp) => [
-                'id_cp' => $cp->id_cp,
-                'kode_cp' => $cp->kode_cp,
-                'judul_cp' => $cp->judul_cp,
-                'deskripsi_cp' => $cp->deskripsi_cp,
-                'fase' => $cp->fase,
-                'elemen' => $cp->elemen,
-                'sumber_acuan' => $cp->sumber_acuan,
-                'urutan' => $cp->urutan,
-                'status' => $cp->status,
-                'tps' => $cp->tps->map(fn ($tp) => [
-                    'id_tp' => $tp->id_tp,
-                    'kode_tp' => $tp->kode_tp,
-                    'deskripsi_tp' => $tp->deskripsi_tp,
-                    'kriteria_ketercapaian' => $tp->kriteria_ketercapaian,
-                    'batas_kktp' => $tp->batas_kktp,
-                    'target_penilaian_sumatif' => (int) ($tp->target_penilaian_sumatif ?: 1),
-                    'urutan' => $tp->urutan,
-                    'status_tp' => $tp->status_tp ?? 'AKTIF',
-                ])->values(),
-            ])->values();
+            $cpsPayload = $cps->map(function ($cp) {
+                $creatorName = $cp->creatorUser?->name ?: ($cp->teacher?->nama_guru ?: 'Admin Kurikulum');
+                $lastEditorName = $cp->editorUser?->name ?: ($cp->editorTeacher?->nama_guru ?: $creatorName);
+                return [
+                    'id_cp' => $cp->id_cp,
+                    'kode_cp' => $cp->kode_cp,
+                    'judul_cp' => $cp->judul_cp,
+                    'deskripsi_cp' => $cp->deskripsi_cp,
+                    'fase' => $cp->fase,
+                    'elemen' => $cp->elemen,
+                    'is_global' => (bool) ($cp->is_global ?? true),
+                    'creator_name' => $creatorName,
+                    'last_editor_name' => $lastEditorName,
+                    'last_edited_at' => $cp->updated_at?->format('d M Y H:i'),
+                    'sumber_acuan' => $cp->sumber_acuan,
+                    'urutan' => $cp->urutan,
+                    'status' => $cp->status,
+                    'tps' => $cp->tps->map(fn ($tp) => [
+                        'id_tp' => $tp->id_tp,
+                        'kode_tp' => $tp->kode_tp,
+                        'deskripsi_tp' => $tp->deskripsi_tp,
+                        'kriteria_ketercapaian' => $tp->kriteria_ketercapaian,
+                        'batas_kktp' => $tp->batas_kktp,
+                        'target_penilaian_sumatif' => (int) ($tp->target_penilaian_sumatif ?: 1),
+                        'urutan' => $tp->urutan,
+                        'status_tp' => $tp->status_tp ?? 'AKTIF',
+                    ])->values(),
+                ];
+            })->values();
+
+            $auditLogs = CpTpAuditLog::where('id_mapel', $selectedMapelId)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get()
+                ->map(fn ($log) => [
+                    'id' => $log->id,
+                    'entity_type' => $log->entity_type,
+                    'entity_id' => $log->entity_id,
+                    'kode_item' => $log->kode_item,
+                    'action' => $log->action,
+                    'actor_name' => $log->actor_name,
+                    'actor_role' => $log->actor_role,
+                    'before_summary' => $log->before_summary,
+                    'after_summary' => $log->after_summary,
+                    'created_at' => $log->created_at?->format('d M Y H:i'),
+                ])
+                ->values();
         }
 
         $subjectMonitoring = $this->cpTpService->getSubjectCompletionSummary($academicYear, $semester, $subjects);
@@ -103,6 +139,7 @@ class AdminPerangkatController extends Controller
             'academicYear' => $academicYear,
             'semester' => $semester,
             'cps' => $cpsPayload,
+            'auditLogs' => $auditLogs,
             'allowGlobalCpTpEdit' => (bool) ($setting->allow_global_cp_tp_edit ?? false),
             'subjectMonitoring' => $subjectMonitoring,
         ]);
@@ -145,8 +182,9 @@ class AdminPerangkatController extends Controller
             ->where('semester', $validated['semester'])
             ->max('urutan') + 1;
 
-        CurriculumCp::create([
+        $cp = CurriculumCp::create([
             'id_guru' => $ownerGuruId,
+            'created_by_user_id' => Auth::id(),
             'id_mapel' => $validated['id_mapel'],
             'academic_year' => $validated['academic_year'],
             'semester' => $validated['semester'],
@@ -160,7 +198,10 @@ class AdminPerangkatController extends Controller
             'status' => $validated['status'] ?? 'AKTIF',
             'is_global' => true,
             'updated_by' => Auth::user()?->id_guru,
+            'updated_by_user_id' => Auth::id(),
         ]);
+
+        CpTpAuditService::record('CP', (int) $cp->id_cp, (int) $cp->id_mapel, $cp->kode_cp, 'CREATE', Auth::user(), null, CpTpAuditService::snapshotCp($cp));
 
         return back()->with('success', 'Elemen pembelajaran berhasil ditambahkan oleh Admin.');
     }
@@ -181,12 +222,15 @@ class AdminPerangkatController extends Controller
         $elemenName = trim((string) ($validated['elemen'] ?? $validated['judul_cp'] ?? $cp->elemen ?? ''));
         $judulCp = trim((string) ($validated['judul_cp'] ?? '')) ?: $elemenName;
 
+        $before = CpTpAuditService::snapshotCp($cp);
         $cp->update(array_merge($validated, [
             'elemen' => $elemenName,
             'judul_cp' => $judulCp,
             'is_global' => true,
             'updated_by' => Auth::user()?->id_guru,
+            'updated_by_user_id' => Auth::id(),
         ]));
+        CpTpAuditService::record('CP', (int) $cp->id_cp, (int) $cp->id_mapel, $cp->kode_cp, 'UPDATE', Auth::user(), $before, CpTpAuditService::snapshotCp($cp->fresh()));
 
         return back()->with('success', 'Elemen pembelajaran berhasil diperbarui.');
     }
@@ -210,9 +254,16 @@ class AdminPerangkatController extends Controller
             }
         }
 
+        $before = CpTpAuditService::snapshotCp($cp);
+        $cpId = (int) $cp->id_cp;
+        $idMapel = (int) $cp->id_mapel;
+        $kodeCp = $cp->kode_cp;
+
         Assignment::whereIn('id_tp', $tpIds)->delete();
         LearningObjective::whereIn('id_tp', $tpIds)->delete();
         $cp->delete();
+
+        CpTpAuditService::record('CP', $cpId, $idMapel, $kodeCp, 'DELETE', Auth::user(), $before, null);
 
         return back()->with('success', 'CP global berhasil dihapus.');
     }

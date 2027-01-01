@@ -17,6 +17,7 @@ use App\Models\Student;
 use App\Models\SubmissionTpScore;
 use App\Models\Timetable;
 use App\Models\TpAssessmentSlot;
+use App\Services\CpTpAuditService;
 use App\Services\CpTpLearningService;
 use App\Services\GradingService;
 use App\Services\HybridStorageService;
@@ -58,6 +59,29 @@ class PerangkatPembelajaranController extends Controller
         if (! AppSetting::current()->isGlobalCpTpOpen()) {
             abort(403, 'Kerangka CP–TP global sedang dikunci atau di luar rentang tanggal penyusunan. Anda tetap dapat mengelola Materi & Tugas kelas Anda.');
         }
+    }
+
+    protected function assertTeacherCanAddCp(): void
+    {
+        if (! AppSetting::current()->canTeacherAddCp()) {
+            abort(403, 'Penambahan Elemen CP dari akun guru sedang dikunci oleh Admin Kurikulum.');
+        }
+    }
+
+    protected function canTeacherModifyCp(CurriculumCp $cp, int $idGuru, int $userId): bool
+    {
+        $mode = AppSetting::current()->resolveGuruCpEditMode();
+        if ($mode === 'LOCKED') {
+            return false;
+        }
+        if ($mode === 'COLLABORATIVE') {
+            return true;
+        }
+
+        // Mode OWN_ONLY: hanya dapat mengubah/menghapus Elemen CP privat yang dibuatnya sendiri
+        $isPrivate = !($cp->is_global ?? true);
+        $isCreator = ((int) $cp->id_guru === $idGuru) || ($cp->created_by_user_id && (int) $cp->created_by_user_id === $userId);
+        return $isPrivate && $isCreator;
     }
 
     protected function assertTeachesSubject(int $idGuru, int $idMapel): void
@@ -131,6 +155,10 @@ class PerangkatPembelajaranController extends Controller
             $allowedClassIdsForMapel = $availableClasses->pluck('id_kelas')->all();
 
             $cps = CurriculumCp::with([
+                'teacher:id_guru,nama_guru',
+                'editorTeacher:id_guru,nama_guru',
+                'creatorUser:id,name',
+                'editorUser:id,name',
                 'materials' => function ($mq) use ($idGuru) {
                     $mq->where(function ($q) use ($idGuru) {
                         $q->where('id_guru', $idGuru)->orWhereNull('id_guru');
@@ -149,6 +177,11 @@ class PerangkatPembelajaranController extends Controller
                 ->where('id_mapel', $selectedMapelId)
                 ->where('academic_year', $academicYear)
                 ->where('semester', $semester)
+                ->where(function ($q) use ($idGuru) {
+                    $q->where('is_global', true)
+                        ->orWhereNull('is_global')
+                        ->orWhere('id_guru', $idGuru);
+                })
                 ->orderBy('urutan')
                 ->orderBy('id_cp')
                 ->get();
@@ -172,17 +205,22 @@ class PerangkatPembelajaranController extends Controller
                     ->all()
                 : [];
 
-            $allowGlobal = (bool) AppSetting::current()->allow_global_cp_tp_edit;
+            $allowGlobal = (bool) $setting->isGlobalCpTpOpen();
+            $canAddCp = (bool) $setting->canTeacherAddCp();
+            $guruCpEditMode = $setting->resolveGuruCpEditMode();
             $tpProgressMap = $selectedKelasId
                 ? $this->cpTpService->getTeacherTpProgressMapForCpList($cps, (int) $selectedKelasId)
                 : [];
 
-            $cpsPayload = $cps->map(function ($cp) use ($selectedKelasId, $cpOwnersMap, $idGuru, $cpIdsWithTasks, $allowGlobal, $tpProgressMap) {
+            $cpsPayload = $cps->map(function ($cp) use ($selectedKelasId, $cpOwnersMap, $idGuru, $user, $cpIdsWithTasks, $allowGlobal, $tpProgressMap) {
                 $owner = $cpOwnersMap->get($cp->id_cp);
                 $ownerId = $owner ? (int) $owner->id_guru : null;
                 $isOwnedByMe = $ownerId !== null && $ownerId === (int) $idGuru;
                 $isLockedByOther = $ownerId !== null && $ownerId !== (int) $idGuru;
                 $hasTasks = in_array((int) $cp->id_cp, $cpIdsWithTasks, true);
+                $creatorName = $cp->creatorUser?->name ?: ($cp->teacher?->nama_guru ?: 'Admin Kurikulum');
+                $lastEditorName = $cp->editorUser?->name ?: ($cp->editorTeacher?->nama_guru ?: $creatorName);
+                $canModifyCp = $this->canTeacherModifyCp($cp, (int) $idGuru, (int) $user->id);
 
                 return [
                     'id_cp' => $cp->id_cp,
@@ -192,6 +230,12 @@ class PerangkatPembelajaranController extends Controller
                     'fase' => $cp->fase,
                     'elemen' => $cp->elemen,
                     'is_global' => (bool) ($cp->is_global ?? true),
+                    'id_guru' => (int) $cp->id_guru,
+                    'creator_name' => $creatorName,
+                    'last_editor_name' => $lastEditorName,
+                    'last_edited_at' => $cp->updated_at?->format('d M Y H:i'),
+                    'can_edit_cp' => $canModifyCp,
+                    'can_delete_cp' => $canModifyCp,
                     'sumber_acuan' => $cp->sumber_acuan,
                     'urutan' => $cp->urutan,
                     'status' => $cp->status,
@@ -337,13 +381,15 @@ class PerangkatPembelajaranController extends Controller
             'questionBanks' => $questionBanks,
             'defaultAllowedExt' => CpTpLearningService::DEFAULT_ALLOWED_EXT,
             'allowGlobalCpTpEdit' => $setting->isGlobalCpTpOpen(),
+            'canAddCp' => $setting->canTeacherAddCp(),
+            'guruCpEditMode' => $setting->resolveGuruCpEditMode(),
             'globalCpTpDeadline' => $setting->global_cp_tp_deadline?->format('Y-m-d'),
         ]);
     }
 
     public function storeCp(Request $request)
     {
-        $this->assertGlobalCpTpEditable();
+        $this->assertTeacherCanAddCp();
 
         $user = Auth::user();
         $validated = $request->validate([
@@ -363,14 +409,17 @@ class PerangkatPembelajaranController extends Controller
 
         $elemenName = trim((string) ($validated['elemen'] ?? $validated['judul_cp'] ?? ''));
         $judulCp = trim((string) ($validated['judul_cp'] ?? '')) ?: $elemenName;
+        $mode = AppSetting::current()->resolveGuruCpEditMode();
+        $isGlobalCp = ($mode === 'COLLABORATIVE');
 
         $nextOrder = (int) CurriculumCp::where('id_mapel', $validated['id_mapel'])
             ->where('academic_year', $validated['academic_year'])
             ->where('semester', $validated['semester'])
             ->max('urutan') + 1;
 
-        CurriculumCp::create([
+        $cp = CurriculumCp::create([
             'id_guru' => $user->id_guru,
+            'created_by_user_id' => $user->id,
             'id_mapel' => $validated['id_mapel'],
             'academic_year' => $validated['academic_year'],
             'semester' => $validated['semester'],
@@ -382,20 +431,34 @@ class PerangkatPembelajaranController extends Controller
             'sumber_acuan' => $validated['sumber_acuan'] ?? null,
             'urutan' => $nextOrder,
             'status' => $validated['status'] ?? 'AKTIF',
-            'is_global' => true,
+            'is_global' => $isGlobalCp,
             'updated_by' => $user->id_guru,
+            'updated_by_user_id' => $user->id,
         ]);
+
+        CpTpAuditService::record(
+            'CP',
+            (int) $cp->id_cp,
+            (int) $cp->id_mapel,
+            $cp->kode_cp,
+            'CREATE',
+            $user,
+            null,
+            CpTpAuditService::snapshotCp($cp)
+        );
 
         return back()->with('success', 'Elemen pembelajaran berhasil ditambahkan.');
     }
 
     public function updateCp(Request $request, $idCp)
     {
-        $this->assertGlobalCpTpEditable();
-
         $user = Auth::user();
         $cp = CurriculumCp::findOrFail($idCp);
         $this->assertTeachesSubject((int) $user->id_guru, (int) $cp->id_mapel);
+
+        if (!$this->canTeacherModifyCp($cp, (int) $user->id_guru, (int) $user->id)) {
+            abort(403, 'Anda tidak memiliki izin mengubah Elemen CP ini. Pastikan mode penyusunan CP terbuka atau ini adalah Elemen CP buatan Anda sendiri.');
+        }
 
         $validated = $request->validate([
             'fase' => 'nullable|string|max:10',
@@ -409,34 +472,57 @@ class PerangkatPembelajaranController extends Controller
 
         $elemenName = trim((string) ($validated['elemen'] ?? $validated['judul_cp'] ?? $cp->elemen ?? ''));
         $judulCp = trim((string) ($validated['judul_cp'] ?? '')) ?: $elemenName;
+        $before = CpTpAuditService::snapshotCp($cp);
 
         $cp->update(array_merge($validated, [
             'elemen' => $elemenName,
             'judul_cp' => $judulCp,
-            'is_global' => true,
             'updated_by' => $user->id_guru,
+            'updated_by_user_id' => $user->id,
         ]));
+
+        CpTpAuditService::record(
+            'CP',
+            (int) $cp->id_cp,
+            (int) $cp->id_mapel,
+            $cp->kode_cp,
+            'UPDATE',
+            $user,
+            $before,
+            CpTpAuditService::snapshotCp($cp->fresh())
+        );
 
         return back()->with('success', 'Elemen pembelajaran berhasil diperbarui.');
     }
 
     public function destroyCp($idCp)
     {
-        $this->assertGlobalCpTpEditable();
-
         $user = Auth::user();
         $cp = CurriculumCp::with('tps')->findOrFail($idCp);
         $this->assertTeachesSubject((int) $user->id_guru, (int) $cp->id_mapel);
 
+        if (!$this->canTeacherModifyCp($cp, (int) $user->id_guru, (int) $user->id)) {
+            abort(403, 'Anda tidak memiliki izin menghapus Elemen CP ini.');
+        }
+
         $tpIds = $cp->tps->pluck('id_tp');
+        $hasAssignments = Assignment::whereIn('id_tp', $tpIds)->exists();
+        $hasKbm = \App\Models\KbmSession::where('id_cp', $cp->id_cp)
+            ->when($tpIds->isNotEmpty(), fn ($q) => $q->orWhereIn('id_tp', $tpIds))
+            ->exists();
         $hasSubmissions = AssignmentSubmission::whereIn(
             'id_tugas',
             Assignment::whereIn('id_tp', $tpIds)->pluck('id_tugas')
         )->exists();
 
-        if ($hasSubmissions) {
-            return back()->with('error', 'CP tidak dapat dihapus karena sudah terdapat pengumpulan atau nilai siswa pada TP di bawahnya.');
+        if ($hasAssignments || $hasKbm || $hasSubmissions) {
+            return back()->with('error', 'Elemen CP tidak dapat dihapus karena sudah digunakan pada sesi KBM, tugas, atau penilaian siswa.');
         }
+
+        $before = CpTpAuditService::snapshotCp($cp);
+        $idMapel = (int) $cp->id_mapel;
+        $kodeCp = $cp->kode_cp;
+        $cpId = (int) $cp->id_cp;
 
         foreach ($cp->materials as $mat) {
             if ($mat->file_path && Storage::disk('public')->exists($mat->file_path)) {
@@ -447,6 +533,8 @@ class PerangkatPembelajaranController extends Controller
         Assignment::whereIn('id_tp', $tpIds)->delete();
         LearningObjective::whereIn('id_tp', $tpIds)->delete();
         $cp->delete();
+
+        CpTpAuditService::record('CP', $cpId, $idMapel, $kodeCp, 'DELETE', $user, $before, null);
 
         return back()->with('success', 'Capaian Pembelajaran (CP) berhasil dihapus.');
     }
@@ -581,6 +669,7 @@ class PerangkatPembelajaranController extends Controller
             $tp = LearningObjective::create([
                 'id_cp' => $cp->id_cp,
                 'id_guru' => $user->id_guru,
+                'created_by_user_id' => $user->id,
                 'id_mapel' => $cp->id_mapel,
                 'academic_year' => $cp->academic_year,
                 'semester' => $cp->semester,
@@ -593,7 +682,10 @@ class PerangkatPembelajaranController extends Controller
                 'status_tp' => 'AKTIF',
                 'is_global' => $isGlobalOpen,
                 'updated_by' => $user->id_guru,
+                'updated_by_user_id' => $user->id,
             ]);
+
+            CpTpAuditService::record('TP', (int) $tp->id_tp, (int) $cp->id_mapel, $tp->kode_tp, 'CREATE', $user, null, CpTpAuditService::snapshotTp($tp));
 
             if (!empty($validated['material_ids'])) {
                 $validMatIds = CpMaterial::where('id_cp', $cp->id_cp)
@@ -659,13 +751,16 @@ class PerangkatPembelajaranController extends Controller
         ]);
 
         DB::transaction(function () use ($tp, $user, $validated) {
+            $before = CpTpAuditService::snapshotTp($tp);
             $tp->update([
                 'kode_tp' => $validated['kode_tp'],
                 'deskripsi_tp' => $validated['deskripsi_tp'],
                 'kriteria_ketercapaian' => $validated['kriteria_ketercapaian'] ?? null,
                 'batas_kktp' => $validated['batas_kktp'] ?? null,
                 'updated_by' => $user->id_guru,
+                'updated_by_user_id' => $user->id,
             ]);
+            CpTpAuditService::record('TP', (int) $tp->id_tp, (int) ($tp->id_mapel ?? $tp->cp?->id_mapel), $tp->kode_tp, 'UPDATE', $user, $before, CpTpAuditService::snapshotTp($tp->fresh()));
 
             if (array_key_exists('material_ids', $validated) && $tp->id_cp) {
                 $validMatIds = CpMaterial::where('id_cp', $tp->id_cp)
@@ -721,12 +816,17 @@ class PerangkatPembelajaranController extends Controller
         }
 
         $taskIds = Assignment::where('id_tp', $tp->id_tp)->pluck('id_tugas');
-        if (AssignmentSubmission::whereIn('id_tugas', $taskIds)->exists()) {
-            return back()->with('error', 'TP tidak dapat dihapus karena sudah memiliki pengumpulan atau nilai siswa.');
+        $hasKbm = \App\Models\KbmSession::where('id_tp', $tp->id_tp)->exists();
+        if ($taskIds->isNotEmpty() || $hasKbm || AssignmentSubmission::whereIn('id_tugas', $taskIds)->exists()) {
+            return back()->with('error', 'TP tidak dapat dihapus karena sudah digunakan pada sesi KBM, tugas, atau penilaian siswa.');
         }
 
+        $before = CpTpAuditService::snapshotTp($tp);
+        $tpId = (int) $tp->id_tp;
+        $kodeTp = $tp->kode_tp;
         Assignment::whereIn('id_tugas', $taskIds)->delete();
         $tp->delete();
+        CpTpAuditService::record('TP', $tpId, $idMapel, $kodeTp, 'DELETE', $user, $before, null);
 
         return back()->with('success', 'Tujuan Pembelajaran (TP) berhasil dihapus.');
     }
@@ -757,7 +857,7 @@ class PerangkatPembelajaranController extends Controller
      */
     public function importCpTp(Request $request)
     {
-        $this->assertGlobalCpTpEditable();
+        $this->assertTeacherCanAddCp();
 
         $user = Auth::user();
         $validated = $request->validate([
@@ -778,17 +878,24 @@ class PerangkatPembelajaranController extends Controller
 
         $this->assertTeachesSubject((int) $user->id_guru, (int) $validated['id_mapel']);
 
+        $mode = AppSetting::current()->resolveGuruCpEditMode();
+        $isCollaborative = ($mode === 'COLLABORATIVE');
         $importedCp = 0;
         $importedTp = 0;
 
-        DB::transaction(function () use ($validated, $user, &$importedCp, &$importedTp) {
+        DB::transaction(function () use ($validated, $user, $isCollaborative, &$importedCp, &$importedTp) {
             foreach ($validated['rows'] as $idx => $row) {
                 $kodeCp = trim((string) $row['kode_cp']);
-                $cp = CurriculumCp::where('id_mapel', $validated['id_mapel'])
+                $cpQuery = CurriculumCp::where('id_mapel', $validated['id_mapel'])
                     ->where('academic_year', $validated['academic_year'])
                     ->where('semester', $validated['semester'])
-                    ->where('kode_cp', $kodeCp)
-                    ->first();
+                    ->where('kode_cp', $kodeCp);
+
+                if (!$isCollaborative) {
+                    $cpQuery->where('is_global', false)->where('id_guru', $user->id_guru);
+                }
+
+                $cp = $cpQuery->first();
 
                 if (!$cp) {
                     $nextOrder = (int) CurriculumCp::where('id_mapel', $validated['id_mapel'])
@@ -798,6 +905,7 @@ class PerangkatPembelajaranController extends Controller
 
                     $cp = CurriculumCp::create([
                         'id_guru' => $user->id_guru,
+                        'created_by_user_id' => $user->id,
                         'id_mapel' => $validated['id_mapel'],
                         'academic_year' => $validated['academic_year'],
                         'semester' => $validated['semester'],
@@ -808,19 +916,23 @@ class PerangkatPembelajaranController extends Controller
                         'deskripsi_cp' => $row['deskripsi_cp'] ?? trim((string) $row['judul_cp']),
                         'urutan' => $nextOrder,
                         'status' => 'AKTIF',
-                        'is_global' => true,
+                        'is_global' => $isCollaborative,
                         'updated_by' => $user->id_guru,
+                        'updated_by_user_id' => $user->id,
                     ]);
+                    CpTpAuditService::record('CP', (int) $cp->id_cp, (int) $cp->id_mapel, $cp->kode_cp, 'IMPORT', $user, null, CpTpAuditService::snapshotCp($cp));
                     $importedCp++;
                 } else {
+                    $beforeCp = CpTpAuditService::snapshotCp($cp);
                     $cp->update([
                         'elemen' => $row['elemen'] ?? $cp->elemen,
                         'fase' => $row['fase'] ?? $cp->fase,
                         'judul_cp' => trim((string) $row['judul_cp']),
                         'deskripsi_cp' => $row['deskripsi_cp'] ?? $cp->deskripsi_cp,
-                        'is_global' => true,
                         'updated_by' => $user->id_guru,
+                        'updated_by_user_id' => $user->id,
                     ]);
+                    CpTpAuditService::record('CP', (int) $cp->id_cp, (int) $cp->id_mapel, $cp->kode_cp, 'UPDATE', $user, $beforeCp, CpTpAuditService::snapshotCp($cp->fresh()));
                 }
 
                 if (!empty($row['kode_tp']) && !empty($row['deskripsi_tp'])) {
@@ -836,6 +948,7 @@ class PerangkatPembelajaranController extends Controller
                         $tp = LearningObjective::create([
                             'id_cp' => $cp->id_cp,
                             'id_guru' => $user->id_guru,
+                            'created_by_user_id' => $user->id,
                             'id_mapel' => $cp->id_mapel,
                             'academic_year' => $cp->academic_year,
                             'semester' => $cp->semester,
@@ -845,8 +958,9 @@ class PerangkatPembelajaranController extends Controller
                             'target_penilaian_sumatif' => $targetSumatif,
                             'urutan' => $nextTpOrder,
                             'status_tp' => 'AKTIF',
-                            'is_global' => true,
+                            'is_global' => $isCollaborative,
                             'updated_by' => $user->id_guru,
+                            'updated_by_user_id' => $user->id,
                         ]);
 
                         $slotsPayload = [];
@@ -860,14 +974,17 @@ class PerangkatPembelajaranController extends Controller
                             ];
                         }
                         $this->cpTpService->syncSlotsForTp($tp, $targetSumatif, $slotsPayload);
+                        CpTpAuditService::record('TP', (int) $tp->id_tp, (int) $cp->id_mapel, $tp->kode_tp, 'IMPORT', $user, null, CpTpAuditService::snapshotTp($tp));
                         $importedTp++;
                     } else {
+                        $beforeTp = CpTpAuditService::snapshotTp($tp);
                         $tp->update([
                             'deskripsi_tp' => trim((string) $row['deskripsi_tp']),
                             'batas_kktp' => $row['batas_kktp'] ?? $tp->batas_kktp,
-                            'is_global' => true,
                             'updated_by' => $user->id_guru,
+                            'updated_by_user_id' => $user->id,
                         ]);
+                        CpTpAuditService::record('TP', (int) $tp->id_tp, (int) $cp->id_mapel, $tp->kode_tp, 'UPDATE', $user, $beforeTp, CpTpAuditService::snapshotTp($tp->fresh()));
                     }
                 }
             }

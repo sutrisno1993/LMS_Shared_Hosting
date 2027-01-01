@@ -302,8 +302,13 @@ class GuruController extends Controller
             ->where('id_mapel', $session->id_mapel)
             ->where('semester', $activeSemester)
             ->where('academic_year', $activeYear)
+            ->where(function ($q) use ($user) {
+                $q->where('is_global', true)
+                    ->orWhereNull('is_global')
+                    ->orWhere('id_guru', (int) $user->id_guru);
+            })
             ->orderBy('urutan')
-            ->get(['id_cp', 'kode_cp', 'elemen', 'judul_cp', 'fase']);
+            ->get(['id_cp', 'id_guru', 'is_global', 'kode_cp', 'elemen', 'judul_cp', 'fase']);
 
         $cpOwnersMap = \App\Models\CpClassTeacher::with('teacher:id_guru,nama_guru')
             ->where('id_kelas', $session->id_kelas)

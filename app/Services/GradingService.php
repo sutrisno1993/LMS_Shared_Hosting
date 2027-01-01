@@ -74,12 +74,41 @@ class GradingService
 
         $students = Student::where('id_kelas', $idKelas)->orderBy('nama_siswa')->get();
 
-        // CP & TP bersifat global per mapel; bila idGuruOverride diberikan eksplisit, saring per guru tsb
+        $classTeacherIds = [];
+        if (!$idGuruOverride) {
+            $csRows = \App\Models\ClassSubject::where('id_kelas', $idKelas)
+                ->where('id_mapel', $idMapel)
+                ->get(['id_class_subject', 'id_guru_mutlak']);
+            foreach ($csRows as $csRow) {
+                if ($csRow->id_guru_mutlak) {
+                    $classTeacherIds[] = (int) $csRow->id_guru_mutlak;
+                }
+            }
+            if ($csRows->isNotEmpty()) {
+                $ttGurus = \App\Models\Timetable::whereIn('id_class_subject', $csRows->pluck('id_class_subject'))
+                    ->pluck('id_guru')
+                    ->all();
+                foreach ($ttGurus as $tg) {
+                    $classTeacherIds[] = (int) $tg;
+                }
+            }
+            $classTeacherIds = array_values(array_unique($classTeacherIds));
+        }
+
+        // CP & TP bersifat global per mapel; CP privat (is_global = false) hanya muncul jika diampu guru kelas ini
         $cps = CurriculumCp::with(['materials'])
             ->where('id_mapel', $idMapel)
             ->where('academic_year', $academicYear)
             ->where('semester', $semester)
             ->when($idGuruOverride, fn ($q) => $q->where('id_guru', $idGuruOverride))
+            ->when(!$idGuruOverride, function ($q) use ($classTeacherIds) {
+                $q->where(function ($sub) use ($classTeacherIds) {
+                    $sub->where('is_global', true)->orWhereNull('is_global');
+                    if (!empty($classTeacherIds)) {
+                        $sub->orWhereIn('id_guru', $classTeacherIds);
+                    }
+                });
+            })
             ->orderBy('urutan')
             ->orderBy('id_cp')
             ->get();
@@ -99,7 +128,17 @@ class GradingService
             ->orderBy('id_cp')
             ->orderBy('urutan')
             ->orderBy('id_tp')
-            ->get();
+            ->get()
+            ->filter(function ($tp) use ($idGuruOverride, $classTeacherIds, $cpIds) {
+                if ($idGuruOverride || empty($classTeacherIds)) {
+                    return true;
+                }
+                if ($tp->cp && $tp->cp->is_global === false && !$cpIds->contains($tp->id_cp)) {
+                    return false;
+                }
+                return true;
+            })
+            ->values();
 
         $tpIds = $tps->pluck('id_tp');
 
