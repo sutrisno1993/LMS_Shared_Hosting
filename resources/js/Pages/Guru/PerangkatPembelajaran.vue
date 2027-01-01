@@ -287,71 +287,21 @@
 
               <div v-for="tp in cp.tps" :key="tp.id_tp" class="rounded-xl border border-slate-200 p-4 space-y-4 bg-slate-100">
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div class="space-y-1.5">
+                  <div class="space-y-1.5 min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="px-2 py-0.5 rounded-md text-xs font-black bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 font-mono">
                         {{ tp.kode_tp }}
                       </span>
-                      <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 border border-slate-200 text-slate-700">
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#ffffff] border border-slate-200 text-slate-700">
                         Target Sumatif: {{ tp.target_penilaian_sumatif }} Penilaian
                       </span>
                       <span v-if="tp.batas_kktp" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                         Batas KKTP: {{ tp.batas_kktp }}
                       </span>
                     </div>
-                    <div class="text-sm font-bold text-slate-900">{{ tp.deskripsi_tp }}</div>
-                    <div v-if="tp.kriteria_ketercapaian" class="text-xs text-slate-600 bg-slate-100 px-3 py-2 rounded-lg border border-slate-200">
+                    <div class="text-sm font-bold text-slate-900 break-words">{{ tp.deskripsi_tp }}</div>
+                    <div v-if="tp.kriteria_ketercapaian" class="text-xs text-slate-600 bg-[#ffffff] px-3 py-2 rounded-lg border border-slate-200 break-words">
                       <strong class="text-slate-800">Indikator / Kriteria Ketercapaian (KKTP):</strong> {{ tp.kriteria_ketercapaian }}
-                    </div>
-
-                    <!-- Indikator 3 Syarat Ketuntasan TP & Gate Lanjut TP -->
-                    <div v-if="tp.teacher_progress" class="flex flex-wrap items-center gap-2 pt-1 tabular-nums">
-                      <span
-                        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border"
-                        :class="tp.teacher_progress.has_material ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30' : 'bg-slate-200/70 text-slate-600 border-slate-300'"
-                      >
-                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path v-if="tp.teacher_progress.has_material" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                          <circle v-else cx="12" cy="12" r="5" />
-                        </svg>
-                        Materi: {{ tp.teacher_progress.material_count }}
-                      </span>
-                      <span
-                        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border"
-                        :class="tp.teacher_progress.has_meeting ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30' : 'bg-slate-200/70 text-slate-600 border-slate-300'"
-                      >
-                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path v-if="tp.teacher_progress.has_meeting" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                          <circle v-else cx="12" cy="12" r="5" />
-                        </svg>
-                        Pertemuan KBM: {{ tp.teacher_progress.meeting_count }}
-                      </span>
-                      <span
-                        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border"
-                        :class="tp.teacher_progress.has_grading ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30' : 'bg-slate-200/70 text-slate-600 border-slate-300'"
-                      >
-                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <path v-if="tp.teacher_progress.has_grading" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                          <circle v-else cx="12" cy="12" r="5" />
-                        </svg>
-                        Penilaian Siswa: {{ tp.teacher_progress.graded_count }}
-                      </span>
-                      <span
-                        class="px-2 py-0.5 rounded-md text-[11px] font-bold border"
-                        :class="tp.teacher_progress.is_complete ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-amber-500/10 text-amber-700 border-amber-500/30'"
-                      >
-                        {{ tp.teacher_progress.is_complete ? 'TP Tuntas (3/3)' : `Progres TP: ${tp.teacher_progress.criteria_done}/3` }}
-                      </span>
-                    </div>
-                    <div
-                      v-if="tp.teacher_progress && !tp.teacher_progress.gate_unlocked"
-                      class="flex items-start gap-2 text-xs text-amber-800 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2"
-                    >
-                      <svg class="w-4 h-4 shrink-0 mt-0.5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                      </svg>
-                      <span>{{ tp.teacher_progress.gate_reason }} (Anda tetap dapat menyusun Draft atau mengunggah materi.)</span>
                     </div>
                   </div>
 
@@ -387,6 +337,59 @@
                       🗑️
                     </button>
                   </div>
+                </div>
+
+                <!-- Indikator 3 Syarat Ketuntasan TP & Gate Lanjut TP -->
+                <div v-if="tp.teacher_progress" class="flex flex-wrap items-center gap-2 tabular-nums">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border"
+                    :class="tp.teacher_progress.has_material ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30' : 'bg-[#ffffff] text-slate-600 border-slate-200'"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path v-if="tp.teacher_progress.has_material" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      <circle v-else cx="12" cy="12" r="5" />
+                    </svg>
+                    Materi: {{ tp.teacher_progress.material_count }}
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border"
+                    :class="tp.teacher_progress.has_meeting ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30' : 'bg-[#ffffff] text-slate-600 border-slate-200'"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path v-if="tp.teacher_progress.has_meeting" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      <circle v-else cx="12" cy="12" r="5" />
+                    </svg>
+                    Pertemuan KBM: {{ tp.teacher_progress.meeting_count }}
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border"
+                    :class="tp.teacher_progress.has_grading ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30' : 'bg-[#ffffff] text-slate-600 border-slate-200'"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path v-if="tp.teacher_progress.has_grading" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      <circle v-else cx="12" cy="12" r="5" />
+                    </svg>
+                    Penilaian Siswa: {{ tp.teacher_progress.graded_count }}
+                  </span>
+                  <span
+                    class="px-2.5 py-1 rounded-md text-[11px] font-bold border"
+                    :class="tp.teacher_progress.is_complete ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-amber-500/10 text-amber-700 border-amber-500/30'"
+                  >
+                    {{ tp.teacher_progress.is_complete ? 'TP Tuntas (3/3)' : `Progres TP: ${tp.teacher_progress.criteria_done}/3` }}
+                  </span>
+                </div>
+
+                <div
+                  v-if="tp.teacher_progress && !tp.teacher_progress.gate_unlocked"
+                  class="flex items-start gap-2 text-xs text-amber-800 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2"
+                >
+                  <svg class="w-4 h-4 shrink-0 mt-0.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                  <span class="min-w-0 flex-1 break-words leading-relaxed">
+                    {{ tp.teacher_progress.gate_reason }} (Anda tetap dapat menyusun Draft atau mengunggah materi.)
+                  </span>
                 </div>
 
                 <!-- Materi Ajar Khusus TP Ini -->
