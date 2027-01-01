@@ -15,10 +15,11 @@
       <div class="glass-card p-10 shadow-2xl shadow-black/50 rounded-3xl" style="background: var(--card); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.05);">
 
         <div class="text-center mb-9">
-          <div class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-3xl shadow-xl transition-all duration-500"
-               :class="isBekasi ? 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/40' : 'bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/40'">
-            ⚙️
-          </div>
+          <img
+            src="/images/logo-smk11maret.png"
+            alt="Logo SMK 11 Maret"
+            class="w-16 h-16 mx-auto mb-4 object-contain drop-shadow-md"
+          />
           <h1 class="text-xl font-bold text-slate-900">Login Admin</h1>
           <p class="text-xs text-slate-700 mt-1">Masuk ke Panel Kurikulum ({{ $page.props.app.branch.name }})</p>
         </div>

@@ -6,6 +6,11 @@
 
         <title inertia>{{ config('app.name', 'LMS SMK 11 Maret') }}</title>
 
+        <!-- Favicon & App Icon -->
+        <link rel="icon" type="image/x-icon" href="/favicon.ico">
+        <link rel="icon" type="image/png" href="/images/logo-smk11maret.png">
+        <link rel="apple-touch-icon" href="/images/logo-smk11maret.png">
+
         <!-- SEO -->
         <meta name="description" content="Learning Management System SMK 11 Maret — Monitoring KBM Real-Time, Presensi QR, Penilaian Kurikulum Merdeka.">
         <meta name="theme-color" content="#f8fafc">

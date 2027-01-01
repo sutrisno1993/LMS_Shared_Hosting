@@ -17,9 +17,11 @@
     <!-- Logo & Minimize Toggle -->
     <div v-if="showDetails" class="flex items-center justify-between px-5 py-6 border-b border-slate-200">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 border border-indigo-500/30">
-          <NavIcon name="graduation" :size="20" />
-        </div>
+        <img
+          src="/images/logo-smk11maret.png"
+          alt="Logo SMK 11 Maret"
+          class="w-10 h-10 object-contain flex-shrink-0"
+        />
         <div>
           <div class="text-sm font-bold text-slate-900">{{ $page.props.app.branch.name || 'LMS 11 Maret' }}</div>
           <div class="text-xs text-slate-500">{{ roleLabel }}</div>
@@ -30,9 +32,11 @@
       </button>
     </div>
     <div v-else class="flex flex-col items-center gap-3 py-6 border-b border-slate-200">
-      <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 border border-indigo-500/30">
-        <NavIcon name="graduation" :size="20" />
-      </div>
+      <img
+        src="/images/logo-smk11maret.png"
+        alt="Logo SMK 11 Maret"
+        class="w-10 h-10 object-contain flex-shrink-0"
+      />
       <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 hover:text-slate-900 transition-colors" title="Maximize Sidebar">
         <NavIcon name="chevron-right" :size="15" />
       </button>

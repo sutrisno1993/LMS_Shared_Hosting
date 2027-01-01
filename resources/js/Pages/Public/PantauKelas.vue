@@ -6,9 +6,11 @@
     <header class="sticky top-0 z-30 bg-[#ffffff]/90 backdrop-blur-md border-b border-slate-200">
       <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-lg shadow-lg flex-shrink-0">
-            🎓
-          </div>
+          <img
+            src="/images/logo-smk11maret.png"
+            alt="Logo SMK 11 Maret"
+            class="w-10 h-10 object-contain flex-shrink-0"
+          />
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="font-black text-sm sm:text-base text-slate-900 truncate">Kelas {{ kelas?.nama_kelas }}</h1>

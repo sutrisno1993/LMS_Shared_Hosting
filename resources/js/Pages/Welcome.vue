@@ -27,11 +27,11 @@
 
         <!-- Logo -->
         <div class="text-center mb-9">
-          <div class="w-18 h-18 mx-auto mb-4 rounded-2xl flex items-center justify-center text-4xl shadow-xl transition-all duration-500"
-               :class="isBekasi ? 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/40' : 'bg-gradient-to-br from-indigo-500 to-violet-600 shadow-indigo-500/40'"
-               style="width:80px;height:80px;">
-            🎓
-          </div>
+          <img
+            src="/images/logo-smk11maret.png"
+            alt="Logo SMK 11 Maret"
+            class="w-20 h-20 mx-auto mb-4 object-contain drop-shadow-md transition-transform duration-300 hover:scale-105"
+          />
           <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ $page.props.app?.branch?.name || 'LMS SMK 11 Maret' }}</h1>
           <p class="text-xs font-medium text-slate-600 mt-1.5">Portal Pembelajaran Digital Terpadu</p>
         </div>

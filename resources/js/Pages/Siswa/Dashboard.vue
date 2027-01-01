@@ -17,8 +17,8 @@
           <div class="absolute top-0 right-0 w-32 h-32 bg-slate-100 rounded-full blur-2xl -translate-y-1/2 translate-x-1/4"></div>
           
           <div class="flex items-start justify-between relative z-10">
-            <div class="w-12 h-12 rounded-full bg-slate-200 backdrop-blur-sm border border-slate-200 p-2 flex items-center justify-center text-xl shadow-lg">
-              🎓
+            <div class="w-12 h-12 rounded-xl bg-white/95 border border-white/40 p-1 flex items-center justify-center shadow-md flex-shrink-0">
+              <img src="/images/logo-smk11maret.png" alt="Logo SMK 11 Maret" class="w-full h-full object-contain" />
             </div>
             <div class="text-right">
               <div class="text-[10px] font-bold text-indigo-200 uppercase tracking-widest">T.A 2026/2027</div>

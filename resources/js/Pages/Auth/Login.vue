@@ -22,10 +22,11 @@
 
         <!-- Logo -->
         <div class="text-center mb-9">
-          <div class="w-18 h-18 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-4xl shadow-xl shadow-indigo-500/40"
-               style="width:72px;height:72px;">
-            🎓
-          </div>
+          <img
+            src="/images/logo-smk11maret.png"
+            alt="Logo SMK 11 Maret"
+            class="w-[72px] h-[72px] mx-auto mb-4 object-contain drop-shadow-md"
+          />
           <h1 class="text-xl font-bold text-slate-900">LMS SMK 11 Maret</h1>
           <p class="text-xs text-slate-500 mt-1">Learning Management System — TP 2026/2027</p>
         </div>
