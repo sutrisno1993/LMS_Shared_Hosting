@@ -404,6 +404,146 @@
           </button>
         </div>
       </form>
+
+      <!-- PROFIL KOP SEKOLAH, PENGESAHAN & CUT-OFF RAPOR -->
+      <form @submit.prevent="submitReportSettings" class="rounded-2xl border border-slate-200 p-6 space-y-5 mt-6" style="background: var(--card)">
+        <div>
+          <h3 class="font-black text-base text-slate-900 mb-1">Profil Kop Resmi, Kepala Sekolah &amp; Jadwal Cetak KHS/Rapor</h3>
+          <p class="text-xs text-slate-600">
+            Data ini dicetak pada Rapor Bayangan (KHS STS) dan Rapor Akhir Semester. Watermark Rapor otomatis menggunakan logo kop sekolah.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Resmi Sekolah (Baris 1 Kop)</label>
+            <input v-model="reportForm.school_official_name" type="text" placeholder="SEKOLAH MENENGAH KEJURUAN 11 MARET" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Singkat Sekolah (Baris 2 / Identitas Rapor)</label>
+            <input v-model="reportForm.school_sub_name" type="text" placeholder="SMK 11 MARET" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Alamat Lengkap Kop Sekolah</label>
+            <input v-model="reportForm.school_address" type="text" placeholder="Jl. Raya Imam Bonjol Telaga Sakinah, Telaga Murni, Cikarang Barat, Kab. Bekasi" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nomor Telepon Kop</label>
+            <input v-model="reportForm.school_phone" type="text" placeholder="(021) 89110523" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Kota Penerbitan Rapor</label>
+            <input v-model="reportForm.report_city" type="text" placeholder="Bekasi" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Lengkap &amp; Gelar Kepala Sekolah</label>
+            <input v-model="reportForm.principal_name" type="text" placeholder="REZA PATRIOTA PUTRA, S.Kom" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">NIP / NUPTK Kepala Sekolah (Opsional)</label>
+            <input v-model="reportForm.principal_nip" type="text" placeholder="-" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Tanggal Terbit KHS STS</label>
+            <input v-model="reportForm.sts_issue_date" type="date" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Batas Cut-off Absen KHS STS (dari SI-Absen)</label>
+            <input v-model="reportForm.sts_attendance_cutoff_date" type="date" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Tanggal Terbit Rapor Akhir Semester</label>
+            <input v-model="reportForm.sas_issue_date" type="date" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Batas Cut-off Absen Rapor Akhir</label>
+            <input v-model="reportForm.sas_attendance_cutoff_date" type="date" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Sumber Nilai KHS STS (Rapor Bayangan)</label>
+            <select v-model="reportForm.khs_score_source" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500">
+              <option value="SKEMA_AKTIF">Skema Aktif GradingService (Rapor Bayangan / TP+STS)</option>
+              <option value="MURNI_STS">Murni Nilai Ujian STS Saja</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Default Sumber Deskripsi CP Rapor Akhir</label>
+            <select v-model="reportForm.rapor_cp_mode" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500">
+              <option value="CP_SEMESTER">Ambil Poin CP Semester (Seperti Format Cetak Resmi)</option>
+              <option value="TP_PERSONAL">Gaya Personal per Siswa (TP Tertinggi &amp; Perlu Penguatan)</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Logo Kiri Kop KHS (Opsional — contoh Logo Yayasan / Tut Wuri)</label>
+            <input type="file" accept="image/*" @change="(e) => reportForm.left_logo = e.target.files?.[0] || null" class="w-full text-xs text-slate-700" />
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" :disabled="reportForm.processing" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold disabled:opacity-50">
+            {{ reportForm.processing ? 'Menyimpan...' : 'Simpan Profil Kop & Jadwal Cetak' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- PEMETAAN BIDANG, PROGRAM & KONSENTRASI KEAHLIAN -->
+      <div class="rounded-2xl border border-slate-200 p-6 space-y-4 mt-6" style="background: var(--card)">
+        <div>
+          <h3 class="font-black text-base text-slate-900 mb-1">Pemetaan Keahlian Resmi (Bidang, Program, Konsentrasi Keahlian)</h3>
+          <p class="text-xs text-slate-600">
+            Mengubah kode jurusan singkat di kelas (mis. <code class="font-mono">TJKT</code> atau <code class="font-mono">TKJ</code>) menjadi nama resmi Kemdikbud saat mencetak KHS &amp; Rapor.
+          </p>
+        </div>
+
+        <form @submit.prevent="submitVocationalProgram" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1">Kode Jurusan *</label>
+            <input v-model="vpForm.kode_jurusan" type="text" required placeholder="TJKT" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1">Bidang Keahlian *</label>
+            <input v-model="vpForm.bidang_keahlian" type="text" required placeholder="Teknologi dan Rekayasa" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1">Program Keahlian *</label>
+            <input v-model="vpForm.program_keahlian" type="text" required placeholder="Teknik Jaringan Komputer dan Telekomunikasi" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500" />
+          </div>
+          <div class="flex gap-2">
+            <div class="flex-1">
+              <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1">Konsentrasi Keahlian *</label>
+              <input v-model="vpForm.konsentrasi_keahlian" type="text" required placeholder="Teknik Komputer dan Jaringan" class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500" />
+            </div>
+            <button type="submit" :disabled="vpForm.processing" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold self-end">
+              Simpan
+            </button>
+          </div>
+        </form>
+
+        <div v-if="vocationalPrograms && vocationalPrograms.length" class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                <th class="px-3 py-2">Kode</th>
+                <th class="px-3 py-2">Bidang Keahlian</th>
+                <th class="px-3 py-2">Program Keahlian</th>
+                <th class="px-3 py-2">Konsentrasi Keahlian</th>
+                <th class="px-3 py-2 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="vp in vocationalPrograms" :key="vp.id" class="border-b border-slate-200">
+                <td class="px-3 py-2 font-mono font-bold">{{ vp.kode_jurusan }}</td>
+                <td class="px-3 py-2">{{ vp.bidang_keahlian }}</td>
+                <td class="px-3 py-2">{{ vp.program_keahlian }}</td>
+                <td class="px-3 py-2">{{ vp.konsentrasi_keahlian }}</td>
+                <td class="px-3 py-2 text-right">
+                  <button type="button" @click="deleteVocationalProgram(vp.id)" class="text-rose-600 hover:underline font-semibold">Hapus</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- TAB 3: SINKRONISASI & LOG DATA -->
@@ -595,6 +735,7 @@ import ThemeToggle from '@/Components/ThemeToggle.vue';
 const props = defineProps({
   setting: Object,
   profiles: Array,
+  vocationalPrograms: { type: Array, default: () => [] },
   sitabTokenConfigured: Boolean,
   sitabTokenFromEnv: Boolean,
   sitabApiKey: String,
@@ -784,6 +925,50 @@ const sitabForm = useForm({
   sync_mode: props.setting?.default_sync_mode || 'MERGE_SAFE',
   payload_json: '',
 });
+
+const reportForm = useForm({
+  school_official_name: props.setting?.school_official_name || 'SEKOLAH MENENGAH KEJURUAN 11 MARET',
+  school_sub_name: props.setting?.school_sub_name || props.setting?.branch_name || 'SMK 11 MARET',
+  school_address: props.setting?.school_address || 'Jl. Raya Imam Bonjol Telaga Sakinah, Telaga Murni, Cikarang Barat, Kab. Bekasi',
+  school_phone: props.setting?.school_phone || '(021) 89110523',
+  report_city: props.setting?.report_city || 'Bekasi',
+  principal_name: props.setting?.principal_name || '',
+  principal_nip: props.setting?.principal_nip || '',
+  sts_issue_date: props.setting?.sts_issue_date || '',
+  sts_attendance_cutoff_date: props.setting?.sts_attendance_cutoff_date || '',
+  sas_issue_date: props.setting?.sas_issue_date || '',
+  sas_attendance_cutoff_date: props.setting?.sas_attendance_cutoff_date || '',
+  khs_score_source: props.setting?.khs_score_source || 'SKEMA_AKTIF',
+  rapor_cp_mode: props.setting?.rapor_cp_mode || 'CP_SEMESTER',
+  left_logo: null,
+});
+
+const submitReportSettings = () => {
+  reportForm.post('/admin/kurikulum-setting/report-profile', {
+    forceFormData: true,
+    preserveScroll: true,
+  });
+};
+
+const vpForm = useForm({
+  kode_jurusan: '',
+  bidang_keahlian: '',
+  program_keahlian: '',
+  konsentrasi_keahlian: '',
+});
+
+const submitVocationalProgram = () => {
+  vpForm.post('/admin/kurikulum-setting/vocational-programs', {
+    preserveScroll: true,
+    onSuccess: () => vpForm.reset(),
+  });
+};
+
+const deleteVocationalProgram = (id) => {
+  if (confirm('Hapus pemetaan jurusan ini?')) {
+    router.delete(`/admin/kurikulum-setting/vocational-programs/${id}`, { preserveScroll: true });
+  }
+};
 
 const submitSitabImport = () => {
   sitabForm.post('/admin/kurikulum-setting/sitab-import', { preserveScroll: true });

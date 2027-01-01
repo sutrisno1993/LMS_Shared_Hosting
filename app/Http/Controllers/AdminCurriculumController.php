@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\AppSetting;
 use App\Models\CurriculumProfile;
 use App\Models\DataSyncLog;
+use App\Models\VocationalProgram;
 use App\Services\SitabSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -60,10 +62,14 @@ class AdminCurriculumController extends Controller
 
         $completeIds = array_values(array_intersect($subjectIdsWithCp, $subjectIdsWithTp));
         $incompleteSubjects = $activeSubjects->filter(fn ($s) => !in_array($s->id_mapel, $completeIds))->values();
+        $vocationalPrograms = Schema::hasTable('vocational_programs')
+            ? VocationalProgram::orderBy('kode_jurusan')->get()
+            : collect();
 
         return Inertia::render('Admin/KurikulumSetting', [
             'setting' => $setting,
             'profiles' => $profiles,
+            'vocationalPrograms' => $vocationalPrograms,
             'sitabTokenConfigured' => !empty($effectiveKey),
             'sitabTokenFromEnv' => !empty(config('services.sitab.key')),
             'sitabApiKey' => $setting->sitab_api_key ?? '',
@@ -377,5 +383,73 @@ class AdminCurriculumController extends Controller
         });
 
         return redirect()->back()->with('success', 'Serah terima guru pengampu berhasil dicatat.');
+    }
+
+    /**
+     * Perbarui Pengaturan Kop Sekolah, Kepala Sekolah, Tanggal Cetak & Cut-off Absensi KHS/Rapor.
+     */
+    public function updateReportSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'school_official_name' => 'nullable|string|max:200',
+            'school_sub_name' => 'nullable|string|max:120',
+            'school_address' => 'nullable|string|max:500',
+            'school_phone' => 'nullable|string|max:50',
+            'report_city' => 'nullable|string|max:80',
+            'principal_name' => 'nullable|string|max:150',
+            'principal_nip' => 'nullable|string|max:60',
+            'sts_issue_date' => 'nullable|date',
+            'sts_attendance_cutoff_date' => 'nullable|date',
+            'sas_issue_date' => 'nullable|date',
+            'sas_attendance_cutoff_date' => 'nullable|date',
+            'khs_score_source' => 'required|in:SKEMA_AKTIF,MURNI_STS',
+            'rapor_cp_mode' => 'required|in:CP_SEMESTER,TP_PERSONAL',
+            'left_logo' => 'nullable|image|max:2048',
+        ]);
+
+        $setting = AppSetting::current();
+        $data = collect($validated)->except(['left_logo'])->all();
+
+        if ($request->hasFile('left_logo')) {
+            if ($setting->left_logo_path && Storage::disk('public')->exists($setting->left_logo_path)) {
+                Storage::disk('public')->delete($setting->left_logo_path);
+            }
+            $data['left_logo_path'] = $request->file('left_logo')->store('report_logos', 'public');
+        }
+
+        $setting->update($data);
+
+        return redirect()->back()->with('success', 'Profil kop sekolah, pengesahan, & tanggal cut-off KHS/Rapor berhasil disimpan.');
+    }
+
+    /**
+     * Tambah / Perbarui Pemetaan Bidang, Program, & Konsentrasi Keahlian per Kode Jurusan.
+     */
+    public function storeVocationalProgram(Request $request)
+    {
+        $validated = $request->validate([
+            'kode_jurusan' => 'required|string|max:50',
+            'bidang_keahlian' => 'required|string|max:150',
+            'program_keahlian' => 'required|string|max:150',
+            'konsentrasi_keahlian' => 'required|string|max:150',
+        ]);
+
+        $kode = strtoupper(trim($validated['kode_jurusan']));
+        VocationalProgram::updateOrCreate(
+            ['kode_jurusan' => $kode],
+            [
+                'bidang_keahlian' => trim($validated['bidang_keahlian']),
+                'program_keahlian' => trim($validated['program_keahlian']),
+                'konsentrasi_keahlian' => trim($validated['konsentrasi_keahlian']),
+            ]
+        );
+
+        return redirect()->back()->with('success', "Pemetaan keahlian resmi untuk jurusan {$kode} berhasil disimpan.");
+    }
+
+    public function deleteVocationalProgram($id)
+    {
+        VocationalProgram::where('id', $id)->delete();
+        return redirect()->back()->with('success', 'Pemetaan keahlian berhasil dihapus.');
     }
 }

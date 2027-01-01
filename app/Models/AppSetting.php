@@ -37,6 +37,20 @@ class AppSetting extends Model
         'sitab_api_key',
         'last_sitab_sync_at',
         'last_sitab_sync_summary',
+        'school_official_name',
+        'school_sub_name',
+        'school_address',
+        'school_phone',
+        'report_city',
+        'principal_name',
+        'principal_nip',
+        'left_logo_path',
+        'sts_issue_date',
+        'sts_attendance_cutoff_date',
+        'sas_issue_date',
+        'sas_attendance_cutoff_date',
+        'khs_score_source',
+        'rapor_cp_mode',
     ];
 
     protected $hidden = [
@@ -56,6 +70,10 @@ class AppSetting extends Model
         'shift_options' => 'array',
         'last_sitab_sync_at' => 'datetime',
         'last_sitab_sync_summary' => 'array',
+        'sts_issue_date' => 'date:Y-m-d',
+        'sts_attendance_cutoff_date' => 'date:Y-m-d',
+        'sas_issue_date' => 'date:Y-m-d',
+        'sas_attendance_cutoff_date' => 'date:Y-m-d',
     ];
 
     public function activeCurriculum()

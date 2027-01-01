@@ -167,15 +167,26 @@
         </div>
 
         <form @submit.prevent="submitForm" class="p-6 space-y-4">
-          <div>
-            <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Kelas *</label>
-            <input
-              v-model="form.nama_kelas"
-              type="text"
-              required
-              placeholder="Contoh: X TJKT 1"
-              class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none"
-            />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Kelas (Operasional) *</label>
+              <input
+                v-model="form.nama_kelas"
+                type="text"
+                required
+                placeholder="Contoh: X TJKT 1"
+                class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Nama Resmi Rapor (Opsional)</label>
+              <input
+                v-model="form.nama_resmi_rapor"
+                type="text"
+                placeholder="Contoh: X Teknik Komputer dan Jaringan 1"
+                class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none"
+              />
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -338,6 +349,7 @@ const editingId = ref(null);
 
 const form = useForm({
   nama_kelas: '',
+  nama_resmi_rapor: '',
   tingkat: '',
   jurusan: '',
   shift_operasional: 'PAGI',
@@ -391,6 +403,7 @@ const openEditModal = (cls) => {
   isEditing.value = true;
   editingId.value = cls.id_kelas;
   form.nama_kelas = cls.nama_kelas;
+  form.nama_resmi_rapor = cls.nama_resmi_rapor || '';
   form.tingkat = cls.tingkat || '';
   form.jurusan = cls.jurusan || '';
   form.shift_operasional = cls.shift_operasional || 'PAGI';

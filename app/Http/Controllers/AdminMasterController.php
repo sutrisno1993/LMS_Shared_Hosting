@@ -320,6 +320,7 @@ class AdminMasterController extends Controller
     {
         $validated = $request->validate([
             'nama_kelas' => 'required|string|max:100|unique:classes,nama_kelas',
+            'nama_resmi_rapor' => 'nullable|string|max:150',
             'shift_operasional' => 'required|in:PAGI,SIANG',
             'tingkat' => 'nullable|string|max:50',
             'jurusan' => 'nullable|string|max:100',
@@ -331,6 +332,7 @@ class AdminMasterController extends Controller
 
         Clas::create([
             'nama_kelas' => trim($validated['nama_kelas']),
+            'nama_resmi_rapor' => !empty($validated['nama_resmi_rapor']) ? trim($validated['nama_resmi_rapor']) : null,
             'shift_operasional' => $validated['shift_operasional'],
             'tingkat' => $validated['tingkat'] ?? null,
             'jurusan' => $validated['jurusan'] ?? null,
@@ -348,6 +350,7 @@ class AdminMasterController extends Controller
 
         $validated = $request->validate([
             'nama_kelas' => ['required', 'string', 'max:100', Rule::unique('classes', 'nama_kelas')->ignore($kelas->id_kelas, 'id_kelas')],
+            'nama_resmi_rapor' => 'nullable|string|max:150',
             'shift_operasional' => 'required|in:PAGI,SIANG',
             'tingkat' => 'nullable|string|max:50',
             'jurusan' => 'nullable|string|max:100',
@@ -359,6 +362,9 @@ class AdminMasterController extends Controller
 
         $kelas->update([
             'nama_kelas' => trim($validated['nama_kelas']),
+            'nama_resmi_rapor' => array_key_exists('nama_resmi_rapor', $validated)
+                ? (!empty($validated['nama_resmi_rapor']) ? trim($validated['nama_resmi_rapor']) : null)
+                : $kelas->nama_resmi_rapor,
             'shift_operasional' => $validated['shift_operasional'],
             'tingkat' => $validated['tingkat'] ?? null,
             'jurusan' => $validated['jurusan'] ?? null,
@@ -464,6 +470,8 @@ class AdminMasterController extends Controller
             'nama_resmi_rapor' => 'nullable|string|max:255',
             'grup_rapor_produktif' => 'nullable|string|max:150',
             'kategori_mapel' => 'required|string|max:100',
+            'kelompok_rapor' => 'nullable|in:UMUM,KEJURUAN,DASAR_KEAHLIAN',
+            'urutan_rapor' => 'nullable|integer|min:1|max:999',
             'tingkat' => 'nullable|string|max:50',
             'jurusan' => 'nullable|string|max:100',
             'kkm' => 'required|integer|min:0|max:100',
@@ -478,6 +486,8 @@ class AdminMasterController extends Controller
                 'nama_resmi_rapor' => !empty($validated['nama_resmi_rapor']) ? trim($validated['nama_resmi_rapor']) : null,
                 'grup_rapor_produktif' => !empty($validated['grup_rapor_produktif']) ? trim($validated['grup_rapor_produktif']) : null,
                 'kategori_mapel' => $validated['kategori_mapel'],
+                'kelompok_rapor' => !empty($validated['kelompok_rapor']) ? $validated['kelompok_rapor'] : null,
+                'urutan_rapor' => $validated['urutan_rapor'] ?? 99,
                 'tingkat' => $validated['tingkat'] ?? null,
                 'jurusan' => $validated['jurusan'] ?? null,
                 'kkm' => $validated['kkm'],
@@ -510,6 +520,8 @@ class AdminMasterController extends Controller
             'nama_resmi_rapor' => 'nullable|string|max:255',
             'grup_rapor_produktif' => 'nullable|string|max:150',
             'kategori_mapel' => 'required|string|max:100',
+            'kelompok_rapor' => 'nullable|in:UMUM,KEJURUAN,DASAR_KEAHLIAN',
+            'urutan_rapor' => 'nullable|integer|min:1|max:999',
             'tingkat' => 'nullable|string|max:50',
             'jurusan' => 'nullable|string|max:100',
             'kkm' => 'required|integer|min:0|max:100',
@@ -528,6 +540,12 @@ class AdminMasterController extends Controller
                     ? (!empty($validated['grup_rapor_produktif']) ? trim($validated['grup_rapor_produktif']) : null)
                     : $subject->grup_rapor_produktif,
                 'kategori_mapel' => $validated['kategori_mapel'],
+                'kelompok_rapor' => array_key_exists('kelompok_rapor', $validated)
+                    ? (!empty($validated['kelompok_rapor']) ? $validated['kelompok_rapor'] : null)
+                    : $subject->kelompok_rapor,
+                'urutan_rapor' => array_key_exists('urutan_rapor', $validated) && $validated['urutan_rapor'] !== null
+                    ? (int) $validated['urutan_rapor']
+                    : ($subject->urutan_rapor ?? 99),
                 'tingkat' => $validated['tingkat'] ?? null,
                 'jurusan' => $validated['jurusan'] ?? null,
                 'kkm' => $validated['kkm'],

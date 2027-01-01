@@ -223,6 +223,32 @@
             <p class="text-[10px] text-slate-500 mt-1">Jika beberapa sub-mapel produktif memiliki nama grup yang sama, nilainya otomatis dirata-ratakan menjadi 1 nilai di Leger &amp; Rapor.</p>
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Kelompok Cetak KHS &amp; Rapor</label>
+              <select
+                v-model="form.kelompok_rapor"
+                class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none"
+              >
+                <option value="">Otomatis (Ikuti Kategori)</option>
+                <option value="UMUM">I. Kelompok Mata Pelajaran Umum</option>
+                <option value="KEJURUAN">II. Kelompok Mata Pelajaran Kejuruan</option>
+                <option value="DASAR_KEAHLIAN">III. Dasar Program Keahlian (Sub-Mapel Produktif)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Urutan Baris di Rapor / KHS</label>
+              <input
+                v-model.number="form.urutan_rapor"
+                type="number"
+                min="1"
+                max="999"
+                placeholder="99"
+                class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 outline-none font-mono"
+              />
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="block text-[11px] uppercase font-bold text-slate-600 mb-1.5">Kategori Mapel *</label>
@@ -344,6 +370,8 @@ const form = useForm({
   nama_resmi_rapor: '',
   grup_rapor_produktif: '',
   kategori_mapel: 'Umum',
+  kelompok_rapor: '',
+  urutan_rapor: 99,
   tingkat: '',
   jurusan: '',
   kkm: 75,
@@ -397,6 +425,8 @@ const openEditModal = (sub) => {
   form.nama_resmi_rapor = sub.nama_resmi_rapor || '';
   form.grup_rapor_produktif = sub.grup_rapor_produktif || '';
   form.kategori_mapel = sub.kategori_mapel || 'Umum';
+  form.kelompok_rapor = sub.kelompok_rapor || '';
+  form.urutan_rapor = sub.urutan_rapor ?? 99;
   form.tingkat = sub.tingkat || '';
   form.jurusan = sub.jurusan || '';
   form.kkm = sub.kkm ?? defaultKkm.value;

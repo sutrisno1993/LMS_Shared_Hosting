@@ -6,14 +6,39 @@
     :subtitle="`Tahun Ajaran ${academicYear} • Semester ${semester}`"
   >
     <template #topbar-actions>
-      <button
-        type="button"
-        @click="exportLegerExcel"
-        :disabled="!legerRows || legerRows.length === 0"
-        class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/20 disabled:opacity-40"
-      >
-        📥 Download Leger {{ tipe }} (Excel)
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          v-if="filterKelas"
+          :href="`/admin/rapor/kelengkapan?id_kelas=${filterKelas}&periode=${filterTipe}`"
+          class="px-3.5 py-2 rounded-xl border border-slate-300 bg-[#ffffff] hover:bg-slate-100 text-slate-800 text-xs font-bold"
+        >
+          Edit Kelengkapan &amp; Capaian
+        </a>
+        <a
+          v-if="filterKelas"
+          :href="`/admin/rapor/cetak-khs?id_kelas=${filterKelas}`"
+          target="_blank"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+        >
+          Cetak KHS (STS) 1 Kelas
+        </a>
+        <a
+          v-if="filterKelas"
+          :href="`/admin/rapor/cetak-akhir?id_kelas=${filterKelas}`"
+          target="_blank"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold"
+        >
+          Cetak Rapor Akhir 1 Kelas
+        </a>
+        <button
+          type="button"
+          @click="exportLegerExcel"
+          :disabled="!legerRows || legerRows.length === 0"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow-lg shadow-emerald-600/20 disabled:opacity-40"
+        >
+          Download Leger {{ tipe }} (Excel)
+        </button>
+      </div>
     </template>
 
     <div class="space-y-5">

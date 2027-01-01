@@ -146,6 +146,9 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
     Route::post('/kurikulum-setting/profile', [AdminCurriculumController::class, 'updateCurriculumProfile'])->name('kurikulum-setting.profile');
     Route::post('/kurikulum-setting/sitab-import', [AdminCurriculumController::class, 'manualSitabImport'])->name('kurikulum-setting.sitab-import');
     Route::post('/kurikulum-setting/sitab-token', [AdminCurriculumController::class, 'updateSitabToken'])->name('kurikulum-setting.sitab-token');
+    Route::post('/kurikulum-setting/report-profile', [AdminCurriculumController::class, 'updateReportSettings'])->name('kurikulum-setting.report-profile');
+    Route::post('/kurikulum-setting/vocational-programs', [AdminCurriculumController::class, 'storeVocationalProgram'])->name('kurikulum-setting.vocational-programs.store');
+    Route::delete('/kurikulum-setting/vocational-programs/{id}', [AdminCurriculumController::class, 'deleteVocationalProgram'])->name('kurikulum-setting.vocational-programs.delete');
 
     // Mode Sederhana: Buka Sesi Guru Pengganti (Inval) oleh Admin
     Route::post('/kbm/open-substitute', [AdminMasterController::class, 'openSubstituteSession'])->name('kbm.open-substitute');
@@ -192,6 +195,11 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
     Route::post('/grade-config/curriculum-permission', [\App\Http\Controllers\AdminConfigController::class, 'updateCurriculumPermission'])->name('grade-config.curriculum-permission');
     Route::post('/rapor/approval', [\App\Http\Controllers\AdminConfigController::class, 'updateReportCardApproval'])->name('rapor.approval');
     Route::get('/rapor', [\App\Http\Controllers\AdminConfigController::class, 'rapor'])->name('rapor');
+    Route::get('/rapor/kelengkapan', [\App\Http\Controllers\AdminConfigController::class, 'raporKelengkapanIndex'])->name('rapor.kelengkapan');
+    Route::post('/rapor/kelengkapan/walas-note', [\App\Http\Controllers\AdminConfigController::class, 'updateWalasNoteByAdmin'])->name('rapor.kelengkapan.walas-note');
+    Route::post('/rapor/kelengkapan/capaian', [\App\Http\Controllers\AdminConfigController::class, 'updateCapaianByAdmin'])->name('rapor.kelengkapan.capaian');
+    Route::get('/rapor/cetak-khs', [\App\Http\Controllers\AdminConfigController::class, 'printKhsSts'])->name('rapor.cetak-khs');
+    Route::get('/rapor/cetak-akhir', [\App\Http\Controllers\AdminConfigController::class, 'printRaporAkhir'])->name('rapor.cetak-akhir');
     Route::get('/monitoring-pembelajaran', [\App\Http\Controllers\MonitoringPembelajaranController::class, 'adminIndex'])->name('monitoring-pembelajaran');
     Route::get('/monitoring-pembelajaran/export', [\App\Http\Controllers\MonitoringPembelajaranController::class, 'exportAdmin'])->name('monitoring-pembelajaran.export');
     Route::get('/perkembangan-giapapp', [\App\Http\Controllers\PracticeReportController::class, 'adminIndex'])->name('giapapp.index');
@@ -397,6 +405,10 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('walikelas')->name('walikela
     Route::post('/absen-harian/link-setting', [WaliKelasController::class, 'updateDailyLinkSettings'])->name('absen-harian.link-setting');
     Route::post('/absen-harian/toggle-backfill', [WaliKelasController::class, 'toggleStudentBackfill'])->name('absen-harian.toggle-backfill');
     Route::get('/p5-assessment', [WaliKelasController::class, 'p5Assessment'])->name('p5-assessment');
+    Route::get('/rapor-kelengkapan', [WaliKelasController::class, 'raporKelengkapanIndex'])->name('rapor-kelengkapan');
+    Route::post('/rapor-kelengkapan', [WaliKelasController::class, 'saveRaporKelengkapan'])->name('rapor-kelengkapan.store');
+    Route::get('/rapor/cetak-khs/{id_siswa?}', [WaliKelasController::class, 'printKhsSts'])->name('rapor.cetak-khs');
+    Route::get('/rapor/cetak-akhir/{id_siswa?}', [WaliKelasController::class, 'printRaporAkhir'])->name('rapor.cetak-akhir');
     Route::get('/jurnal', [WaliKelasController::class, 'jurnalIndex'])->name('jurnal.index');
     Route::get('/pembinaan', [WaliKelasController::class, 'pembinaanIndex'])->name('pembinaan.index');
     Route::post('/pembinaan', [WaliKelasController::class, 'simpanPembinaan'])->name('pembinaan.store');

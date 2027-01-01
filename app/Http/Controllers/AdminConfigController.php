@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AppSetting;
 use App\Models\Clas;
 use App\Models\ClassSubject;
 use App\Models\GradeConfig;
 use App\Models\ReportCard;
 use App\Models\SchoolGradingConfig;
+use App\Models\Student;
+use App\Models\StudentReportWalasNote;
 use App\Models\User;
+use App\Services\ReportPrintService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -478,6 +482,205 @@ class AdminConfigController extends Controller
             'semester' => $setting->active_semester ?? 'GANJIL',
             'legerSubjects' => $legerSubjects,
             'legerRows' => $legerRows,
+        ]);
+    }
+
+    /**
+     * Halaman Kelengkapan Rapor & Edit Narasi Capaian Kompetensi oleh Admin.
+     */
+    public function raporKelengkapanIndex(Request $request)
+    {
+        $classes = Clas::where('is_active', true)
+            ->orderBy('nama_kelas')
+            ->get(['id_kelas', 'nama_kelas', 'nama_resmi_rapor', 'tingkat', 'jurusan']);
+
+        $selectedKelasId = $request->filled('id_kelas')
+            ? (int) $request->input('id_kelas')
+            : ($classes->first()?->id_kelas ?? null);
+
+        $periode = strtoupper((string) $request->input('periode', 'STS'));
+        if (!in_array($periode, ['STS', 'SAS'], true)) {
+            $periode = 'STS';
+        }
+
+        $setting = AppSetting::current();
+        $academicYear = $setting->academic_year ?? '2026/2027';
+        $semester = $setting->active_semester ?? 'GANJIL';
+
+        $kelas = $selectedKelasId ? Clas::with('waliKelas:id_guru,nama_guru')->find($selectedKelasId) : null;
+        $studentsData = [];
+        $subjectsForEdit = [];
+
+        if ($kelas) {
+            $printService = new ReportPrintService();
+            $payload = $periode === 'STS'
+                ? $printService->buildKhsStsPayload($kelas->id_kelas)
+                : $printService->buildRaporAkhirPayload($kelas->id_kelas);
+
+            $notesMap = StudentReportWalasNote::where('academic_year', $academicYear)
+                ->where('semester', $semester)
+                ->where('periode', $periode)
+                ->whereIn('id_siswa', collect($payload['reports'])->pluck('student.id_siswa'))
+                ->get()
+                ->keyBy('id_siswa');
+
+            foreach ($payload['reports'] as $rep) {
+                $sid = (int) $rep['student']['id_siswa'];
+                $note = $notesMap->get($sid);
+                $abs = $periode === 'STS' ? $rep['kehadiran'] : $rep['ketidakhadiran'];
+
+                $capaianItems = [];
+                if ($periode === 'SAS') {
+                    foreach (array_merge($rep['umum_rows'] ?? [], $rep['kejuruan_rows'] ?? []) as $r) {
+                        $capaianItems[] = [
+                            'id_class_subject' => $r['id_class_subject'],
+                            'id_mapel' => $r['id_mapel'],
+                            'nama_mapel' => $r['nama_mapel'],
+                            'nilai_akhir' => $r['nilai_akhir'],
+                            'capaian_kompetensi' => $r['capaian_kompetensi'],
+                        ];
+                    }
+                }
+
+                $studentsData[] = [
+                    'id_siswa' => $sid,
+                    'nama_siswa' => $rep['student']['nama_siswa'],
+                    'nis' => $rep['student']['nis'],
+                    'peringkat' => $rep['peringkat'],
+                    'kelakuan' => $note?->kelakuan ?: 'B',
+                    'kerajinan' => $note?->kerajinan ?: 'B',
+                    'kerapihan' => $note?->kerapihan ?: 'B',
+                    'catatan_walas' => $note?->catatan_walas ?? '',
+                    'prestasi_catatan' => $note?->prestasi_catatan ?? '',
+                    'ekstrakurikuler' => $note?->ekstrakurikuler ?? [],
+                    'sakit_override' => $note?->sakit_override,
+                    'izin_override' => $note?->izin_override,
+                    'alpa_override' => $note?->alpa_override,
+                    'absensi' => $abs,
+                    'capaian_items' => $capaianItems,
+                ];
+            }
+        }
+
+        return Inertia::render('WaliKelas/KelengkapanRapor', [
+            'isAdmin' => true,
+            'classes' => $classes,
+            'selectedKelasId' => $selectedKelasId,
+            'kelas' => $kelas,
+            'periode' => $periode,
+            'academicYear' => $academicYear,
+            'semester' => $semester,
+            'students' => $studentsData,
+            'subjects' => $subjectsForEdit,
+        ]);
+    }
+
+    public function updateWalasNoteByAdmin(Request $request)
+    {
+        $validated = $request->validate([
+            'id_siswa' => 'required|integer|exists:students,id_siswa',
+            'periode' => 'required|in:STS,SAS',
+            'kelakuan' => 'nullable|in:A,B,C',
+            'kerajinan' => 'nullable|in:A,B,C',
+            'kerapihan' => 'nullable|in:A,B,C',
+            'catatan_walas' => 'nullable|string|max:1000',
+            'prestasi_catatan' => 'nullable|string|max:500',
+            'ekstrakurikuler' => 'nullable|array|max:10',
+            'ekstrakurikuler.*.nama' => 'nullable|string|max:150',
+            'ekstrakurikuler.*.keterangan' => 'nullable|string|max:500',
+            'sakit_override' => 'nullable|integer|min:0|max:200',
+            'izin_override' => 'nullable|integer|min:0|max:200',
+            'alpa_override' => 'nullable|integer|min:0|max:200',
+        ]);
+
+        $setting = AppSetting::current();
+        $cleanEkskul = (new ReportPrintService())->sanitizeEkstrakurikuler($validated['ekstrakurikuler'] ?? []);
+
+        StudentReportWalasNote::updateOrCreate(
+            [
+                'id_siswa' => (int) $validated['id_siswa'],
+                'academic_year' => $setting->academic_year ?? '2026/2027',
+                'semester' => $setting->active_semester ?? 'GANJIL',
+                'periode' => $validated['periode'],
+            ],
+            [
+                'kelakuan' => $validated['kelakuan'] ?? null,
+                'kerajinan' => $validated['kerajinan'] ?? null,
+                'kerapihan' => $validated['kerapihan'] ?? null,
+                'catatan_walas' => $validated['catatan_walas'] ?? null,
+                'prestasi_catatan' => $validated['prestasi_catatan'] ?? null,
+                'ekstrakurikuler' => $cleanEkskul,
+                'sakit_override' => $validated['sakit_override'] ?? null,
+                'izin_override' => $validated['izin_override'] ?? null,
+                'alpa_override' => $validated['alpa_override'] ?? null,
+                'updated_by' => Auth::id(),
+            ]
+        );
+
+        return back()->with('success', 'Data kelengkapan rapor siswa berhasil disimpan oleh Admin.');
+    }
+
+    public function updateCapaianByAdmin(Request $request)
+    {
+        $validated = $request->validate([
+            'id_siswa' => 'required|integer|exists:students,id_siswa',
+            'id_class_subject' => 'required|integer|exists:class_subjects,id_class_subject',
+            'deskripsi_capaian' => 'required|string|max:2500',
+            'nilai_akhir' => 'nullable|integer|min:0|max:100',
+        ]);
+
+        $setting = AppSetting::current();
+        $card = ReportCard::firstOrNew([
+            'id_siswa' => (int) $validated['id_siswa'],
+            'id_class_subject' => (int) $validated['id_class_subject'],
+        ]);
+
+        $card->academic_year = $card->academic_year ?: ($setting->academic_year ?? '2026/2027');
+        $card->semester = $card->semester ?: ($setting->active_semester ?? 'GANJIL');
+        if (array_key_exists('nilai_akhir', $validated) && $validated['nilai_akhir'] !== null) {
+            $card->nilai_akhir = (int) $validated['nilai_akhir'];
+        }
+        $card->deskripsi_capaian = trim($validated['deskripsi_capaian']);
+        $card->save();
+
+        return back()->with('success', 'Narasi Capaian Kompetensi Rapor berhasil diperbarui oleh Admin.');
+    }
+
+    public function printKhsSts(Request $request)
+    {
+        $validated = $request->validate([
+            'id_kelas' => 'required|integer|exists:classes,id_kelas',
+            'id_siswa' => 'nullable|integer|exists:students,id_siswa',
+        ]);
+
+        $payload = (new ReportPrintService())->buildKhsStsPayload(
+            (int) $validated['id_kelas'],
+            !empty($validated['id_siswa']) ? (int) $validated['id_siswa'] : null
+        );
+
+        return Inertia::render('Reports/PrintKhsSts', [
+            'header' => $payload['header'],
+            'reports' => $payload['reports'],
+            'backUrl' => '/admin/rapor/kelengkapan?id_kelas=' . (int) $validated['id_kelas'] . '&periode=STS',
+        ]);
+    }
+
+    public function printRaporAkhir(Request $request)
+    {
+        $validated = $request->validate([
+            'id_kelas' => 'required|integer|exists:classes,id_kelas',
+            'id_siswa' => 'nullable|integer|exists:students,id_siswa',
+        ]);
+
+        $payload = (new ReportPrintService())->buildRaporAkhirPayload(
+            (int) $validated['id_kelas'],
+            !empty($validated['id_siswa']) ? (int) $validated['id_siswa'] : null
+        );
+
+        return Inertia::render('Reports/PrintRaporAkhir', [
+            'header' => $payload['header'],
+            'reports' => $payload['reports'],
+            'backUrl' => '/admin/rapor/kelengkapan?id_kelas=' . (int) $validated['id_kelas'] . '&periode=SAS',
         ]);
     }
 }

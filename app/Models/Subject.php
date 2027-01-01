@@ -8,12 +8,14 @@ class Subject extends Model
 {
     protected $primaryKey = 'id_mapel';
     protected $fillable = [
-        'nama_mapel', 'nama_resmi_rapor', 'cp_fase_umum', 'grup_rapor_produktif', 'kategori_mapel', 'tingkat', 'jurusan', 'kkm',
+        'nama_mapel', 'nama_resmi_rapor', 'cp_fase_umum', 'grup_rapor_produktif', 'kategori_mapel',
+        'kelompok_rapor', 'urutan_rapor', 'tingkat', 'jurusan', 'kkm',
         'source', 'external_ref', 'is_active',
     ];
 
     protected $casts = [
         'kkm' => 'integer',
+        'urutan_rapor' => 'integer',
         'is_active' => 'boolean',
     ];
 

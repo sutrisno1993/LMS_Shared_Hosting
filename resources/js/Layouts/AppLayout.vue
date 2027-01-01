@@ -825,7 +825,8 @@ const resolvedNavigation = computed(() => {
           { href: '/admin/laporan-performa', icon: 'award', label: simple ? 'Rekap Mengajar & Honor' : 'Laporan Performa' },
           { href: '/admin/jurnal', icon: 'journal', label: 'Jurnal Tatap Muka' },
           { href: '/admin/monitoring-nilai', icon: 'chart', label: 'Monitoring Nilai' },
-          { href: '/admin/rapor', icon: 'clipboard', label: 'Ekspor Rapor' },
+          { href: '/admin/rapor', icon: 'clipboard', label: 'Ekspor & Cetak Rapor' },
+          { href: '/admin/rapor/kelengkapan', icon: 'filecheck', label: 'Kelengkapan & Edit Rapor' },
           {
             href: '/admin/laporan-kehadiran',
             icon: 'alert',
@@ -917,6 +918,7 @@ const resolvedNavigation = computed(() => {
           { href: '/walikelas/jurnal', icon: 'journal', label: 'Jurnal KBM Kelas' },
           { href: '/walikelas/pembinaan', icon: 'bolt', label: 'Pembinaan & SP Siswa' },
           { href: '/walikelas/p5-assessment', icon: 'sprout', label: 'Asesmen P5' },
+          { href: '/walikelas/rapor-kelengkapan', icon: 'filecheck', label: 'Kelengkapan & Cetak Rapor' },
           { href: '/walikelas/reset-requests', icon: 'key', label: 'Reset Password' },
         ],
       });

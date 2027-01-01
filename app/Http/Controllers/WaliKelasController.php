@@ -672,4 +672,185 @@ class WaliKelasController extends Controller
 
         return redirect()->back()->with('success', $msg);
     }
+
+    /**
+     * Halaman input kelengkapan KHS STS & Rapor Akhir (Kepribadian, Catatan, Ekskul, Prestasi, Override S/I/A)
+     * serta tombol cetak resmi khusus Wali Kelas.
+     */
+    public function raporKelengkapanIndex(Request $request)
+    {
+        $user = Auth::user();
+        $kelas = \App\Models\Clas::with('waliKelas:id_guru,nama_guru')
+            ->where('id_guru_wali', $user->id_guru)
+            ->first();
+
+        $periode = strtoupper((string) $request->input('periode', 'STS'));
+        if (!in_array($periode, ['STS', 'SAS'], true)) {
+            $periode = 'STS';
+        }
+
+        $setting = \App\Models\AppSetting::current();
+        $academicYear = $setting->academic_year ?? '2026/2027';
+        $semester = $setting->active_semester ?? 'GANJIL';
+
+        if (!$kelas) {
+            return Inertia::render('WaliKelas/KelengkapanRapor', [
+                'isAdmin' => false,
+                'classes' => [],
+                'selectedKelasId' => null,
+                'kelas' => null,
+                'periode' => $periode,
+                'academicYear' => $academicYear,
+                'semester' => $semester,
+                'students' => [],
+                'subjects' => [],
+            ]);
+        }
+
+        $printService = new \App\Services\ReportPrintService();
+        $payload = $periode === 'STS'
+            ? $printService->buildKhsStsPayload($kelas->id_kelas)
+            : $printService->buildRaporAkhirPayload($kelas->id_kelas);
+
+        $notesMap = \App\Models\StudentReportWalasNote::where('academic_year', $academicYear)
+            ->where('semester', $semester)
+            ->where('periode', $periode)
+            ->whereIn('id_siswa', collect($payload['reports'])->pluck('student.id_siswa'))
+            ->get()
+            ->keyBy('id_siswa');
+
+        $studentsData = [];
+        foreach ($payload['reports'] as $rep) {
+            $sid = (int) $rep['student']['id_siswa'];
+            $note = $notesMap->get($sid);
+            $abs = $periode === 'STS' ? $rep['kehadiran'] : $rep['ketidakhadiran'];
+
+            $studentsData[] = [
+                'id_siswa' => $sid,
+                'nama_siswa' => $rep['student']['nama_siswa'],
+                'nis' => $rep['student']['nis'],
+                'peringkat' => $rep['peringkat'],
+                'kelakuan' => $note?->kelakuan ?: 'B',
+                'kerajinan' => $note?->kerajinan ?: 'B',
+                'kerapihan' => $note?->kerapihan ?: 'B',
+                'catatan_walas' => $note?->catatan_walas ?? '',
+                'prestasi_catatan' => $note?->prestasi_catatan ?? '',
+                'ekstrakurikuler' => $note?->ekstrakurikuler ?? [],
+                'sakit_override' => $note?->sakit_override,
+                'izin_override' => $note?->izin_override,
+                'alpa_override' => $note?->alpa_override,
+                'absensi' => $abs,
+                'capaian_items' => [],
+            ];
+        }
+
+        return Inertia::render('WaliKelas/KelengkapanRapor', [
+            'isAdmin' => false,
+            'classes' => [$kelas],
+            'selectedKelasId' => (int) $kelas->id_kelas,
+            'kelas' => $kelas,
+            'periode' => $periode,
+            'academicYear' => $academicYear,
+            'semester' => $semester,
+            'students' => $studentsData,
+            'subjects' => [],
+        ]);
+    }
+
+    public function saveRaporKelengkapan(Request $request)
+    {
+        $user = Auth::user();
+        $kelas = \App\Models\Clas::where('id_guru_wali', $user->id_guru)->firstOrFail();
+
+        $validated = $request->validate([
+            'id_siswa' => 'required|integer|exists:students,id_siswa',
+            'periode' => 'required|in:STS,SAS',
+            'kelakuan' => 'nullable|in:A,B,C',
+            'kerajinan' => 'nullable|in:A,B,C',
+            'kerapihan' => 'nullable|in:A,B,C',
+            'catatan_walas' => 'nullable|string|max:1000',
+            'prestasi_catatan' => 'nullable|string|max:500',
+            'ekstrakurikuler' => 'nullable|array|max:10',
+            'ekstrakurikuler.*.nama' => 'nullable|string|max:150',
+            'ekstrakurikuler.*.keterangan' => 'nullable|string|max:500',
+            'sakit_override' => 'nullable|integer|min:0|max:200',
+            'izin_override' => 'nullable|integer|min:0|max:200',
+            'alpa_override' => 'nullable|integer|min:0|max:200',
+        ]);
+
+        // Pastikan siswa memang berasal dari kelas perwalian guru ini
+        $student = \App\Models\Student::where('id_kelas', $kelas->id_kelas)
+            ->where('id_siswa', (int) $validated['id_siswa'])
+            ->firstOrFail();
+
+        $setting = \App\Models\AppSetting::current();
+        $cleanEkskul = (new \App\Services\ReportPrintService())->sanitizeEkstrakurikuler($validated['ekstrakurikuler'] ?? []);
+
+        \App\Models\StudentReportWalasNote::updateOrCreate(
+            [
+                'id_siswa' => (int) $student->id_siswa,
+                'academic_year' => $setting->academic_year ?? '2026/2027',
+                'semester' => $setting->active_semester ?? 'GANJIL',
+                'periode' => $validated['periode'],
+            ],
+            [
+                'kelakuan' => $validated['kelakuan'] ?? null,
+                'kerajinan' => $validated['kerajinan'] ?? null,
+                'kerapihan' => $validated['kerapihan'] ?? null,
+                'catatan_walas' => $validated['catatan_walas'] ?? null,
+                'prestasi_catatan' => $validated['prestasi_catatan'] ?? null,
+                'ekstrakurikuler' => $cleanEkskul,
+                'sakit_override' => $validated['sakit_override'] ?? null,
+                'izin_override' => $validated['izin_override'] ?? null,
+                'alpa_override' => $validated['alpa_override'] ?? null,
+                'updated_by' => $user->id,
+            ]
+        );
+
+        return back()->with('success', "Data kelengkapan rapor {$student->nama_siswa} berhasil disimpan.");
+    }
+
+    public function printKhsSts(Request $request, $id_siswa = null)
+    {
+        $user = Auth::user();
+        $kelas = \App\Models\Clas::where('id_guru_wali', $user->id_guru)->firstOrFail();
+
+        $targetSiswaId = null;
+        if ($id_siswa !== null) {
+            $student = \App\Models\Student::where('id_kelas', $kelas->id_kelas)
+                ->where('id_siswa', (int) $id_siswa)
+                ->firstOrFail();
+            $targetSiswaId = (int) $student->id_siswa;
+        }
+
+        $payload = (new \App\Services\ReportPrintService())->buildKhsStsPayload((int) $kelas->id_kelas, $targetSiswaId);
+
+        return Inertia::render('Reports/PrintKhsSts', [
+            'header' => $payload['header'],
+            'reports' => $payload['reports'],
+            'backUrl' => '/walikelas/rapor-kelengkapan?periode=STS',
+        ]);
+    }
+
+    public function printRaporAkhir(Request $request, $id_siswa = null)
+    {
+        $user = Auth::user();
+        $kelas = \App\Models\Clas::where('id_guru_wali', $user->id_guru)->firstOrFail();
+
+        $targetSiswaId = null;
+        if ($id_siswa !== null) {
+            $student = \App\Models\Student::where('id_kelas', $kelas->id_kelas)
+                ->where('id_siswa', (int) $id_siswa)
+                ->firstOrFail();
+            $targetSiswaId = (int) $student->id_siswa;
+        }
+
+        $payload = (new \App\Services\ReportPrintService())->buildRaporAkhirPayload((int) $kelas->id_kelas, $targetSiswaId);
+
+        return Inertia::render('Reports/PrintRaporAkhir', [
+            'header' => $payload['header'],
+            'reports' => $payload['reports'],
+            'backUrl' => '/walikelas/rapor-kelengkapan?periode=SAS',
+        ]);
+    }
 }
