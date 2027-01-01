@@ -17,29 +17,29 @@
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <div class="rounded-2xl border border-slate-200 bg-[#f1f5f9] p-4">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Siswa Terpantau</div>
-            <div class="text-2xl font-extrabold text-slate-900 mt-1">{{ summary.total_siswa }}</div>
-            <div class="text-[11px] text-slate-500 mt-1">{{ summary.siswa_aktif_giap }} sudah berlatih</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">{{ summary.total_siswa }}</div>
+            <div class="text-[11px] text-slate-500 mt-1 tabular-nums">{{ summary.siswa_aktif_giap }} sudah berlatih</div>
           </div>
           <div class="rounded-2xl border border-slate-200 bg-[#f1f5f9] p-4">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Sesi GiapApp</div>
-            <div class="text-2xl font-extrabold text-indigo-600 mt-1">{{ summary.total_sesi }}</div>
-            <div class="text-[11px] text-slate-500 mt-1">{{ summary.total_lulus }} sesi lulus</div>
+            <div class="text-2xl font-extrabold text-indigo-600 mt-1 tabular-nums">{{ summary.total_sesi }}</div>
+            <div class="text-[11px] text-slate-500 mt-1 tabular-nums">{{ summary.total_lulus }} sesi lulus</div>
           </div>
           <div class="rounded-2xl border border-slate-200 bg-[#f1f5f9] p-4">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tingkat Kelulusan</div>
-            <div class="text-2xl font-extrabold text-emerald-600 mt-1">
+            <div class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">
               {{ summary.total_sesi > 0 ? Math.round((summary.total_lulus / summary.total_sesi) * 100) : 0 }}%
             </div>
             <div class="text-[11px] text-slate-500 mt-1">Pembukaan level otomatis</div>
           </div>
           <div class="rounded-2xl border border-slate-200 bg-[#f1f5f9] p-4">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rata-Rata Skor</div>
-            <div class="text-2xl font-extrabold text-slate-900 mt-1">{{ summary.rata_skor }}</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">{{ summary.rata_skor }}</div>
             <div class="text-[11px] text-slate-500 mt-1">Skala 0 – 100</div>
           </div>
           <div class="rounded-2xl border border-slate-200 bg-[#f1f5f9] p-4 col-span-2 lg:col-span-1">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pelanggaran Fokus</div>
-            <div class="text-2xl font-extrabold mt-1" :class="summary.total_pelanggaran > 0 ? 'text-amber-600' : 'text-emerald-600'">
+            <div class="text-2xl font-extrabold mt-1 tabular-nums" :class="summary.total_pelanggaran > 0 ? 'text-amber-600' : 'text-emerald-600'">
               {{ summary.total_pelanggaran }}x
             </div>
             <div class="text-[11px] text-slate-500 mt-1">Catatan anti-curang</div>
@@ -75,7 +75,7 @@
           </div>
 
           <a :href="exportUrl" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5">
-            ⬇ Export Rekap CSV
+            <NavIcon name="download" :size="14" /> Export Rekap CSV
           </a>
         </div>
 
@@ -111,7 +111,7 @@
                       </span>
                     </div>
                   </td>
-                  <td v-for="cat in categories" :key="cat.slug" class="px-3 py-3 text-center">
+                  <td v-for="cat in categories" :key="cat.slug" class="px-3 py-3 text-center tabular-nums">
                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold"
                       :class="(st.levels[cat.slug]?.highest_passed_level || 0) > 0 ? 'bg-emerald-500/15 text-emerald-700' : 'bg-slate-200 text-slate-700'">
                       L{{ st.levels[cat.slug]?.current_level || 1 }}
@@ -120,13 +120,13 @@
                       {{ st.levels[cat.slug]?.total_lulus || 0 }}/{{ st.levels[cat.slug]?.total_sesi || 0 }}
                     </div>
                   </td>
-                  <td class="px-3 py-3 text-center text-xs font-semibold text-slate-800">
+                  <td class="px-3 py-3 text-center text-xs font-semibold text-slate-800 tabular-nums">
                     {{ st.total_lulus }} / {{ st.total_sesi }}
                   </td>
-                  <td class="px-3 py-3 text-center text-sm font-bold text-slate-900">
+                  <td class="px-3 py-3 text-center text-sm font-bold text-slate-900 tabular-nums">
                     {{ st.rata_skor !== null ? st.rata_skor : '-' }}
                   </td>
-                  <td class="px-3 py-3 text-center">
+                  <td class="px-3 py-3 text-center tabular-nums">
                     <span v-if="st.total_pelanggaran === 0" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700">Bersih</span>
                     <span v-else class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-700">{{ st.total_pelanggaran }}x</span>
                   </td>
@@ -164,25 +164,30 @@
                   <td colspan="7" class="px-4 py-8 text-center text-xs text-slate-500">Belum ada hasil latihan yang tersinkron dari GiapApp.</td>
                 </tr>
                 <tr v-for="s in recentSessions" :key="s.id" class="border-b border-slate-200 hover:bg-slate-100/70">
-                  <td class="px-4 py-3 text-xs text-slate-600">{{ s.tanggal }}</td>
+                  <td class="px-4 py-3 text-xs text-slate-600 tabular-nums">{{ s.tanggal }}</td>
                   <td class="px-4 py-3">
                     <div class="text-xs font-semibold text-slate-900">{{ s.nama_siswa }}</div>
                     <div class="text-[10px] text-slate-500">{{ s.nis }} • {{ s.nama_kelas }} ({{ s.shift }})</div>
                   </td>
                   <td class="px-4 py-3 text-xs font-semibold text-slate-800">{{ s.kategori_nama }} • L{{ s.level_angka }}</td>
-                  <td class="px-4 py-3 text-xs text-slate-600">
-                    <span v-if="s.sprint_summary">
-                      ⚡ {{ s.sprint_summary.jumlah_benar }}/{{ s.sprint_summary.jumlah_soal }}
+                  <td class="px-4 py-3 text-xs text-slate-600 tabular-nums">
+                    <span v-if="s.sprint_summary" class="inline-flex items-center gap-1">
+                      <NavIcon name="bolt" :size="13" class="text-amber-500" />
+                      {{ s.sprint_summary.jumlah_benar }}/{{ s.sprint_summary.jumlah_soal }}
                       ({{ ((s.sprint_summary.rata_respon_ms || 0) / 1000).toFixed(1) }} dtk/soal)
                     </span>
                     <span v-else class="text-slate-400">-</span>
                   </td>
-                  <td class="px-4 py-3 text-center text-xs font-bold text-slate-900">
+                  <td class="px-4 py-3 text-center text-xs font-bold text-slate-900 tabular-nums">
                     {{ s.skor }} <span class="text-[10px] font-normal text-slate-500">({{ s.jumlah_benar }}/{{ s.jumlah_soal }})</span>
                   </td>
-                  <td class="px-4 py-3 text-center">
-                    <span v-if="s.pelanggaran_count === 0" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700">✓ Bersih</span>
-                    <span v-else class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/15 text-red-700">⚠️ {{ s.pelanggaran_count }}x</span>
+                  <td class="px-4 py-3 text-center tabular-nums">
+                    <span v-if="s.pelanggaran_count === 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-700">
+                      <NavIcon name="check" :size="11" /> Bersih
+                    </span>
+                    <span v-else class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/15 text-red-700">
+                      <NavIcon name="alert" :size="11" /> {{ s.pelanggaran_count }}x
+                    </span>
                   </td>
                   <td class="px-4 py-3 text-center">
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
@@ -205,11 +210,13 @@
               <h3 class="text-base font-bold text-slate-900">{{ selectedStudent.nama }}</h3>
               <p class="text-xs text-slate-500">NIS: {{ selectedStudent.nis }} • {{ selectedStudent.nama_kelas }} • Shift {{ selectedStudent.shift }}</p>
             </div>
-            <button @click="selectedStudent = null" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer">✕ Tutup</button>
+            <button @click="selectedStudent = null" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer inline-flex items-center gap-1">
+              <NavIcon name="x" :size="13" /> Tutup
+            </button>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-            <div v-for="cat in categories" :key="cat.slug" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-center">
+            <div v-for="cat in categories" :key="cat.slug" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-center tabular-nums">
               <div class="text-[10px] font-bold text-slate-500 uppercase">{{ cat.nama }}</div>
               <div class="text-base font-extrabold text-indigo-600 mt-0.5">Level {{ selectedStudent.levels[cat.slug]?.current_level || 1 }}</div>
               <div class="text-[10px] text-slate-500">Lulus {{ selectedStudent.levels[cat.slug]?.total_lulus || 0 }}x</div>
@@ -223,12 +230,14 @@
               <div v-for="r in selectedStudent.riwayat" :key="r.id" class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs">
                 <div>
                   <div class="font-bold text-slate-900">{{ r.kategori_nama }} • Level {{ r.level_angka }}</div>
-                  <div class="text-[11px] text-slate-500">
-                    {{ r.tanggal }} • Benar {{ r.jumlah_benar }}/{{ r.jumlah_soal }}
-                    <span v-if="r.sprint_summary"> • ⚡ Sprint {{ r.sprint_summary.jumlah_benar }}/{{ r.sprint_summary.jumlah_soal }} (Streak {{ r.sprint_summary.streak_tertinggi }})</span>
+                  <div class="text-[11px] text-slate-500 tabular-nums flex flex-wrap items-center gap-1">
+                    <span>{{ r.tanggal }} • Benar {{ r.jumlah_benar }}/{{ r.jumlah_soal }}</span>
+                    <span v-if="r.sprint_summary" class="inline-flex items-center gap-1">
+                      • <NavIcon name="bolt" :size="12" class="text-amber-500" /> Sprint {{ r.sprint_summary.jumlah_benar }}/{{ r.sprint_summary.jumlah_soal }} (Streak {{ r.sprint_summary.streak_tertinggi }})
+                    </span>
                   </div>
                 </div>
-                <div class="text-right">
+                <div class="text-right tabular-nums">
                   <div class="font-extrabold text-slate-900">{{ r.skor }}</div>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" :class="r.status === 'LULUS' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-red-500/15 text-red-700'">
                     {{ r.status }}
@@ -247,6 +256,7 @@
 import { computed, reactive, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import NavIcon from '@/Components/NavIcon.vue';
 
 const props = defineProps({
   mode: { type: String, default: 'admin' },

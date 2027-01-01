@@ -17,24 +17,24 @@
     <!-- Logo & Minimize Toggle -->
     <div v-if="showDetails" class="flex items-center justify-between px-5 py-6 border-b border-slate-200">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-xl shadow-lg shadow-indigo-500/30 flex-shrink-0">
-          🎓
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 border border-indigo-500/30">
+          <NavIcon name="graduation" :size="20" />
         </div>
         <div>
           <div class="text-sm font-bold text-slate-900">{{ $page.props.app.branch.name || 'LMS 11 Maret' }}</div>
           <div class="text-xs text-slate-500">{{ roleLabel }}</div>
         </div>
       </div>
-      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded bg-slate-100 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors" title="Minimize Sidebar">
-        <span class="text-xs">◀</span>
+      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 hover:text-slate-900 transition-colors" title="Minimize Sidebar">
+        <NavIcon name="chevron-left" :size="15" />
       </button>
     </div>
     <div v-else class="flex flex-col items-center gap-3 py-6 border-b border-slate-200">
-      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-xl shadow-lg shadow-indigo-500/30 flex-shrink-0">
-        🎓
+      <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 border border-indigo-500/30">
+        <NavIcon name="graduation" :size="20" />
       </div>
-      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded bg-slate-100 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors" title="Maximize Sidebar">
-        <span class="text-xs">▶</span>
+      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 hover:text-slate-900 transition-colors" title="Maximize Sidebar">
+        <NavIcon name="chevron-right" :size="15" />
       </button>
     </div>
 
@@ -44,14 +44,14 @@
       <div class="flex flex-col gap-2.5 px-2 pb-4 mb-4 border-b border-slate-200 md:hidden">
         <!-- Current JP Widget / Mode Badge -->
         <div v-if="isSimpleMode" class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl text-emerald-400">
-          <span class="text-base">⚡</span>
+          <span class="text-amber-500 inline-flex items-center"><NavIcon name="bolt" :size="15" /></span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Mode Sistem</span>
             <span class="text-xs font-bold leading-none tracking-tight">Mode Sederhana (Fleksibel)</span>
           </div>
         </div>
         <div v-else class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl text-emerald-400">
-          <span class="text-base text-emerald-400">🗓️</span>
+          <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Status Saat Ini</span>
             <span class="text-xs font-bold leading-none tracking-tight">{{ currentJpText }}</span>
@@ -70,7 +70,7 @@
           ]"
           title="Klik untuk memanipulasi waktu (Dev Mode)"
         >
-          <span class="text-base text-indigo-400 animate-pulse">⌚</span>
+          <span class="text-indigo-500 inline-flex items-center"><NavIcon name="clock" :size="15" /></span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold uppercase tracking-widest leading-none mb-0.5" :class="$page.props.app?.is_mock_time ? 'text-amber-500' : 'text-slate-500'">
               {{ $page.props.app?.is_mock_time ? 'Simulasi Jam' : 'Jam Server' }}
@@ -82,7 +82,7 @@
           v-else
           class="flex items-center gap-2.5 bg-[#f1f5f9]/80 border border-slate-200 px-3 py-2 rounded-xl"
         >
-          <span class="text-base text-indigo-400 animate-pulse">⌚</span>
+          <span class="text-indigo-500 inline-flex items-center"><NavIcon name="clock" :size="15" /></span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-0.5">Jam Server</span>
             <span class="text-sm font-mono font-bold text-slate-900 leading-none tracking-tight">{{ serverTimeString }}</span>
@@ -96,7 +96,7 @@
         class="mx-2 mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 space-y-1"
       >
         <div class="text-[11px] font-extrabold flex items-center gap-1.5">
-          <span>🔒</span> Sesi KBM Dikunci
+          <NavIcon name="lock" :size="13" /> Sesi KBM Dikunci
         </div>
         <div class="text-[10px] leading-relaxed text-slate-600">
           Navigasi samping dikunci selama KBM aktif agar sesi tidak tertutup tanpa sengaja. Tekan <strong>Akhiri Sesi KBM</strong> jika kelas selesai.
@@ -123,9 +123,9 @@
           :class="['nav-link w-full text-left opacity-50 cursor-not-allowed', { active: $page.url.startsWith(item.href) }, { 'justify-center': !showDetails }]"
           :title="!showDetails ? `${item.label} (Terkunci selama KBM aktif)` : 'Selesaikan sesi KBM terlebih dahulu'"
         >
-          <span class="text-base w-5 text-center">{{ item.icon }}</span>
+          <span class="w-5 flex items-center justify-center flex-shrink-0"><NavIcon :name="item.icon" :size="16" /></span>
           <span v-if="showDetails" class="truncate">{{ item.label }}</span>
-          <span v-if="showDetails" class="ml-auto text-[10px]">🔒</span>
+          <span v-if="showDetails" class="ml-auto text-slate-400"><NavIcon name="lock" :size="12" /></span>
         </button>
         <Link
           v-else
@@ -135,7 +135,7 @@
           :class="['nav-link', { active: $page.url.startsWith(item.href) }, { 'justify-center': !showDetails }]"
           :title="!showDetails ? item.label : ''"
         >
-          <span class="text-base w-5 text-center">{{ item.icon }}</span>
+          <span class="w-5 flex items-center justify-center flex-shrink-0"><NavIcon :name="item.icon" :size="16" /></span>
           <span v-if="showDetails">{{ item.label }}</span>
           <span v-if="item.badge && showDetails" class="ml-auto bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
             {{ item.badge }}
@@ -171,8 +171,8 @@
         showLogout ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-2 lg:group-hover:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0'
       ]">
         <Link href="/logout" method="post" as="button" class="w-full text-center px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold rounded-xl border border-red-500/20 transition-colors shadow-lg shadow-red-500/5">
-          <span v-if="showDetails">🚪 Keluar (Logout)</span>
-          <span v-else>🚪</span>
+          <span v-if="showDetails" class="inline-flex items-center gap-2"><NavIcon name="logout" :size="15" /> Keluar (Logout)</span>
+          <span v-else class="inline-flex items-center justify-center"><NavIcon name="logout" :size="15" /></span>
         </Link>
       </div>
     </div>
@@ -193,7 +193,7 @@
         class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
         title="Toggle Menu"
       >
-        ☰
+        <NavIcon name="menu" :size="18" />
       </button>
       <div class="min-w-0 flex-1 md:flex-initial">
         <h1 class="text-sm md:text-base font-bold text-slate-900 truncate">{{ title }}</h1>
@@ -202,14 +202,14 @@
       <div class="ml-auto flex items-center gap-2 md:gap-3">
         <!-- Current JP Widget / Mode Badge -->
         <div v-if="isSimpleMode" class="hidden md:flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl shadow-inner text-emerald-400">
-          <span class="text-sm">⚡</span>
+          <span class="text-amber-500 inline-flex items-center"><NavIcon name="bolt" :size="14" /></span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Mode Sistem</span>
             <span class="text-xs font-bold leading-none tracking-tight">Mode Sederhana</span>
           </div>
         </div>
         <div v-else class="hidden md:flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl shadow-inner text-emerald-400">
-          <span class="text-base text-emerald-400">🗓️</span>
+          <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Status Saat Ini</span>
             <span class="text-xs font-bold leading-none tracking-tight">{{ currentJpText }}</span>
@@ -228,7 +228,7 @@
           ]"
           title="Klik untuk memanipulasi waktu (Dev Mode)"
         >
-          <span class="text-base text-indigo-400" :class="{'animate-pulse': !$page.props.app?.is_mock_time}">⌚</span>
+          <span class="text-indigo-500 inline-flex items-center"><NavIcon name="clock" :size="15" /></span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold uppercase tracking-widest leading-none mb-0.5" :class="$page.props.app?.is_mock_time ? 'text-amber-500' : 'text-slate-500'">
               {{ $page.props.app?.is_mock_time ? 'Simulasi Jam' : 'Jam Server' }}
@@ -240,7 +240,7 @@
           v-else
           class="hidden md:flex items-center gap-2.5 bg-[#f1f5f9]/80 border border-slate-200 px-3 py-1.5 rounded-xl shadow-inner mr-2"
         >
-          <span class="text-base text-indigo-400 animate-pulse">⌚</span>
+          <span class="text-indigo-500 inline-flex items-center"><NavIcon name="clock" :size="15" /></span>
           <div class="flex flex-col justify-center">
             <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-0.5">Jam Server</span>
             <span class="text-sm font-mono font-bold text-slate-900 leading-none tracking-tight">{{ serverTimeString }}</span>
@@ -253,7 +253,7 @@
           Live
         </div>
         <button class="hidden sm:flex relative w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
-          🔔
+          <NavIcon name="bell" :size="16" />
           <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full"></span>
         </button>
       </div>
@@ -268,7 +268,7 @@
       >
         <div class="text-xs text-slate-900">
           <div class="font-extrabold text-amber-600 flex items-center gap-1.5">
-            <span>📅</span>
+            <NavIcon name="calendar" :size="15" />
             <span>Pengingat Pergantian Semester Aktif</span>
           </div>
           <p class="mt-0.5 text-slate-700">
@@ -282,7 +282,7 @@
             :disabled="isSwitchingSemester"
             class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all cursor-pointer disabled:opacity-50"
           >
-            {{ isSwitchingSemester ? 'Memproses...' : `🔄 Pindahkan ke Semester ${expectedSemesterLabel}` }}
+            {{ isSwitchingSemester ? 'Memproses...' : `Pindahkan ke Semester ${expectedSemesterLabel}` }}
           </button>
           <button
             type="button"
@@ -301,7 +301,7 @@
       >
         <div class="text-xs text-slate-900">
           <div class="font-black text-rose-600 flex items-center gap-1.5 text-sm">
-            <span>🚨</span>
+            <NavIcon name="alert" :size="15" />
             <span>PERINGATAN KEAMANAN: Segera Ganti Password Anda!</span>
           </div>
           <p class="mt-1 text-slate-800 font-medium">
@@ -318,7 +318,7 @@
           @click="openChangePasswordModal"
           class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-500/25 shrink-0 cursor-pointer"
         >
-          🔐 Ganti Password Sekarang
+          Ganti Password Sekarang
         </button>
       </div>
 
@@ -331,7 +331,7 @@
     <form @submit.prevent="submitChangePassword" class="bg-[#ffffff] border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <div class="px-5 py-4 bg-rose-600 text-white flex items-center justify-between">
         <h3 class="font-bold text-sm flex items-center gap-2">
-          🔐 Ganti Password Akun {{ $page.props.auth?.user?.role === 'STUDENT' ? 'Siswa' : 'Guru' }}
+          <span class="inline-flex items-center gap-2"><NavIcon name="lock" :size="16" /> Ganti Password Akun {{ $page.props.auth?.user?.role === 'STUDENT' ? 'Siswa' : 'Guru' }}</span>
         </h3>
         <button type="button" @click="showChangePasswordModal = false" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">×</button>
       </div>
@@ -351,14 +351,14 @@
               class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none focus:border-rose-500"
             />
             <button type="button" @click="showNewPass = !showNewPass" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 hover:text-slate-900 cursor-pointer">
-              {{ showNewPass ? '🙈' : '👁️' }}
+              <NavIcon :name="showNewPass ? 'eye-off' : 'eye'" :size="15" />
             </button>
           </div>
           <p v-if="changePasswordForm.new_password && changePasswordForm.new_password.length < 6" class="text-rose-500 text-[11px] mt-1">
-            ⚠️ Minimal 6 karakter.
+            Minimal 6 karakter.
           </p>
           <p v-else-if="changePasswordForm.new_password.length >= 6" class="text-emerald-600 text-[11px] mt-1">
-            ✓ Panjang password memenuhi syarat.
+            Panjang password memenuhi syarat.
           </p>
           <p v-if="changePasswordForm.errors.new_password" class="text-rose-500 text-xs mt-1">{{ changePasswordForm.errors.new_password }}</p>
         </div>
@@ -374,22 +374,22 @@
               class="w-full bg-slate-100 border rounded-xl px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none"
               :class="passwordMismatch ? 'border-rose-500' : (passwordsMatch ? 'border-emerald-500' : 'border-slate-200 focus:border-rose-500')"
             />
-            <button type="button" @click="showConfirmPass = !showConfirmPass" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 hover:text-slate-900 cursor-pointer">
-              {{ showConfirmPass ? '🙈' : '👁️' }}
+            <button type="button" @click="showConfirmPass = !showConfirmPass" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 cursor-pointer flex items-center">
+              <NavIcon :name="showConfirmPass ? 'eye-off' : 'eye'" :size="15" />
             </button>
           </div>
           <p v-if="passwordMismatch" class="text-rose-500 text-[11px] mt-1 font-semibold">
-            ⚠️ Konfirmasi password tidak sama dengan password baru.
+            Konfirmasi password tidak sama dengan password baru.
           </p>
           <p v-else-if="passwordsMatch" class="text-emerald-600 text-[11px] mt-1 font-semibold">
-            ✓ Kedua kolom password cocok.
+            Kedua kolom password cocok.
           </p>
         </div>
       </div>
       <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-100 flex justify-end gap-2">
         <button type="button" @click="showChangePasswordModal = false" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 cursor-pointer">Batal</button>
         <button type="submit" :disabled="changePasswordForm.processing || !passwordsMatch" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-          {{ changePasswordForm.processing ? 'Menyimpan...' : '💾 Simpan Password Baru' }}
+          {{ changePasswordForm.processing ? 'Menyimpan...' : 'Simpan Password Baru' }}
         </button>
       </div>
     </form>
@@ -399,11 +399,13 @@
   <div v-if="showDevTimeModal" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[9999] flex items-center justify-center p-4">
     <div class="bg-[#ffffff] border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
       <!-- Modal Header -->
-      <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-violet-700 text-white flex items-center justify-between">
-        <h3 class="font-bold text-lg flex items-center gap-2">
-          <span>⏰</span> Dev Time Manipulator
+      <div class="px-6 py-4 bg-indigo-600 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <NavIcon name="clock" :size="18" /> Dev Time Manipulator
         </h3>
-        <button @click="showDevTimeModal = false" class="text-slate-900/70 hover:text-slate-900 text-xl font-bold cursor-pointer">×</button>
+        <button @click="showDevTimeModal = false" class="text-white/80 hover:text-white cursor-pointer p-1 rounded-lg hover:bg-white/10">
+          <NavIcon name="x" :size="16" />
+        </button>
       </div>
 
       <!-- Modal Body -->
@@ -416,16 +418,16 @@
         <div class="bg-slate-100 border border-slate-200 rounded-xl p-3.5 space-y-2">
           <div class="flex justify-between items-center text-xs">
             <span class="text-slate-500">Status Waktu:</span>
-            <span v-if="$page.props.app?.is_mock_time" class="px-2 py-0.5 bg-amber-500/20 text-amber-400 font-semibold rounded-full text-[10px]">
+            <span v-if="$page.props.app?.is_mock_time" class="px-2 py-0.5 bg-amber-500/15 text-amber-600 border border-amber-500/25 font-semibold rounded-full text-[10px]">
               Simulasi Aktif
             </span>
-            <span v-else class="text-emerald-400 font-semibold">
+            <span v-else class="text-emerald-600 font-semibold">
               Waktu Sistem Riil
             </span>
           </div>
           <div class="flex justify-between items-center text-xs">
             <span class="text-slate-500">Waktu Sekarang:</span>
-            <span class="font-mono text-slate-900 font-semibold">{{ $page.props.app?.current_time }}</span>
+            <span class="font-mono tabular-nums text-slate-900 font-semibold">{{ $page.props.app?.current_time }}</span>
           </div>
         </div>
 
@@ -438,14 +440,14 @@
               <input 
                 type="date" 
                 v-model="pickerDate"
-                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 tabular-nums"
               />
             </div>
             <!-- Hour select -->
             <div class="flex items-center gap-1 sm:col-span-1">
               <select 
                 v-model="pickerHour"
-                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono tabular-nums"
               >
                 <option v-for="h in 24" :key="h-1" :value="String(h-1).padStart(2, '0')" class="bg-[#ffffff]">
                   {{ String(h-1).padStart(2, '0') }}
@@ -457,7 +459,7 @@
             <div class="sm:col-span-1">
               <select 
                 v-model="pickerMinute"
-                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono"
+                class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono tabular-nums"
               >
                 <option v-for="m in 60" :key="m-1" :value="String(m-1).padStart(2, '0')" class="bg-[#ffffff]">
                   {{ String(m-1).padStart(2, '0') }}
@@ -474,23 +476,23 @@
             <button 
               type="button"
               @click="setQuickTime('kbm-pagi')" 
-              class="px-2 py-1.5 bg-slate-100 hover:bg-slate-100 text-[11px] text-slate-700 rounded-lg border border-slate-200 cursor-pointer text-center font-medium transition-colors"
+              class="px-2 py-1.5 bg-slate-100 hover:bg-slate-200/70 text-[11px] text-slate-700 rounded-lg border border-slate-200 cursor-pointer text-center font-medium transition-colors tabular-nums"
             >
-              🌅 07:30 Pagi
+              07:30 Pagi
             </button>
             <button 
               type="button"
               @click="setQuickTime('kbm-siang')" 
-              class="px-2 py-1.5 bg-slate-100 hover:bg-slate-100 text-[11px] text-slate-700 rounded-lg border border-slate-200 cursor-pointer text-center font-medium transition-colors"
+              class="px-2 py-1.5 bg-slate-100 hover:bg-slate-200/70 text-[11px] text-slate-700 rounded-lg border border-slate-200 cursor-pointer text-center font-medium transition-colors tabular-nums"
             >
-              ☀️ 13:00 Siang
+              13:00 Siang
             </button>
             <button 
               type="button"
               @click="setQuickTime('besok')" 
-              class="px-2 py-1.5 bg-slate-100 hover:bg-slate-100 text-[11px] text-slate-700 rounded-lg border border-slate-200 cursor-pointer text-center font-medium transition-colors"
+              class="px-2 py-1.5 bg-slate-100 hover:bg-slate-200/70 text-[11px] text-slate-700 rounded-lg border border-slate-200 cursor-pointer text-center font-medium transition-colors tabular-nums"
             >
-              📅 Besok 08:00
+              Besok 08:00
             </button>
           </div>
         </div>
@@ -498,8 +500,8 @@
 
       <!-- Bersihkan Data Berjalan (khusus Admin, khusus mode development) -->
       <div v-if="$page.props.auth?.user?.role === 'ADMIN'" class="px-6 pb-5">
-        <div class="rounded-xl border border-rose-500/60 p-4 space-y-3" style="background: var(--card)">
-          <div class="text-xs font-black text-rose-500">🧹 Bersihkan Data Berjalan (Dev Only)</div>
+        <div class="rounded-xl border border-rose-500/40 p-4 space-y-3" style="background: var(--card)">
+          <div class="text-xs font-black text-rose-500">Bersihkan Data Berjalan (Dev Only)</div>
           <p class="text-[11px] text-slate-600">
             Menghapus data transaksi hasil simulasi (bukan data master seperti guru, kelas, mapel, siswa, CP-TP, jadwal). Tidak tersedia di production.
           </p>
@@ -573,7 +575,7 @@
       toastType === 'warning' ? 'bg-amber-500/90 border-amber-400/50' : 'bg-blue-500/90 border-blue-400/50'
     ]">
       <span class="text-xl">
-        {{ toastType === 'success' ? '✅' : toastType === 'error' ? '⚠️' : toastType === 'warning' ? '🔔' : 'ℹ️' }}
+        <NavIcon :name="toastType === 'success' ? 'check' : toastType === 'error' ? 'alert' : toastType === 'warning' ? 'bell' : 'info'" :size="16" />
       </span>
       <span class="font-bold text-sm">{{ toastMessage }}</span>
     </div>
@@ -582,6 +584,7 @@
 
 <script setup>
 import { Link, usePage, useForm, router } from '@inertiajs/vue3';
+import NavIcon from '@/Components/NavIcon.vue';
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 
 const props = defineProps({
@@ -656,64 +659,64 @@ const resolvedNavigation = computed(() => {
       {
         label: 'Utama',
         items: [
-          { href: '/admin/dashboard', icon: '📊', label: 'Dashboard' },
+          { href: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard' },
         ],
       },
       {
         label: 'Data Master',
         items: [
-          { href: '/admin/guru', icon: '👨‍🏫', label: 'Master Guru' },
-          { href: '/admin/kelas', icon: '🏫', label: 'Master Kelas' },
-          { href: '/admin/mapel', icon: '📚', label: 'Master Mapel & KKM' },
-          { href: '/admin/siswa', icon: '👥', label: 'Data Siswa' },
-          { href: '/admin/wali-kelas', icon: '👤', label: 'Wali Kelas & CCTV' },
-          { href: '/admin/users', icon: '🛡️', label: 'Manajemen User' },
+          { href: '/admin/guru', icon: 'teachers', label: 'Master Guru' },
+          { href: '/admin/kelas', icon: 'classes', label: 'Master Kelas' },
+          { href: '/admin/mapel', icon: 'books', label: 'Master Mapel & KKM' },
+          { href: '/admin/siswa', icon: 'users', label: 'Data Siswa' },
+          { href: '/admin/wali-kelas', icon: 'user', label: 'Wali Kelas & CCTV' },
+          { href: '/admin/users', icon: 'shield', label: 'Manajemen User' },
         ],
       },
       {
         label: simple ? 'Kurikulum & Pengaturan' : 'Kurikulum & Jadwal',
         items: [
-          { href: '/admin/kurikulum-kelas', icon: simple ? '👨‍🏫' : '🧩', label: simple ? 'Alokasi Mengajar' : 'Alokasi Mengajar & Kelas' },
-          { href: '/admin/perangkat-pembelajaran', icon: '🧭', label: 'Perangkat Pembelajaran' },
-          { href: '/admin/kurikulum-setting', icon: '⚙️', label: 'Mode & Kurikulum' },
+          { href: '/admin/kurikulum-kelas', icon: simple ? 'teachers' : 'compass', label: simple ? 'Alokasi Mengajar' : 'Alokasi Mengajar & Kelas' },
+          { href: '/admin/perangkat-pembelajaran', icon: 'compass', label: 'Perangkat Pembelajaran' },
+          { href: '/admin/kurikulum-setting', icon: 'settings', label: 'Mode & Kurikulum' },
           ...(!simple ? [
-            { href: '/admin/timetable', icon: '🗓️', label: 'Jadwal Pelajaran' },
-            { href: '/admin/jadwal-jp', icon: '⏰', label: 'Jadwal Jam (JP)' },
+            { href: '/admin/timetable', icon: 'calendar', label: 'Jadwal Pelajaran' },
+            { href: '/admin/jadwal-jp', icon: 'clock', label: 'Jadwal Jam (JP)' },
           ] : []),
-          { href: '/admin/grade-config', icon: '⚖️', label: 'Kebijakan Nilai & Rapor' },
-          { href: '/admin/tahun-ajaran', icon: '🔄', label: 'Tahun Ajaran' },
+          { href: '/admin/grade-config', icon: 'scale', label: 'Kebijakan Nilai & Rapor' },
+          { href: '/admin/tahun-ajaran', icon: 'sync', label: 'Tahun Ajaran' },
         ],
       },
       {
         label: 'Operasional Sekolah',
         items: [
-          ...(!simple ? [{ href: '/admin/piket', icon: '👮', label: 'Manajemen Piket' }] : []),
-          { href: '/admin/events', icon: '🎉', label: 'Event & Libur' },
-          { href: '/admin/timeline', icon: '📅', label: 'Timeline Akademik' },
-          ...(!simple ? [{ href: '/admin/kuesioner', icon: '⭐', label: 'Kuesioner Kinerja' }] : []),
-          { href: '/admin/izin-guru', icon: '🏥', label: 'Izin & Sakit Guru' },
-          { href: '/admin/reset-requests', icon: '🔑', label: 'Reset Password Guru' },
+          ...(!simple ? [{ href: '/admin/piket', icon: 'badge', label: 'Manajemen Piket' }] : []),
+          { href: '/admin/events', icon: 'sparkles', label: 'Event & Libur' },
+          { href: '/admin/timeline', icon: 'calendar', label: 'Timeline Akademik' },
+          ...(!simple ? [{ href: '/admin/kuesioner', icon: 'star', label: 'Kuesioner Kinerja' }] : []),
+          { href: '/admin/izin-guru', icon: 'heart', label: 'Izin & Sakit Guru' },
+          { href: '/admin/reset-requests', icon: 'key', label: 'Reset Password Guru' },
         ],
       },
       {
         label: 'Laporan',
         items: [
-          { href: '/admin/monitoring-pembelajaran', icon: '🎯', label: 'Monitoring CP-TP & Nilai' },
-          { href: '/admin/perkembangan-giapapp', icon: '⚡', label: 'Perkembangan GiapApp' },
-          { href: '/admin/laporan-performa', icon: '🏆', label: simple ? 'Rekap Mengajar & Honor' : 'Laporan Performa' },
-          { href: '/admin/jurnal', icon: '📓', label: 'Jurnal Tatap Muka' },
-          { href: '/admin/monitoring-nilai', icon: '📈', label: 'Monitoring Nilai' },
-          { href: '/admin/rapor', icon: '📋', label: 'Ekspor Rapor' },
+          { href: '/admin/monitoring-pembelajaran', icon: 'target', label: 'Monitoring CP-TP & Nilai' },
+          { href: '/admin/perkembangan-giapapp', icon: 'bolt', label: 'Perkembangan GiapApp' },
+          { href: '/admin/laporan-performa', icon: 'award', label: simple ? 'Rekap Mengajar & Honor' : 'Laporan Performa' },
+          { href: '/admin/jurnal', icon: 'journal', label: 'Jurnal Tatap Muka' },
+          { href: '/admin/monitoring-nilai', icon: 'chart', label: 'Monitoring Nilai' },
+          { href: '/admin/rapor', icon: 'clipboard', label: 'Ekspor Rapor' },
           {
             href: '/admin/laporan-kehadiran',
-            icon: '🚨',
+            icon: 'alert',
             label: 'Kehadiran Siswa',
             badge: page.props.auth?.user?.anomaly_count > 0 ? String(page.props.auth.user.anomaly_count) : null,
           },
-          { href: '/admin/kehadiran-guru', icon: '📅', label: 'Kehadiran Guru' },
+          { href: '/admin/kehadiran-guru', icon: 'calendar', label: 'Kehadiran Guru' },
           ...(!simple ? [
-            { href: '/admin/kepatuhan-guru', icon: '📋', label: 'Kepatuhan KBM' },
-            { href: '/admin/laporan-kasus-siswa', icon: '⚡', label: 'Laporan Kasus' },
+            { href: '/admin/kepatuhan-guru', icon: 'clipboard', label: 'Kepatuhan KBM' },
+            { href: '/admin/laporan-kasus-siswa', icon: 'bolt', label: 'Laporan Kasus' },
           ] : []),
         ],
       },
@@ -724,19 +727,19 @@ const resolvedNavigation = computed(() => {
           {
             label: 'Mengajar & Penilaian',
             items: [
-              { href: '/guru/dashboard', icon: '📊', label: 'Mengajar Hari Ini' },
-              { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: 'Materi & Tugas' },
-              { href: '/guru/nilai-akhir', icon: '📋', label: 'Nilai & Rapor' },
+              { href: '/guru/dashboard', icon: 'dashboard', label: 'Mengajar Hari Ini' },
+              { href: '/guru/perangkat-pembelajaran', icon: 'compass', label: 'Materi & Tugas' },
+              { href: '/guru/nilai-akhir', icon: 'clipboard', label: 'Nilai & Rapor' },
             ],
           },
           {
             label: 'Administrasi & Soal',
             items: [
-              { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
-              { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Mengajar' },
-              { href: '/guru/izin-sakit', icon: '🏥', label: 'Pengajuan Sakit / Izin' },
+              { href: '/guru/bank-soal', icon: 'doc', label: 'Bank Soal & Ujian Live' },
+              { href: '/guru/riwayat-jurnal', icon: 'history', label: 'Riwayat Mengajar' },
+              { href: '/guru/izin-sakit', icon: 'heart', label: 'Pengajuan Sakit / Izin' },
               ...(page.props.auth?.user?.can_monitor_curriculum ? [
-                { href: '/guru/monitoring-kurikulum', icon: '🎯', label: 'Monitoring Kurikulum' },
+                { href: '/guru/monitoring-kurikulum', icon: 'target', label: 'Monitoring Kurikulum' },
               ] : []),
             ],
           },
@@ -745,29 +748,29 @@ const resolvedNavigation = computed(() => {
           {
             label: 'KBM (Kegiatan Belajar Mengajar)',
             items: [
-              { href: '/guru/dashboard', icon: '📊', label: 'Dashboard' },
-              { href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' },
-              { href: '/guru/penilaian-sejawat', icon: '🤝', label: 'Penilaian Rekan Sejawat' },
-              { href: '/guru/materi', icon: '📁', label: 'Materi Pembelajaran' },
-              { href: '/guru/izin-sakit', icon: '🏥', label: 'Pengajuan Sakit / Izin' },
-              { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Jurnal Mengajar' },
+              { href: '/guru/dashboard', icon: 'dashboard', label: 'Dashboard' },
+              { href: '/guru/jadwal', icon: 'calendar', label: 'Jadwal Mengajar' },
+              { href: '/guru/penilaian-sejawat', icon: 'handshake', label: 'Penilaian Rekan Sejawat' },
+              { href: '/guru/materi', icon: 'folder', label: 'Materi Pembelajaran' },
+              { href: '/guru/izin-sakit', icon: 'heart', label: 'Pengajuan Sakit / Izin' },
+              { href: '/guru/riwayat-jurnal', icon: 'history', label: 'Riwayat Jurnal Mengajar' },
             ],
           },
           {
             label: 'Tugas Khusus',
             items: [
-              { href: '/guru/tugas-piket', icon: '👮', label: 'Tugas Piket Harian' },
+              { href: '/guru/tugas-piket', icon: 'badge', label: 'Tugas Piket Harian' },
             ],
           },
           {
             label: 'Perangkat & Penilaian',
             items: [
-              { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: 'Perangkat Pembelajaran' },
-              { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
-              { href: '/guru/nilai-akhir', icon: '📋', label: 'Kelola Nilai & Rapor' },
-              { href: '/guru/rapor-preview', icon: '📑', label: 'Rapor Preview' },
+              { href: '/guru/perangkat-pembelajaran', icon: 'compass', label: 'Perangkat Pembelajaran' },
+              { href: '/guru/bank-soal', icon: 'doc', label: 'Bank Soal & Ujian Live' },
+              { href: '/guru/nilai-akhir', icon: 'clipboard', label: 'Kelola Nilai & Rapor' },
+              { href: '/guru/rapor-preview', icon: 'filecheck', label: 'Rapor Preview' },
               ...(page.props.auth?.user?.can_monitor_curriculum ? [
-                { href: '/guru/monitoring-kurikulum', icon: '🎯', label: 'Monitoring Kurikulum' },
+                { href: '/guru/monitoring-kurikulum', icon: 'target', label: 'Monitoring Kurikulum' },
               ] : []),
             ],
           },
@@ -777,20 +780,20 @@ const resolvedNavigation = computed(() => {
       guruMenu.push({
         label: 'Wali Kelas',
         items: [
-          { href: '/walikelas/dashboard', icon: '🏠', label: 'Dashboard Kelas' },
-          { href: '/walikelas/monitoring-pembelajaran', icon: '🎯', label: 'Monitoring Pembelajaran & Nilai' },
-          { href: '/walikelas/perkembangan-giapapp', icon: '⚡', label: 'Perkembangan GiapApp' },
-          { href: '/walikelas/tugas', icon: '📂', label: 'Rekap Tugas Kelas' },
+          { href: '/walikelas/dashboard', icon: 'home', label: 'Dashboard Kelas' },
+          { href: '/walikelas/monitoring-pembelajaran', icon: 'target', label: 'Monitoring Pembelajaran & Nilai' },
+          { href: '/walikelas/perkembangan-giapapp', icon: 'bolt', label: 'Perkembangan GiapApp' },
+          { href: '/walikelas/tugas', icon: 'folder', label: 'Rekap Tugas Kelas' },
           {
             href: '/walikelas/absen-harian',
-            icon: '📋',
+            icon: 'clipboard',
             label: 'Absen Harian & Petugas',
             badge: page.props.auth?.user?.anomaly_count > 0 ? String(page.props.auth.user.anomaly_count) : null,
           },
-          { href: '/walikelas/jurnal', icon: '📓', label: 'Jurnal KBM Kelas' },
-          { href: '/walikelas/pembinaan', icon: '⚡', label: 'Pembinaan & SP Siswa' },
-          { href: '/walikelas/p5-assessment', icon: '🌱', label: 'Asesmen P5' },
-          { href: '/walikelas/reset-requests', icon: '🔑', label: 'Reset Password' },
+          { href: '/walikelas/jurnal', icon: 'journal', label: 'Jurnal KBM Kelas' },
+          { href: '/walikelas/pembinaan', icon: 'bolt', label: 'Pembinaan & SP Siswa' },
+          { href: '/walikelas/p5-assessment', icon: 'sprout', label: 'Asesmen P5' },
+          { href: '/walikelas/reset-requests', icon: 'key', label: 'Reset Password' },
         ],
       });
     }
@@ -801,24 +804,24 @@ const resolvedNavigation = computed(() => {
       {
         label: 'Akademik',
         items: [
-          { href: '/siswa/dashboard', icon: '🏠', label: 'Beranda' },
-          { href: '/siswa/tugas', icon: '🧭', label: 'Alur Belajar & Tugas' },
+          { href: '/siswa/dashboard', icon: 'home', label: 'Beranda' },
+          { href: '/siswa/tugas', icon: 'compass', label: 'Alur Belajar & Tugas' },
           ...(page.props.auth?.user?.is_petugas_absen ? [
-            { href: '/siswa/absen-harian', icon: '📋', label: 'Input Absen Kelas', badge: 'Petugas' },
+            { href: '/siswa/absen-harian', icon: 'clipboard', label: 'Input Absen Kelas', badge: 'Petugas' },
           ] : []),
-          { href: '/siswa/ujian-live', icon: '📝', label: 'Ujian Live', badge: 'Asesmen' },
+          { href: '/siswa/ujian-live', icon: 'doc', label: 'Ujian Live', badge: 'Asesmen' },
           ...(!simple ? [
-            { href: '/siswa/scan-qr', icon: '📷', label: 'Scan QR Presensi', badge: 'Live' },
-            { href: '/siswa/materi', icon: '📁', label: 'Materi Tambahan' },
-            { href: '/siswa/jadwal', icon: '📅', label: 'Jadwal Kelas' },
+            { href: '/siswa/scan-qr', icon: 'camera', label: 'Scan QR Presensi', badge: 'Live' },
+            { href: '/siswa/materi', icon: 'folder', label: 'Materi Tambahan' },
+            { href: '/siswa/jadwal', icon: 'calendar', label: 'Jadwal Kelas' },
           ] : []),
         ],
       },
       {
         label: 'Laporan',
         items: [
-          { href: '/siswa/nilai', icon: '📊', label: 'Nilai & Capaian' },
-          ...(!simple ? [{ href: '/siswa/kuesioner', icon: '📝', label: 'Evaluasi Pembelajaran' }] : []),
+          { href: '/siswa/nilai', icon: 'dashboard', label: 'Nilai & Capaian' },
+          ...(!simple ? [{ href: '/siswa/kuesioner', icon: 'doc', label: 'Evaluasi Pembelajaran' }] : []),
         ],
       },
     ];
@@ -1049,7 +1052,7 @@ const showToast = (msg, type = 'success') => {
 };
 
 const notifyLockedSidebar = () => {
-  showToast('🔒 Navigasi dikunci selama Sesi KBM aktif. Simpan atau akhiri sesi terlebih dahulu.', 'warning');
+  showToast('Navigasi dikunci selama Sesi KBM aktif. Simpan atau akhiri sesi terlebih dahulu.', 'warning');
 };
 
 // Listeners for global notifications
