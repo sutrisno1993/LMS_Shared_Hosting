@@ -194,6 +194,8 @@ Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->grou
     Route::get('/rapor', [\App\Http\Controllers\AdminConfigController::class, 'rapor'])->name('rapor');
     Route::get('/monitoring-pembelajaran', [\App\Http\Controllers\MonitoringPembelajaranController::class, 'adminIndex'])->name('monitoring-pembelajaran');
     Route::get('/monitoring-pembelajaran/export', [\App\Http\Controllers\MonitoringPembelajaranController::class, 'exportAdmin'])->name('monitoring-pembelajaran.export');
+    Route::get('/perkembangan-giapapp', [\App\Http\Controllers\PracticeReportController::class, 'adminIndex'])->name('giapapp.index');
+    Route::get('/perkembangan-giapapp/export', [\App\Http\Controllers\PracticeReportController::class, 'exportAdmin'])->name('giapapp.export');
     Route::get('/monitoring-nilai', [\App\Http\Controllers\AdminController::class, 'monitoringNilai'])->name('monitoring-nilai');
     Route::get('/kepatuhan-guru', [\App\Http\Controllers\AdminController::class, 'kepatuhanGuru'])->name('kepatuhan-guru');
     Route::get('/laporan-performa', [\App\Http\Controllers\AdminController::class, 'laporanPerforma'])->name('laporan-performa');
@@ -408,6 +410,8 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('walikelas')->name('walikela
     // Monitoring Pembelajaran & Nilai (Read-Only khusus Kelas Perwalian)
     Route::get('/monitoring-pembelajaran', [\App\Http\Controllers\MonitoringPembelajaranController::class, 'walikelasIndex'])->name('monitoring-pembelajaran');
     Route::get('/monitoring-pembelajaran/export', [\App\Http\Controllers\MonitoringPembelajaranController::class, 'exportWalikelas'])->name('monitoring-pembelajaran.export');
+    Route::get('/perkembangan-giapapp', [\App\Http\Controllers\PracticeReportController::class, 'walikelasIndex'])->name('giapapp.index');
+    Route::get('/perkembangan-giapapp/export', [\App\Http\Controllers\PracticeReportController::class, 'exportWalikelas'])->name('giapapp.export');
 
     // Tugas / Assignment (Rekap kelas perwalian)
     Route::prefix('tugas')->name('tugas.')->group(function () {

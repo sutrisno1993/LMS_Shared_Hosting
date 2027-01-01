@@ -12,6 +12,7 @@ Route::get('/v1/master-attendance', [App\Http\Controllers\Api\AttendanceSyncCont
 Route::post('/v1/sync-attendance', [App\Http\Controllers\Api\AttendanceSyncController::class, 'syncAttendance']);
 Route::post('/v1/sync-student-status', [App\Http\Controllers\Api\AttendanceSyncController::class, 'syncStudentStatus']);
 Route::post('/v1/sync-pembinaan', [App\Http\Controllers\Api\AttendanceSyncController::class, 'syncPembinaan']);
+Route::post('/v1/latihan-sync', [App\Http\Controllers\Api\GiapSyncController::class, 'syncLatihan']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/student/dashboard', [App\Http\Controllers\Api\StudentApiController::class, 'dashboard']);

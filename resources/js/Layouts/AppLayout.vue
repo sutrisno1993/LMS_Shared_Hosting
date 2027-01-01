@@ -699,6 +699,7 @@ const resolvedNavigation = computed(() => {
         label: 'Laporan',
         items: [
           { href: '/admin/monitoring-pembelajaran', icon: '🎯', label: 'Monitoring CP-TP & Nilai' },
+          { href: '/admin/perkembangan-giapapp', icon: '⚡', label: 'Perkembangan GiapApp' },
           { href: '/admin/laporan-performa', icon: '🏆', label: simple ? 'Rekap Mengajar & Honor' : 'Laporan Performa' },
           { href: '/admin/jurnal', icon: '📓', label: 'Jurnal Tatap Muka' },
           { href: '/admin/monitoring-nilai', icon: '📈', label: 'Monitoring Nilai' },
@@ -778,6 +779,7 @@ const resolvedNavigation = computed(() => {
         items: [
           { href: '/walikelas/dashboard', icon: '🏠', label: 'Dashboard Kelas' },
           { href: '/walikelas/monitoring-pembelajaran', icon: '🎯', label: 'Monitoring Pembelajaran & Nilai' },
+          { href: '/walikelas/perkembangan-giapapp', icon: '⚡', label: 'Perkembangan GiapApp' },
           { href: '/walikelas/tugas', icon: '📂', label: 'Rekap Tugas Kelas' },
           {
             href: '/walikelas/absen-harian',
