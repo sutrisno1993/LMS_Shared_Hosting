@@ -18,7 +18,7 @@ class TeacherLeaveApprovalTest extends TestCase
 {
     use DatabaseTransactions;
 
-    public function test_teacher_leave_request_and_curriculum_approval_updates_alpa_sessions_to_sakit(): void
+    public function test_teacher_leave_is_immediately_active_on_submit_and_stays_active_on_admin_approve(): void
     {
         Storage::fake('public');
         $today = now()->toDateString();
@@ -42,7 +42,7 @@ class TeacherLeaveApprovalTest extends TestCase
         $kelas = Clas::create(['nama_kelas' => 'XI LEAVE ' . uniqid(), 'shift_operasional' => 'PAGI', 'is_active' => true]);
         $mapel = Subject::create(['nama_mapel' => 'Fisika ' . uniqid(), 'kategori_mapel' => 'Umum', 'is_active' => true]);
 
-        // Sesi KBM hari ini yang terlanjur tercatat ALPA
+        // Sesi KBM hari ini yang masih PENDING / terlanjur ALPA
         $session = KbmSession::create([
             'tanggal' => $today,
             'id_kelas' => $kelas->id_kelas,
@@ -52,7 +52,7 @@ class TeacherLeaveApprovalTest extends TestCase
             'status_guru' => 'ALPA',
         ]);
 
-        // 1. Guru mengajukan SAKIT dengan foto bukti
+        // 1. Guru mengajukan SAKIT dengan foto bukti -> harus LANGSUNG AKTIF walau Admin belum approve
         $this->actingAs($userGuru)->post('/guru/izin-sakit', [
             'jenis' => 'SAKIT',
             'tanggal_mulai' => $today,
@@ -64,28 +64,30 @@ class TeacherLeaveApprovalTest extends TestCase
         $leave = TeacherLeaveRequest::where('id_guru', $guru->id_guru)->firstOrFail();
         $this->assertEquals('PENDING', $leave->status);
 
-        // Sebelum di-ACC, sesi masih ALPA
-        $this->assertEquals('ALPA', $session->fresh()->status_guru);
+        // Sebelum Admin ACC pun, teacher_attendances & sesi KBM sudah langsung aktif SAKIT / DISPENSASI
+        $this->assertDatabaseHas('teacher_attendances', [
+            'id_guru' => $guru->id_guru,
+            'tanggal' => $today,
+            'shift' => 'PAGI',
+            'status' => 'SAKIT',
+        ]);
+        $this->assertEquals('DISPENSASI', $session->fresh()->status_guru);
 
-        // 2. Admin Kurikulum ACC pengajuan
+        // 2. Admin Kurikulum meninjau & menyetujui permanen
         $this->actingAs($admin)->post("/admin/izin-guru/{$leave->id}/approve", [
             'catatan_kurikulum' => 'Semoga lekas sembuh',
         ])->assertSessionHas('success');
 
         $this->assertEquals('APPROVED', $leave->fresh()->status);
-
-        // teacher_attendances tercatat SAKIT
         $this->assertDatabaseHas('teacher_attendances', [
             'id_guru' => $guru->id_guru,
             'tanggal' => $today,
             'status' => 'SAKIT',
         ]);
-
-        // Sesi KBM yang tadinya ALPA otomatis berubah menjadi DISPENSASI (tidak lagi ALPA)!
         $this->assertEquals('DISPENSASI', $session->fresh()->status_guru);
     }
 
-    public function test_rejected_leave_does_not_change_attendance(): void
+    public function test_admin_can_cancel_active_leave_and_automatically_convert_attendance_and_kbm_to_alpa(): void
     {
         Storage::fake('public');
         $today = now()->toDateString();
@@ -96,26 +98,72 @@ class TeacherLeaveApprovalTest extends TestCase
             'password' => Hash::make('secret'),
             'role' => 'ADMIN',
         ]);
-        $guru = Teacher::create(['nama_guru' => 'Guru Izin Ditolak', 'shift_pagi' => true, 'is_active' => true]);
-
-        $leave = TeacherLeaveRequest::create([
+        $guru = Teacher::create(['nama_guru' => 'Guru Izin Dibatalkan', 'shift_pagi' => true, 'is_active' => true]);
+        $guruPengganti = Teacher::create(['nama_guru' => 'Guru Pengganti', 'shift_pagi' => true, 'is_active' => true]);
+        $userGuru = User::create([
+            'name' => $guru->nama_guru,
+            'email' => 'gl_rej_' . uniqid() . '@test.local',
+            'password' => Hash::make('secret'),
+            'role' => 'TEACHER',
             'id_guru' => $guru->id_guru,
+        ]);
+
+        $kelas = Clas::create(['nama_kelas' => 'X REJ ' . uniqid(), 'shift_operasional' => 'PAGI', 'is_active' => true]);
+        $mapel = Subject::create(['nama_mapel' => 'Kimia ' . uniqid(), 'kategori_mapel' => 'Umum', 'is_active' => true]);
+
+        $ownSession = KbmSession::create([
+            'tanggal' => $today,
+            'jam_ke' => 1,
+            'id_kelas' => $kelas->id_kelas,
+            'id_mapel' => $mapel->id_mapel,
+            'id_guru_terjadwal' => $guru->id_guru,
+            'status_sesi' => 'PENDING',
+            'status_guru' => 'PENDING',
+        ]);
+
+        // Sesi yang nyata sudah diisi oleh guru pengganti (HADIR) tidak boleh tertimpa menjadi ALPA
+        $invalSession = KbmSession::create([
+            'tanggal' => $today,
+            'jam_ke' => 2,
+            'id_kelas' => $kelas->id_kelas,
+            'id_mapel' => $mapel->id_mapel,
+            'id_guru_terjadwal' => $guru->id_guru,
+            'id_guru_aktual' => $guruPengganti->id_guru,
+            'status_sesi' => 'SELESAI',
+            'status_guru' => 'HADIR',
+        ]);
+
+        $this->actingAs($userGuru)->post('/guru/izin-sakit', [
             'jenis' => 'IZIN',
             'tanggal_mulai' => $today,
             'tanggal_selesai' => $today,
             'alasan' => 'Keperluan pribadi',
-            'foto_bukti' => '/storage/teacher-leaves/dummy.jpg',
-            'status' => 'PENDING',
-        ]);
+            'foto_bukti' => UploadedFile::fake()->image('bukti_izin.jpg'),
+        ])->assertSessionHas('success');
 
+        $leave = TeacherLeaveRequest::where('id_guru', $guru->id_guru)->firstOrFail();
+
+        // Sebelum dibatalkan Admin: sudah langsung aktif IZIN & DISPENSASI
+        $this->assertDatabaseHas('teacher_attendances', [
+            'id_guru' => $guru->id_guru,
+            'tanggal' => $today,
+            'status' => 'IZIN',
+        ]);
+        $this->assertEquals('DISPENSASI', $ownSession->fresh()->status_guru);
+
+        // Admin membatalkan izin karena bukti tidak valid -> otomatis jadi ALPA
         $this->actingAs($admin)->post("/admin/izin-guru/{$leave->id}/reject", [
             'catatan_kurikulum' => 'Bukti kurang jelas',
         ])->assertSessionHas('success');
 
         $this->assertEquals('REJECTED', $leave->fresh()->status);
-        $this->assertDatabaseMissing('teacher_attendances', [
+        $this->assertDatabaseHas('teacher_attendances', [
             'id_guru' => $guru->id_guru,
             'tanggal' => $today,
+            'shift' => 'PAGI',
+            'status' => 'ALPA',
         ]);
+        $this->assertEquals('ALPA', $ownSession->fresh()->status_guru);
+        $this->assertEquals('HADIR', $invalSession->fresh()->status_guru);
     }
 }

@@ -10,6 +10,7 @@ class TeacherAttendance extends Model
     use HasFactory;
 
     protected $table = 'teacher_attendances';
+    protected $primaryKey = 'id_attendance';
 
     protected $fillable = [
         'tanggal',

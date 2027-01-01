@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\KbmSession;
+use App\Models\Teacher;
 use App\Models\TeacherAttendance;
 use App\Models\TeacherLeaveRequest;
 use Carbon\Carbon;
@@ -50,17 +51,22 @@ class TeacherLeaveController extends Controller
 
         $path = $request->file('foto_bukti')->store('teacher-leaves', 'public');
 
-        TeacherLeaveRequest::create([
-            'id_guru' => Auth::user()->id_guru,
-            'jenis' => $validated['jenis'],
-            'tanggal_mulai' => $validated['tanggal_mulai'],
-            'tanggal_selesai' => $validated['tanggal_selesai'],
-            'alasan' => $validated['alasan'],
-            'foto_bukti' => '/storage/' . $path,
-            'status' => 'PENDING',
-        ]);
+        DB::transaction(function () use ($validated, $path) {
+            $leave = TeacherLeaveRequest::create([
+                'id_guru' => Auth::user()->id_guru,
+                'jenis' => $validated['jenis'],
+                'tanggal_mulai' => $validated['tanggal_mulai'],
+                'tanggal_selesai' => $validated['tanggal_selesai'],
+                'alasan' => $validated['alasan'],
+                'foto_bukti' => '/storage/' . $path,
+                'status' => 'PENDING',
+            ]);
 
-        return redirect()->back()->with('success', 'Pengajuan Sakit/Izin berhasil dikirim dan menunggu persetujuan Kurikulum.');
+            // Langsung aktifkan status SAKIT/IZIN pada kehadiran & KBM guru walau Admin belum meninjau
+            $this->applyLeaveAttendance($leave, "Aktif otomatis ({$leave->jenis} - menunggu tinjauan Admin): {$leave->alasan}");
+        });
+
+        return redirect()->back()->with('success', 'Pengajuan Sakit/Izin langsung aktif pada kehadiran Anda dan tercatat di riwayat untuk ditinjau Admin.');
     }
 
     public function adminIndex(Request $request)
@@ -101,7 +107,7 @@ class TeacherLeaveController extends Controller
     {
         $leave = TeacherLeaveRequest::findOrFail($id);
         if ($leave->status === 'APPROVED') {
-            return redirect()->back()->with('info', 'Pengajuan ini sudah disetujui sebelumnya.');
+            return redirect()->back()->with('info', 'Pengajuan ini sudah diverifikasi sebelumnya.');
         }
 
         $catatan = $request->input('catatan_kurikulum');
@@ -114,65 +120,130 @@ class TeacherLeaveController extends Controller
                 'approved_at' => now(),
             ]);
 
-            $cursor = Carbon::parse($leave->tanggal_mulai)->startOfDay();
-            $end = Carbon::parse($leave->tanggal_selesai)->startOfDay();
-
-            $teacher = \App\Models\Teacher::find($leave->id_guru);
-            $shifts = [];
-            if ($teacher?->shift_pagi) {
-                $shifts[] = 'PAGI';
-            }
-            if ($teacher?->shift_siang) {
-                $shifts[] = 'SIANG';
-            }
-            if (empty($shifts)) {
-                $shifts[] = 'PAGI';
-            }
-
-            while ($cursor->lte($end)) {
-                $tglStr = $cursor->toDateString();
-
-                // 1. Set kehadiran harian guru menjadi SAKIT / IZIN
-                foreach ($shifts as $sh) {
-                    TeacherAttendance::updateOrCreate(
-                        ['id_guru' => $leave->id_guru, 'tanggal' => $tglStr, 'shift' => $sh],
-                        [
-                            'status' => $leave->jenis,
-                            'keterangan' => "Disetujui Kurikulum: {$leave->alasan}",
-                            'dicatat_oleh' => Auth::id(),
-                        ]
-                    );
-                }
-
-                // 2. Ubah sesi KBM guru pada tanggal tsb yang masih ALPA / PENDING menjadi DISPENSASI (kbm_sessions.status_guru: PENDING/HADIR/TERLAMBAT/ALPA/DISPENSASI)
-                KbmSession::where('tanggal', $tglStr)
-                    ->where(function ($q) use ($leave) {
-                        $q->where('id_guru_terjadwal', $leave->id_guru)
-                            ->orWhere('id_guru_aktual', $leave->id_guru);
-                    })
-                    ->whereIn('status_guru', ['ALPA', 'PENDING'])
-                    ->update([
-                        'status_guru' => 'DISPENSASI',
-                        'materi_log' => "[{$leave->jenis} DISETUJUI KURIKULUM] {$leave->alasan}",
-                    ]);
-
-                $cursor->addDay();
-            }
+            $this->applyLeaveAttendance($leave, "Disetujui Kurikulum: {$leave->alasan}");
         });
 
-        return redirect()->back()->with('success', 'Pengajuan disetujui. Kehadiran harian & sesi KBM guru yang terlewat otomatis diperbarui.');
+        return redirect()->back()->with('success', 'Pengajuan diverifikasi & disetujui permanen oleh Kurikulum.');
     }
 
     public function reject(Request $request, int $id)
     {
         $leave = TeacherLeaveRequest::findOrFail($id);
-        $leave->update([
-            'status' => 'REJECTED',
-            'catatan_kurikulum' => $request->input('catatan_kurikulum', 'Ditolak oleh Kurikulum'),
-            'approved_by' => Auth::id(),
-            'approved_at' => now(),
-        ]);
+        if ($leave->status === 'REJECTED') {
+            return redirect()->back()->with('info', 'Pengajuan ini sudah dibatalkan sebelumnya.');
+        }
 
-        return redirect()->back()->with('success', 'Pengajuan Sakit/Izin guru telah ditolak.');
+        $catatan = $request->input('catatan_kurikulum') ?: 'Dibatalkan oleh Admin Kurikulum (otomatis menjadi ALPA)';
+
+        DB::transaction(function () use ($leave, $catatan) {
+            $leave->update([
+                'status' => 'REJECTED',
+                'catatan_kurikulum' => $catatan,
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+            ]);
+
+            $this->revertLeaveToAlpa($leave, $catatan);
+        });
+
+        return redirect()->back()->with('success', 'Pengajuan Sakit/Izin dibatalkan. Kehadiran & sesi KBM guru pada tanggal terkait otomatis diubah menjadi ALPA.');
+    }
+
+    /**
+     * Tentukan daftar shift aktif milik guru (PAGI / SIANG).
+     *
+     * @return string[]
+     */
+    private function resolveTeacherShifts(int $idGuru): array
+    {
+        $teacher = Teacher::find($idGuru);
+        $shifts = [];
+        if ($teacher?->shift_pagi) {
+            $shifts[] = 'PAGI';
+        }
+        if ($teacher?->shift_siang) {
+            $shifts[] = 'SIANG';
+        }
+
+        return empty($shifts) ? ['PAGI'] : $shifts;
+    }
+
+    /**
+     * Terapkan status SAKIT/IZIN pada kehadiran harian & DISPENSASI pada sesi KBM guru.
+     */
+    private function applyLeaveAttendance(TeacherLeaveRequest $leave, string $keterangan): void
+    {
+        $cursor = Carbon::parse($leave->tanggal_mulai)->startOfDay();
+        $end = Carbon::parse($leave->tanggal_selesai)->startOfDay();
+        $shifts = $this->resolveTeacherShifts((int) $leave->id_guru);
+        $logPrefix = $leave->status === 'APPROVED'
+            ? "[{$leave->jenis} DISETUJUI KURIKULUM]"
+            : "[{$leave->jenis} AKTIF SEMENTARA]";
+
+        while ($cursor->lte($end)) {
+            $tglStr = $cursor->toDateString();
+
+            foreach ($shifts as $sh) {
+                TeacherAttendance::updateOrCreate(
+                    ['id_guru' => $leave->id_guru, 'tanggal' => $tglStr, 'shift' => $sh],
+                    [
+                        'status' => $leave->jenis,
+                        'keterangan_jam' => $keterangan,
+                    ]
+                );
+            }
+
+            KbmSession::where('tanggal', $tglStr)
+                ->where(function ($q) use ($leave) {
+                    $q->where('id_guru_terjadwal', $leave->id_guru)
+                        ->orWhere('id_guru_aktual', $leave->id_guru);
+                })
+                ->whereIn('status_guru', ['ALPA', 'PENDING', 'DISPENSASI'])
+                ->update([
+                    'status_guru' => 'DISPENSASI',
+                    'materi_log' => "{$logPrefix} {$leave->alasan}",
+                ]);
+
+            $cursor->addDay();
+        }
+    }
+
+    /**
+     * Batalkan efek izin/sakit pada kehadiran & sesi KBM guru sehingga otomatis menjadi ALPA.
+     */
+    private function revertLeaveToAlpa(TeacherLeaveRequest $leave, string $catatan): void
+    {
+        $cursor = Carbon::parse($leave->tanggal_mulai)->startOfDay();
+        $end = Carbon::parse($leave->tanggal_selesai)->startOfDay();
+        $shifts = $this->resolveTeacherShifts((int) $leave->id_guru);
+
+        while ($cursor->lte($end)) {
+            $tglStr = $cursor->toDateString();
+
+            foreach ($shifts as $sh) {
+                TeacherAttendance::updateOrCreate(
+                    ['id_guru' => $leave->id_guru, 'tanggal' => $tglStr, 'shift' => $sh],
+                    [
+                        'status' => 'ALPA',
+                        'keterangan_jam' => "Izin/Sakit dibatalkan Kurikulum: {$catatan}",
+                    ]
+                );
+            }
+
+            // Kembalikan sesi KBM yang tadinya DISPENSASI/PENDING ke ALPA (jangan timpa jika ada guru inval yang nyata hadir)
+            KbmSession::where('tanggal', $tglStr)
+                ->where('id_guru_terjadwal', $leave->id_guru)
+                ->where(function ($q) use ($leave) {
+                    $q->whereNull('id_guru_aktual')
+                        ->orWhere('id_guru_aktual', $leave->id_guru);
+                })
+                ->whereIn('status_guru', ['DISPENSASI', 'PENDING'])
+                ->update([
+                    'status_guru' => 'ALPA',
+                    'materi_log' => "[{$leave->jenis} DIBATALKAN → ALPA] {$catatan}",
+                ]);
+
+            $cursor->addDay();
+        }
     }
 }
