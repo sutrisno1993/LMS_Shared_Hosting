@@ -228,4 +228,35 @@ class GuruUxAndNotificationTest extends TestCase
 
         $this->assertNotNull($userGuru->fresh()->password_changed_at);
     }
+
+    public function test_admin_giapapp_big_progress_dashboard_and_admin_summary_work(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Giap Test',
+            'email' => 'admin_giap_' . uniqid() . '@test.local',
+            'password' => Hash::make('secret123'),
+            'role' => 'ADMIN',
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/perkembangan-giapapp')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Monitoring/PerkembanganGiapApp')
+                ->where('mode', 'admin')
+                ->has('categoryBreakdown', 5)
+                ->has('shiftBreakdown', 2)
+                ->has('dailyActivity', 14)
+                ->has('highlights')
+            );
+
+        $this->actingAs($admin)
+            ->get('/admin/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard')
+                ->has('giapSummary.total_siswa')
+                ->has('giapSummary.total_sesi')
+            );
+    }
 }

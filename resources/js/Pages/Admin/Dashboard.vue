@@ -29,6 +29,33 @@
       </div>
     </div>
 
+    <!-- RINGKASAN PROGRES GIAPAPP SEKOLAH -->
+    <div
+      v-if="giapSummary"
+      class="rounded-2xl border border-slate-200 p-4 sm:p-5 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      style="background: var(--card)"
+    >
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 text-xs font-bold">GiapApp</span>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">Monitoring Progres Latihan Literasi &amp; Numerasi Siswa</h3>
+        </div>
+        <p class="text-sm text-slate-600 tabular-nums">
+          <strong class="text-slate-900">{{ giapSummary.siswa_aktif }}</strong> dari {{ giapSummary.total_siswa }} siswa sudah berlatih
+          ({{ giapSummary.total_siswa > 0 ? Math.round((giapSummary.siswa_aktif / giapSummary.total_siswa) * 100) : 0 }}%)
+          • <strong class="text-indigo-600">{{ giapSummary.total_sesi }}</strong> sesi selesai
+          • <strong class="text-emerald-600">{{ giapSummary.total_lulus }}</strong> lulus
+          • Rata-rata skor <strong class="text-slate-900">{{ giapSummary.rata_skor }}</strong>
+        </p>
+      </div>
+      <Link
+        href="/admin/perkembangan-giapapp"
+        class="min-h-[44px] px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+      >
+        <span>Buka Dashboard Progres GiapApp</span>
+      </Link>
+    </div>
+
     <!-- PANDUAN LANGKAH PENGISIAN DATA MASTER (STEP 1-6) -->
     <div v-if="masterSetupChecklist && masterSetupChecklist.length > 0" class="rounded-2xl border border-slate-200 p-4 mb-5" style="background: var(--card)">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -780,6 +807,7 @@ const props = defineProps({
   subjectMonitoring: { type: Array, default: () => [] },
   academicYear: { type: String, default: '2026/2027' },
   activeSemester: { type: String, default: 'GANJIL' },
+  giapSummary: { type: Object, default: null },
 });
 
 const monTingkat = ref('');

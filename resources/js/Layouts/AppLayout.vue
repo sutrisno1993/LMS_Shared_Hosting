@@ -46,20 +46,26 @@
     <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
       <!-- Mobile-only status widgets -->
       <div class="flex flex-col gap-2.5 px-2 pb-4 mb-4 border-b border-slate-200 md:hidden">
-        <!-- Current JP Widget / Mode Badge -->
-        <div v-if="isSimpleMode" class="flex flex-col gap-1 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2.5 rounded-xl text-emerald-700">
-          <div class="flex items-center gap-2">
-            <span class="text-amber-500 inline-flex items-center"><NavIcon name="bolt" :size="15" /></span>
-            <span class="text-xs font-bold leading-none tracking-tight">Mode Sederhana</span>
+        <!-- Mode Badge hanya untuk Admin -->
+        <template v-if="$page.props.auth?.user?.role === 'ADMIN'">
+          <div v-if="isSimpleMode" class="flex flex-col gap-1 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2.5 rounded-xl text-emerald-700">
+            <div class="flex items-center gap-2">
+              <span class="text-amber-500 inline-flex items-center"><NavIcon name="bolt" :size="15" /></span>
+              <span class="text-xs font-bold leading-none tracking-tight">Mode Sederhana</span>
+            </div>
+            <span class="text-[11px] text-slate-600 leading-snug">Tampilan ringkas untuk guru (tanpa jadwal jam tetap; berbeda dengan Mode Pro).</span>
           </div>
-          <span class="text-[11px] text-slate-600 leading-snug">Tampilan ringkas untuk guru (tanpa jadwal jam tetap; berbeda dengan Mode Pro).</span>
-        </div>
-        <div v-else class="flex flex-col gap-1 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2.5 rounded-xl text-emerald-700">
-          <div class="flex items-center gap-2">
-            <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
-            <span class="text-xs font-bold leading-none tracking-tight">Mode Pro • {{ currentJpText }}</span>
+          <div v-else class="flex flex-col gap-1 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2.5 rounded-xl text-emerald-700">
+            <div class="flex items-center gap-2">
+              <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
+              <span class="text-xs font-bold leading-none tracking-tight">Mode Pro • {{ currentJpText }}</span>
+            </div>
+            <span class="text-[11px] text-slate-600 leading-snug">Menggunakan jadwal jam pelajaran tetap &amp; check-in (lawannya Mode Sederhana).</span>
           </div>
-          <span class="text-[11px] text-slate-600 leading-snug">Menggunakan jadwal jam pelajaran tetap &amp; check-in (lawannya Mode Sederhana).</span>
+        </template>
+        <div v-else-if="!isSimpleMode" class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl text-emerald-700">
+          <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
+          <span class="text-xs font-bold leading-none tracking-tight">{{ currentJpText }}</span>
         </div>
 
         <!-- Jam Server Widget (Clickable if in local environment to override time) -->
@@ -205,8 +211,8 @@
         <p class="text-xs text-slate-500 truncate">{{ subtitle }}</p>
       </div>
       <div class="ml-auto flex items-center gap-2 md:gap-3">
-        <!-- Current JP Widget / Mode Badge with Beginner Explanation -->
-        <div class="relative hidden md:block">
+        <!-- Mode Badge hanya tampil di Admin; non-admin di Pro Mode hanya melihat jam KBM aktif -->
+        <div v-if="$page.props.auth?.user?.role === 'ADMIN'" class="relative hidden md:block">
           <button
             v-if="isSimpleMode"
             type="button"
@@ -226,7 +232,7 @@
             type="button"
             @click="showModeHelp = !showModeHelp; showNotificationPanel = false"
             class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/25 hover:bg-emerald-500/15 px-3 py-1.5 min-h-[44px] rounded-xl text-left transition-colors cursor-pointer"
-            title="Mode Pro: Jadwal jam pelajaran tetap & check-in aktif. Klik untuk detail."
+            title="Mode Pro / Expert: Jadwal jam pelajaran tetap & check-in aktif. Klik untuk detail."
           >
             <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
             <div class="flex flex-col justify-center">
@@ -247,12 +253,19 @@
               </button>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-              <strong class="text-slate-900">Mode Sederhana:</strong> tampilan ringkas untuk guru — Anda bebas memilih kelas &amp; mata pelajaran lalu mulai mengajar kapan saja tanpa terikat jam pelajaran.
+              <strong class="text-slate-900">Mode Sederhana:</strong> tampilan ringkas untuk guru — guru bebas memilih kelas &amp; mata pelajaran lalu mulai mengajar kapan saja tanpa terikat jam pelajaran.
             </p>
             <p class="text-xs text-slate-600 leading-relaxed">
-              <strong class="text-slate-900">Mode Pro:</strong> menggunakan jadwal mingguan tetap, batas waktu check-in tiap jam pelajaran, dan piket terjadwal. Pengaturan mode diatur oleh Admin Kurikulum.
+              <strong class="text-slate-900">Mode Pro (Expert):</strong> menggunakan jadwal mingguan tetap, batas waktu check-in tiap jam pelajaran, dan piket terjadwal.
             </p>
           </div>
+        </div>
+        <div
+          v-else-if="!isSimpleMode"
+          class="hidden md:flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 min-h-[44px] rounded-xl text-emerald-700"
+        >
+          <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
+          <span class="text-xs font-bold leading-none tracking-tight">{{ currentJpText }}</span>
         </div>
 
         <!-- Jam Server Widget (Clickable if in local environment to override time) -->

@@ -232,6 +232,27 @@ class AdminController extends Controller
         $subjectMonitoring = app(\App\Services\CpTpLearningService::class)
             ->getSubjectCompletionSummary($academicYear, $activeSemester);
 
+        $giapSummary = [
+            'total_siswa' => 0,
+            'siswa_aktif' => 0,
+            'total_sesi' => 0,
+            'total_lulus' => 0,
+            'rata_skor' => 0,
+            'total_pelanggaran' => 0,
+        ];
+        try {
+            $giapSummary = [
+                'total_siswa' => \App\Models\Student::count(),
+                'siswa_aktif' => \App\Models\StudentPracticeSession::distinct('id_siswa')->count('id_siswa'),
+                'total_sesi' => \App\Models\StudentPracticeSession::count(),
+                'total_lulus' => \App\Models\StudentPracticeSession::where('status', 'LULUS')->count(),
+                'rata_skor' => round((float) (\App\Models\StudentPracticeSession::avg('skor') ?? 0), 1),
+                'total_pelanggaran' => (int) \App\Models\StudentPracticeSession::sum('pelanggaran_count'),
+            ];
+        } catch (\Throwable $e) {
+            // Keep safe fallback if migration not yet run
+        }
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => $stats,
             'live_kbm' => $liveKbm,
@@ -252,6 +273,7 @@ class AdminController extends Controller
             'subjectMonitoring' => $subjectMonitoring,
             'academicYear' => $academicYear,
             'activeSemester' => $activeSemester,
+            'giapSummary' => $giapSummary,
         ]);
     }
 
