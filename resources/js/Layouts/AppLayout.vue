@@ -27,8 +27,8 @@
           <div class="text-xs text-slate-500">{{ roleLabel }}</div>
         </div>
       </div>
-      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 hover:text-slate-900 transition-colors" title="Minimize Sidebar">
-        <NavIcon name="chevron-left" :size="15" />
+      <button @click="toggleSidebar" class="hidden md:flex w-9 h-9 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200/70 text-slate-600 hover:text-slate-900 items-center justify-center transition-colors cursor-pointer" title="Kecilkan Sidebar" aria-label="Kecilkan Sidebar">
+        <NavIcon name="chevron-left" :size="18" />
       </button>
     </div>
     <div v-else class="flex flex-col items-center gap-3 py-6 border-b border-slate-200">
@@ -37,8 +37,8 @@
         alt="Logo SMK 11 Maret"
         class="w-10 h-10 object-contain flex-shrink-0"
       />
-      <button @click="toggleSidebar" class="hidden md:flex p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 hover:text-slate-900 transition-colors" title="Maximize Sidebar">
-        <NavIcon name="chevron-right" :size="15" />
+      <button @click="toggleSidebar" class="hidden md:flex w-9 h-9 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200/70 text-slate-600 hover:text-slate-900 items-center justify-center transition-colors cursor-pointer" title="Perbesar Sidebar" aria-label="Perbesar Sidebar">
+        <NavIcon name="chevron-right" :size="18" />
       </button>
     </div>
 
@@ -118,10 +118,19 @@
           v-if="showDetails"
           type="button"
           @click="toggleSection(section.label)"
-          class="w-full flex items-center justify-between px-2 pt-4 pb-1.5 text-[10px] font-semibold text-slate-600 hover:text-slate-900 uppercase tracking-widest cursor-pointer"
+          :aria-expanded="!collapsedSections[section.label]"
+          title="Klik untuk buka atau tutup daftar menu"
+          class="w-full min-h-[38px] mt-2 px-2.5 py-1.5 rounded-xl flex items-center justify-between text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 uppercase tracking-wider transition-colors cursor-pointer"
         >
           <span>{{ section.label }}</span>
-          <span class="text-[10px] transition-transform" :class="{ '-rotate-90': collapsedSections[section.label] }">▾</span>
+          <span class="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
+            <NavIcon
+              name="chevron-right"
+              :size="15"
+              class="transition-transform duration-150"
+              :class="{ 'rotate-90': !collapsedSections[section.label] }"
+            />
+          </span>
         </button>
         <template v-if="!showDetails || !collapsedSections[section.label]">
         <button
