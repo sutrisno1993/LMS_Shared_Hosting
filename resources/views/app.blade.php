@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'LMS SMK 11 Maret') }}</title>
+        <title inertia>{{ config('app.name') && strtolower(config('app.name')) !== 'laravel' ? config('app.name') : 'LMS SMK 11 Maret' }}</title>
 
         <!-- Favicon & App Icon -->
         <link rel="icon" type="image/x-icon" href="/favicon.ico">

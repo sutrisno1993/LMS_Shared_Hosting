@@ -47,19 +47,19 @@
       <!-- Mobile-only status widgets -->
       <div class="flex flex-col gap-2.5 px-2 pb-4 mb-4 border-b border-slate-200 md:hidden">
         <!-- Current JP Widget / Mode Badge -->
-        <div v-if="isSimpleMode" class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl text-emerald-400">
-          <span class="text-amber-500 inline-flex items-center"><NavIcon name="bolt" :size="15" /></span>
-          <div class="flex flex-col justify-center">
-            <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Mode Sistem</span>
-            <span class="text-xs font-bold leading-none tracking-tight">Mode Sederhana (Fleksibel)</span>
+        <div v-if="isSimpleMode" class="flex flex-col gap-1 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2.5 rounded-xl text-emerald-700">
+          <div class="flex items-center gap-2">
+            <span class="text-amber-500 inline-flex items-center"><NavIcon name="bolt" :size="15" /></span>
+            <span class="text-xs font-bold leading-none tracking-tight">Mode Sederhana</span>
           </div>
+          <span class="text-[11px] text-slate-600 leading-snug">Tampilan ringkas untuk guru (tanpa jadwal jam tetap; berbeda dengan Mode Pro).</span>
         </div>
-        <div v-else class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-xl text-emerald-400">
-          <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
-          <div class="flex flex-col justify-center">
-            <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Status Saat Ini</span>
-            <span class="text-xs font-bold leading-none tracking-tight">{{ currentJpText }}</span>
+        <div v-else class="flex flex-col gap-1 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2.5 rounded-xl text-emerald-700">
+          <div class="flex items-center gap-2">
+            <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
+            <span class="text-xs font-bold leading-none tracking-tight">Mode Pro • {{ currentJpText }}</span>
           </div>
+          <span class="text-[11px] text-slate-600 leading-snug">Menggunakan jadwal jam pelajaran tetap &amp; check-in (lawannya Mode Sederhana).</span>
         </div>
 
         <!-- Jam Server Widget (Clickable if in local environment to override time) -->
@@ -194,29 +194,64 @@
       <!-- Hamburger menu toggle -->
       <button 
         @click="mobileSidebarOpen = !mobileSidebarOpen" 
-        class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-        title="Toggle Menu"
+        class="md:hidden min-w-[44px] min-h-[44px] p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors inline-flex items-center justify-center"
+        title="Buka Menu"
+        aria-label="Buka Menu"
       >
         <NavIcon name="menu" :size="18" />
       </button>
       <div class="min-w-0 flex-1 md:flex-initial">
         <h1 class="text-sm md:text-base font-bold text-slate-900 truncate">{{ title }}</h1>
-        <p class="text-[10px] md:text-xs text-slate-500 truncate">{{ subtitle }}</p>
+        <p class="text-xs text-slate-500 truncate">{{ subtitle }}</p>
       </div>
       <div class="ml-auto flex items-center gap-2 md:gap-3">
-        <!-- Current JP Widget / Mode Badge -->
-        <div v-if="isSimpleMode" class="hidden md:flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl shadow-inner text-emerald-400">
-          <span class="text-amber-500 inline-flex items-center"><NavIcon name="bolt" :size="14" /></span>
-          <div class="flex flex-col justify-center">
-            <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Mode Sistem</span>
-            <span class="text-xs font-bold leading-none tracking-tight">Mode Sederhana</span>
-          </div>
-        </div>
-        <div v-else class="hidden md:flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl shadow-inner text-emerald-400">
-          <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
-          <div class="flex flex-col justify-center">
-            <span class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Status Saat Ini</span>
-            <span class="text-xs font-bold leading-none tracking-tight">{{ currentJpText }}</span>
+        <!-- Current JP Widget / Mode Badge with Beginner Explanation -->
+        <div class="relative hidden md:block">
+          <button
+            v-if="isSimpleMode"
+            type="button"
+            @click="showModeHelp = !showModeHelp; showNotificationPanel = false"
+            class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 hover:bg-emerald-500/15 px-3 py-1.5 min-h-[44px] rounded-xl text-left transition-colors cursor-pointer"
+            title="Mode Sederhana: Tampilan ringkas untuk guru. Klik untuk detail."
+          >
+            <span class="text-amber-500 inline-flex items-center"><NavIcon name="bolt" :size="14" /></span>
+            <div class="flex flex-col justify-center">
+              <span class="text-xs font-bold text-emerald-700 leading-tight">Mode Sederhana</span>
+              <span class="text-[11px] text-slate-600 leading-tight">Tampilan ringkas untuk guru</span>
+            </div>
+            <NavIcon name="info" :size="14" class="text-slate-500 ml-0.5" />
+          </button>
+          <button
+            v-else
+            type="button"
+            @click="showModeHelp = !showModeHelp; showNotificationPanel = false"
+            class="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/25 hover:bg-emerald-500/15 px-3 py-1.5 min-h-[44px] rounded-xl text-left transition-colors cursor-pointer"
+            title="Mode Pro: Jadwal jam pelajaran tetap & check-in aktif. Klik untuk detail."
+          >
+            <span class="text-emerald-500 inline-flex items-center"><NavIcon name="calendar" :size="15" /></span>
+            <div class="flex flex-col justify-center">
+              <span class="text-xs font-bold text-emerald-700 leading-tight">Mode Pro • {{ currentJpText }}</span>
+              <span class="text-[11px] text-slate-600 leading-tight">Jadwal jam tetap &amp; check-in</span>
+            </div>
+            <NavIcon name="info" :size="14" class="text-slate-500 ml-0.5" />
+          </button>
+
+          <div
+            v-if="showModeHelp"
+            class="absolute right-0 mt-2 w-80 rounded-2xl border border-slate-200 bg-[#ffffff] p-4 shadow-xl z-50 text-sm space-y-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-900">Tentang Mode Sistem</span>
+              <button type="button" @click="showModeHelp = false" class="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Tutup">
+                <NavIcon name="x" :size="14" />
+              </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <strong class="text-slate-900">Mode Sederhana:</strong> tampilan ringkas untuk guru — Anda bebas memilih kelas &amp; mata pelajaran lalu mulai mengajar kapan saja tanpa terikat jam pelajaran.
+            </p>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <strong class="text-slate-900">Mode Pro:</strong> menggunakan jadwal mingguan tetap, batas waktu check-in tiap jam pelajaran, dan piket terjadwal. Pengaturan mode diatur oleh Admin Kurikulum.
+            </p>
           </div>
         </div>
 
@@ -256,10 +291,65 @@
           <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
           Live
         </div>
-        <button class="hidden sm:flex relative w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
-          <NavIcon name="bell" :size="16" />
-          <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full"></span>
-        </button>
+        <!-- Topbar Urgent Notification Bell -->
+        <div class="relative">
+          <button
+            type="button"
+            @click="showNotificationPanel = !showNotificationPanel; showModeHelp = false"
+            class="relative min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            :title="teacherNotifications.length > 0 ? `${teacherNotifications.length} hal perlu tindakan` : 'Notifikasi'"
+            aria-label="Notifikasi"
+          >
+            <NavIcon name="bell" :size="18" />
+            <span
+              v-if="teacherNotifications.length > 0"
+              class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold flex items-center justify-center tabular-nums"
+            >
+              {{ teacherNotifications.length > 9 ? '9+' : teacherNotifications.length }}
+            </span>
+          </button>
+
+          <div
+            v-if="showNotificationPanel"
+            class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-[#ffffff] shadow-2xl z-50 overflow-hidden"
+          >
+            <div class="px-4 py-3 border-b border-slate-200 bg-slate-100 flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-900">Perlu Tindakan Anda</span>
+              <button type="button" @click="showNotificationPanel = false" class="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Tutup Notifikasi">
+                <NavIcon name="x" :size="14" />
+              </button>
+            </div>
+            <div v-if="teacherNotifications.length === 0" class="p-5 text-center text-sm text-slate-600">
+              Semua sudah beres. Belum ada tugas atau materi mendesak saat ini.
+            </div>
+            <div v-else class="max-h-96 overflow-y-auto divide-y divide-slate-200">
+              <Link
+                v-for="notif in teacherNotifications"
+                :key="notif.id"
+                :href="notif.href"
+                @click="showNotificationPanel = false"
+                class="block p-3.5 hover:bg-slate-100 transition-colors"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-slate-900 leading-snug">{{ notif.title }}</div>
+                    <div class="text-xs text-slate-600 mt-0.5 leading-snug">{{ notif.description }}</div>
+                  </div>
+                  <span
+                    class="shrink-0 px-2 py-1 rounded-lg text-[11px] font-bold"
+                    :class="notif.severity === 'urgent'
+                      ? 'bg-amber-500/15 text-amber-700'
+                      : notif.severity === 'warning'
+                        ? 'bg-amber-500/10 text-amber-700'
+                        : 'bg-indigo-500/10 text-indigo-600'"
+                  >
+                    {{ notif.cta }}
+                  </span>
+                </div>
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -298,31 +388,31 @@
         </div>
       </div>
 
-      <!-- Warning Keras Guru/Siswa: Belum Mengganti Password Default -->
+      <!-- Pengingat Tenang: Masih Memakai Password Bawaan -->
       <div
         v-if="$page.props.auth?.user?.must_change_password"
-        class="mb-5 rounded-2xl border-2 border-rose-500/60 bg-rose-500/15 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md"
+        class="mb-5 rounded-2xl border border-amber-400/60 bg-amber-500/10 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
-        <div class="text-xs text-slate-900">
-          <div class="font-black text-rose-600 flex items-center gap-1.5 text-sm">
-            <NavIcon name="alert" :size="15" />
-            <span>PERINGATAN KEAMANAN: Segera Ganti Password Anda!</span>
+        <div class="text-sm text-slate-900">
+          <div class="font-bold text-amber-700 flex items-center gap-2">
+            <NavIcon name="alert" :size="16" />
+            <span>Password Anda Masih Bawaan</span>
           </div>
-          <p class="mt-1 text-slate-800 font-medium">
+          <p class="mt-1 text-sm text-slate-700">
             <template v-if="$page.props.auth?.user?.role === 'STUDENT'">
-              Akun Anda saat ini masih memakai <strong>NISN / NIS sebagai password default</strong>. Siapa pun yang mengetahui NISN/NIS Anda dapat masuk ke akun Anda.
+              Password Anda masih bawaan (NISN / NIS). Ganti sekarang agar akun aman.
             </template>
             <template v-else>
-              Akun Anda saat ini masih memakai <strong>Nomor HP sebagai password default</strong>. Siapa pun yang mengetahui nomor HP Anda dapat masuk dan mengubah nilai/absensi atas nama Anda.
+              Password Anda masih bawaan (nomor HP). Ganti sekarang agar akun aman.
             </template>
           </p>
         </div>
         <button
           type="button"
           @click="openChangePasswordModal"
-          class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-500/25 shrink-0 cursor-pointer"
+          class="min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0 cursor-pointer transition-colors"
         >
-          Ganti Password Sekarang
+          Ganti Password
         </button>
       </div>
 
@@ -600,6 +690,9 @@ const props = defineProps({
 
 const page = usePage();
 const isSimpleMode = computed(() => !!(page.props.app?.settings?.simple_mode || page.props.app?.settings?.operation_mode === 'SIMPLE'));
+const teacherNotifications = computed(() => page.props.auth?.notifications || []);
+const showNotificationPanel = ref(false);
+const showModeHelp = ref(false);
 const semesterBannerDismissed = ref(false);
 const isSwitchingSemester = ref(false);
 const showAdminSemesterReminder = computed(() => {
@@ -729,18 +822,23 @@ const resolvedNavigation = computed(() => {
     const guruMenu = simple
       ? [
           {
-            label: 'Mengajar & Penilaian',
+            label: 'Mengajar',
             items: [
               { href: '/guru/dashboard', icon: 'dashboard', label: 'Mengajar Hari Ini' },
               { href: '/guru/perangkat-pembelajaran', icon: 'compass', label: 'Materi & Tugas' },
-              { href: '/guru/nilai-akhir', icon: 'clipboard', label: 'Nilai & Rapor' },
+              { href: '/guru/riwayat-jurnal', icon: 'history', label: 'Riwayat Mengajar' },
             ],
           },
           {
-            label: 'Administrasi & Soal',
+            label: 'Penilaian',
             items: [
+              { href: '/guru/nilai-akhir', icon: 'clipboard', label: 'Nilai & Rapor' },
               { href: '/guru/bank-soal', icon: 'doc', label: 'Bank Soal & Ujian Live' },
-              { href: '/guru/riwayat-jurnal', icon: 'history', label: 'Riwayat Mengajar' },
+            ],
+          },
+          {
+            label: 'Lainnya',
+            items: [
               { href: '/guru/izin-sakit', icon: 'heart', label: 'Pengajuan Sakit / Izin' },
               ...(page.props.auth?.user?.can_monitor_curriculum ? [
                 { href: '/guru/monitoring-kurikulum', icon: 'target', label: 'Monitoring Kurikulum' },
@@ -843,9 +941,11 @@ const showDetails = computed(() => {
 const serverTime = ref(new Date());
 let timer = null;
 
-// Close sidebar on mobile when navigating
+// Close sidebar and topbar popovers when navigating
 watch(() => page.url, () => {
   mobileSidebarOpen.value = false;
+  showNotificationPanel.value = false;
+  showModeHelp.value = false;
 });
 
 let timePollInterval = null;

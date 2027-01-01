@@ -2,612 +2,824 @@
   <Head title="Dashboard Guru" />
 
   <AppLayout
-    title="Dashboard"
+    title="Mengajar Hari Ini"
     :subtitle="`Selamat ${greeting}, ${$page.props.auth?.user?.name}`"
-    :navigation="navigation"
   >
     <template #topbar-actions>
-      <span class="text-xs text-slate-500 font-mono">
-        🕐 {{ currentTime }}
+      <span class="hidden sm:inline-flex items-center gap-1.5 text-sm text-slate-600 font-mono tabular-nums">
+        <NavIcon name="clock" :size="15" class="text-indigo-500" />
+        {{ currentTime }}
       </span>
     </template>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-      <!-- LEFT: Mode Sederhana (On-Demand) ATAU Mode Pro (Jadwal Hari Ini) (2/3) -->
-      <div v-if="isSimpleMode" class="col-span-1 lg:col-span-2 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Kelas &amp; Mata Pelajaran Saya</h2>
-            <p class="text-xs text-slate-500">{{ todayLabel }} • Bebas waktu (maks. 1 sesi per kelas &amp; mapel per hari)</p>
+    <div class="space-y-6 max-w-6xl">
+      <!-- 1. SATU AKSI UTAMA PALING ATAS -->
+      <section
+        class="rounded-2xl border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        style="background: var(--card)"
+      >
+        <div class="space-y-1 min-w-0">
+          <div class="text-sm font-semibold text-indigo-600 flex items-center gap-2">
+            <NavIcon name="calendar" :size="16" />
+            <span>{{ todayLabel }}</span>
           </div>
-          <div class="flex items-center gap-2.5">
-            <a v-if="isPiketToday" href="/guru/tugas-piket" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 transition-all shadow-md">
-              👮 Tugas Piket Hari Ini
-            </a>
-            <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-              ⚡ {{ (simpleAllocations || []).length }} Kelas Diampu
-            </span>
-          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+            <template v-if="primaryActiveSession">
+              Anda punya sesi kelas yang sedang berjalan
+            </template>
+            <template v-else-if="isSimpleMode">
+              Siap mulai mengajar hari ini?
+            </template>
+            <template v-else>
+              Pantau dan mulai jadwal mengajar hari ini
+            </template>
+          </h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <template v-if="primaryActiveSession">
+              {{ primaryActiveSession.nama_mapel }} — {{ primaryActiveSession.nama_kelas }} (dimulai pukul {{ primaryActiveSession.waktu_mulai }}).
+            </template>
+            <template v-else-if="isSimpleMode">
+              Pilih kelas dan mata pelajaran Anda di bawah, lalu buka sesi absensi dan jurnal KBM.
+            </template>
+            <template v-else>
+              {{ jadwalList.length }} sesi terjadwal hari ini. Mulai sesi saat jam pelajaran Anda tiba.
+            </template>
+          </p>
         </div>
 
-        <!-- Sesi Aktif Hari Ini (1 Klik Lanjutkan Mengajar) -->
-        <div v-if="activeSessionsToday && activeSessionsToday.length > 0" class="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-2.5">
-          <div class="text-xs font-black uppercase tracking-wider text-emerald-500 flex items-center gap-2">
-            <span>🟢</span> Sesi Mengajar Sedang Berjalan Hari Ini
-          </div>
-          <div
-            v-for="act in activeSessionsToday"
-            :key="'act-'+act.id"
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-[#ffffff] border border-emerald-500/25"
+        <div class="w-full sm:w-auto flex-shrink-0">
+          <!-- Satu-satunya CTA solid mencolok di halaman utama -->
+          <a
+            v-if="primaryActiveSession"
+            :href="`/guru/sesi-kbm/${primaryActiveSession.id}`"
+            class="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
           >
-            <div>
-              <div class="font-bold text-sm text-slate-900">{{ act.nama_mapel }} — {{ act.nama_kelas }}</div>
-              <div class="text-xs text-slate-500 mt-0.5">Dimulai pukul {{ act.waktu_mulai }}</div>
+            <NavIcon name="bolt" :size="18" />
+            <span>Lanjutkan Mengajar Hari Ini</span>
+          </a>
+          <a
+            v-else-if="!isSimpleMode && activePendingSession"
+            :href="`/guru/sesi-kbm/${activePendingSession.id}`"
+            class="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+          >
+            <NavIcon name="camera" :size="18" />
+            <span>Mulai Mengajar (Check-In Selfie)</span>
+          </a>
+          <button
+            v-else-if="isSimpleMode && simpleAllocations && simpleAllocations.length > 0"
+            type="button"
+            @click="handleHeroPrimaryAction"
+            class="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
+          >
+            <NavIcon name="teachers" :size="18" />
+            <span>Mulai Mengajar Hari Ini</span>
+          </button>
+          <a
+            v-else-if="nextActionableProSession"
+            :href="`/guru/sesi-kbm/${nextActionableProSession.id}`"
+            class="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+          >
+            <NavIcon name="teachers" :size="18" />
+            <span>Mulai Mengajar Hari Ini</span>
+          </a>
+          <a
+            v-else
+            href="/guru/perangkat-pembelajaran"
+            class="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+          >
+            <NavIcon name="compass" :size="18" />
+            <span>Siapkan Materi &amp; Tugas</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 2. RINGKASAN PERLU TINDAKAN (Notifikasi Urgen, hanya muncul jika ada item) -->
+      <section
+        v-if="hasUrgentItems"
+        class="rounded-2xl border border-amber-400/50 bg-amber-500/10 p-4 sm:p-5 space-y-3"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-amber-700 flex items-center gap-2">
+            <NavIcon name="bell" :size="16" />
+            <span>Perlu Tindakan Anda</span>
+          </h3>
+          <span class="text-xs font-semibold text-amber-700 tabular-nums">{{ totalUrgentCount }} hal</span>
+        </div>
+
+        <div class="space-y-2.5">
+          <!-- Piket Hari Ini -->
+          <div
+            v-if="isPiketToday"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#ffffff] border border-slate-200"
+          >
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900">Anda bertugas Piket Hari Ini</div>
+              <p class="text-sm text-slate-600">Pantau kedisiplinan siswa &amp; status KBM hari ini.</p>
             </div>
             <a
-              :href="`/guru/sesi-kbm/${act.id}`"
-              class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white text-center transition-all"
+              href="/guru/tugas-piket"
+              class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
             >
-              🟢 Lanjutkan Mengajar →
+              <NavIcon name="badge" :size="15" />
+              <span>Buka Tugas Piket</span>
             </a>
           </div>
-        </div>
 
-        <!-- Pengingat Kiriman Tugas Belum Dinilai -->
-        <div v-if="ungradedTasks && ungradedTasks.length > 0" class="rounded-2xl border border-indigo-500/30 bg-indigo-500/5 p-4 space-y-2.5">
-          <div class="text-xs font-black uppercase tracking-wider text-indigo-500 flex items-center gap-2">
-            <span>📝</span> Kiriman Tugas Belum Dinilai
-          </div>
-          <div class="space-y-2">
-            <div
-              v-for="ut in ungradedTasks"
-              :key="'ut-'+ut.id_tugas"
-              class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#ffffff] border border-slate-200"
-            >
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-900 truncate">
-                  <span v-if="ut.tp_kode" class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 font-mono text-[10px] mr-1">{{ ut.tp_kode }}</span>
-                  {{ ut.judul }}
-                </div>
-                <div class="text-[11px] text-slate-500">{{ ut.nama_kelas }} • {{ ut.nama_mapel }} • <strong class="text-amber-600">{{ ut.ungraded_count }} belum dinilai</strong></div>
-              </div>
-              <a :href="ut.href" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0">
-                Nilai
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <!-- Sesi Inval / Pengganti yang dibuka Admin untuk guru ini hari ini -->
-        <div v-if="invalSessionsToday && invalSessionsToday.length > 0" class="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
-          <div class="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-2">
-            <span>🔄</span> Tugas Guru Pengganti (Inval) Hari Ini
-          </div>
+          <!-- Tugas Guru Pengganti (Inval) -->
           <div
             v-for="inv in invalSessionsToday"
-            :key="'inv-'+inv.id"
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-black/30 border border-amber-500/20"
+            :key="'inv-' + inv.id"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#ffffff] border border-slate-200"
           >
-            <div>
-              <div class="font-bold text-sm text-slate-900">{{ inv.nama_mapel }} — {{ inv.nama_kelas }}</div>
-              <div class="text-xs text-amber-200/80 mt-0.5">
-                Menggantikan: {{ inv.guru_utama }} • {{ inv.jumlah_jp }} JP • Status: {{ inv.status_sesi }}
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900">
+                Kelas Pengganti (Inval): {{ inv.nama_mapel }} — {{ inv.nama_kelas }}
               </div>
+              <p class="text-sm text-slate-600 tabular-nums">
+                Menggantikan {{ inv.guru_utama }} • {{ inv.jumlah_jp }} JP • Status: {{ inv.status_sesi }}
+              </p>
             </div>
             <a
               :href="`/guru/sesi-kbm/${inv.id}`"
-              class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black text-center transition-all"
+              class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold inline-flex items-center justify-center shrink-0 transition-colors"
             >
-              {{ inv.status_sesi === 'AKTIF' ? '🟢 Masuk Kelas Inval' : '📄 Lihat Presensi' }}
+              {{ inv.status_sesi === 'AKTIF' ? 'Masuk Kelas Inval' : 'Lihat Presensi' }}
             </a>
           </div>
-        </div>
 
-        <!-- KOTAK UTAMA MODE SEDERHANA: PILIH KELAS -> PILIH MAPEL -> MASUK KELAS -->
-        <div
-          v-if="simpleAllocations && simpleAllocations.length > 0"
-          class="rounded-2xl border border-indigo-500/30 p-5 sm:p-6 space-y-5 shadow-lg shadow-indigo-500/5"
-          style="background: var(--card)"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <div class="text-xs font-black uppercase tracking-wider text-indigo-400">🏫 Masuk Kelas Mengajar</div>
-              <p class="text-xs text-slate-600 mt-0.5">
-                Pilih kelas yang Anda masuki lalu pilih mata pelajaran yang sudah dipetakan untuk kelas tersebut.
+          <!-- Kiriman Tugas Belum Dinilai -->
+          <div
+            v-for="ut in ungradedTasks"
+            :key="'ut-' + ut.id_tugas"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#ffffff] border border-slate-200"
+          >
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">
+                <span v-if="ut.tp_kode" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 font-mono text-xs mr-1.5">{{ ut.tp_kode }}</span>
+                {{ ut.judul }}
+              </div>
+              <p class="text-sm text-slate-600 tabular-nums">
+                {{ ut.nama_kelas }} • {{ ut.nama_mapel }} • <strong class="text-amber-700">{{ ut.ungraded_count }} kiriman menunggu nilai</strong>
               </p>
             </div>
+            <a
+              :href="ut.href"
+              class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold inline-flex items-center justify-center shrink-0 transition-colors"
+            >
+              Periksa &amp; Nilai
+            </a>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Step 1: Pilih Kelas (Hanya kelas yang memang diajar guru ini) -->
-            <div>
-              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                1. Pilih Kelas yang Diajar ({{ mySimpleClasses.length }} Kelas)
-              </label>
-              <select
-                v-model="selectedSimpleKelasId"
-                @change="onSelectSimpleKelas"
-                class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 outline-none focus:border-indigo-500"
-              >
-                <option :value="null" disabled>-- Pilih Kelas --</option>
-                <option v-for="cls in mySimpleClasses" :key="cls.id_kelas" :value="cls.id_kelas">
-                  🏫 {{ cls.nama_kelas }} (Shift {{ cls.shift }})
-                </option>
-              </select>
-            </div>
-
-            <!-- Step 2: Pilih Mapel (Hanya mapel yang dipetakan untuk guru ini di kelas tersebut) -->
-            <div>
-              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                2. Pilih Mata Pelajaran di Kelas Ini
-              </label>
-              <select
-                v-model="selectedSimpleAllocId"
-                :disabled="!selectedSimpleKelasId"
-                class="w-full bg-[#f8fafc] border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 outline-none focus:border-indigo-500 disabled:opacity-50"
-              >
-                <option :value="null" disabled>-- Pilih Mata Pelajaran --</option>
-                <option v-for="al in subjectsForSelectedKelas" :key="al.id_class_subject" :value="al.id_class_subject">
-                  📚 {{ al.nama_mapel }} ({{ al.durasi_jp }} JP){{ al.today_status === 'AKTIF' ? ' — Sedang Aktif' : al.today_status === 'SELESAI' ? ' — Selesai Hari Ini' : '' }}
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Step 3: Action Bar sesuai kelas & mapel terpilih -->
-          <div v-if="selectedAllocation" class="pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-xs text-slate-700">
-              Terpilih: <strong class="text-slate-900">{{ selectedAllocation.nama_kelas }}</strong> •
-              <strong class="text-indigo-300">{{ selectedAllocation.nama_mapel }}</strong>
-              <span class="ml-1.5 px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-mono font-bold text-[10px]">
-                {{ selectedAllocation.durasi_jp }} JP
-              </span>
-            </div>
-
-            <div class="w-full sm:w-auto">
-              <div
-                v-if="selectedAllocation.is_inval_other"
-                class="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-bold text-center"
-              >
-                🔄 Hari ini diinval oleh {{ selectedAllocation.inval_guru_nama }}
-              </div>
-              <a
-                v-else-if="selectedAllocation.today_status === 'AKTIF'"
-                :href="`/guru/sesi-kbm/${selectedAllocation.today_session_id}`"
-                class="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition-colors shadow-lg shadow-emerald-600/20"
-              >
-                🟢 Lanjutkan Absensi &amp; Jurnal
-              </a>
-              <a
-                v-else-if="selectedAllocation.today_status === 'SELESAI'"
-                :href="`/guru/sesi-kbm/${selectedAllocation.today_session_id}`"
-                class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors"
-              >
-                ✓ Sudah Selesai Hari Ini • Lihat Jurnal
-              </a>
-              <button
-                v-else
-                type="button"
-                @click="bukaKelasSimple(selectedAllocation)"
-                :disabled="openingClassId === selectedAllocation.id_class_subject"
-                class="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-black text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-lg shadow-indigo-600/30 disabled:opacity-50"
-              >
-                ▶ {{ openingClassId === selectedAllocation.id_class_subject ? 'Membuka Kelas...' : `Masuk & Buka Kelas (${selectedAllocation.durasi_jp} JP)` }}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Sesi yang Sedang Aktif / Sudah Dibuka Hari Ini + Tombol Lihat Semua Kelas -->
-        <div v-if="todayOpenedAllocations.length > 0" class="space-y-2.5">
-          <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">
-            📌 Kelas yang Sudah Dibuka Hari Ini ({{ todayOpenedAllocations.length }})
-          </div>
+          <!-- TP Belum Memiliki Materi -->
           <div
-            v-for="item in todayOpenedAllocations"
-            :key="'today-' + item.id_class_subject"
-            class="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            :class="item.today_status === 'AKTIF' ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-slate-200 bg-white/[0.02]'"
+            v-for="tpSummary in missingTpMaterialsSummary"
+            :key="'tp-mat-' + tpSummary.id_mapel"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#ffffff] border border-slate-200"
           >
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-sm text-slate-900">🏫 {{ item.nama_kelas }} — {{ item.nama_mapel }}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
-                  :class="item.today_status === 'AKTIF' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/15 text-sky-300'">
-                  {{ item.today_status === 'AKTIF' ? '🟢 SEDANG AKTIF' : '✓ SELESAI' }}
-                </span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900">
+                {{ tpSummary.missing_count }} TP belum punya materi — {{ tpSummary.nama_mapel }}
               </div>
-              <div class="text-[11px] text-slate-600 mt-0.5">{{ item.durasi_jp }} JP • Shift {{ item.shift }}</div>
+              <p class="text-sm text-slate-600">
+                Lengkapi materi di Perangkat Pembelajaran
+                <span v-if="tpSummary.sample_tps && tpSummary.sample_tps.length > 0">
+                  ({{ tpSummary.sample_tps.join(', ') }})
+                </span>.
+              </p>
             </div>
             <a
-              v-if="item.today_session_id && !item.is_inval_other"
-              :href="`/guru/sesi-kbm/${item.today_session_id}`"
-              class="px-4 py-2 rounded-xl text-xs font-bold text-center"
-              :class="item.today_status === 'AKTIF' ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-100 hover:bg-slate-100 text-slate-700 border border-slate-200'"
+              :href="tpSummary.href"
+              class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold inline-flex items-center justify-center shrink-0 transition-colors"
             >
-              {{ item.today_status === 'AKTIF' ? 'Lanjutkan Kelas' : 'Lihat Jurnal' }}
+              Unggah Materi
             </a>
           </div>
         </div>
+      </section>
 
-        <div v-if="simpleAllocations && simpleAllocations.length > 0" class="pt-1">
-          <button
-            type="button"
-            @click="showAllSimpleCards = !showAllSimpleCards"
-            class="text-xs font-bold text-slate-600 hover:text-indigo-300 transition-colors"
-          >
-            {{ showAllSimpleCards ? '▴ Sembunyikan daftar seluruh kelas saya' : `▾ Lihat daftar seluruh kelas & mapel saya (${simpleAllocations.length} alokasi)` }}
-          </button>
-        </div>
+      <!-- 3. FOKUS UTAMA: KELAS & MATA PELAJARAN SAYA (Mode Sederhana) ATAU JADWAL HARI INI (Mode Pro) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
-        <!-- Daftar Alokasi Kelas & Mapel (Opsional dibuka jika ingin lihat semua kartu) -->
-        <template v-if="showAllSimpleCards">
+        <!-- Kolom Utama (2/3) -->
+        <div v-if="isSimpleMode" class="col-span-1 lg:col-span-2 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Kelas &amp; Mata Pelajaran Saya</h2>
+              <p class="text-sm text-slate-600">Pilih kelas dan mata pelajaran untuk memulai absensi &amp; jurnal hari ini.</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 tabular-nums">
+              {{ (simpleAllocations || []).length }} Kelas/Mapel Diampu
+            </span>
+          </div>
+
+          <!-- Sesi Aktif Hari Ini -->
           <div
-            v-for="item in (simpleAllocations || [])"
-            :key="item.id_class_subject"
-            class="rounded-2xl border p-5 transition-all"
-            :class="item.today_status === 'AKTIF'
-              ? 'border-emerald-500/50 bg-emerald-500/5 shadow-lg shadow-emerald-500/10'
-              : item.today_status === 'SELESAI'
-                ? 'border-slate-200 bg-slate-100 opacity-80'
-                : 'border-slate-200 hover:border-indigo-500/40'"
+            v-if="activeSessionsToday && activeSessionsToday.length > 0"
+            class="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3"
+          >
+            <div class="text-sm font-bold text-emerald-700 flex items-center gap-2">
+              <NavIcon name="bolt" :size="16" />
+              <span>Sesi Mengajar Sedang Berjalan Hari Ini</span>
+            </div>
+            <div
+              v-for="act in activeSessionsToday"
+              :key="'act-' + act.id"
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#ffffff] border border-emerald-500/25"
+            >
+              <div>
+                <div class="font-bold text-sm text-slate-900">{{ act.nama_mapel }} — {{ act.nama_kelas }}</div>
+                <div class="text-sm text-slate-600 mt-0.5 tabular-nums">Dimulai pukul {{ act.waktu_mulai }}</div>
+              </div>
+              <a
+                :href="`/guru/sesi-kbm/${act.id}`"
+                class="min-h-[44px] px-4 py-2 rounded-xl border border-emerald-600/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 text-sm font-bold inline-flex items-center justify-center transition-colors shrink-0"
+              >
+                Buka Sesi Kelas
+              </a>
+            </div>
+          </div>
+
+          <!-- Kotak Masuk Kelas Mengajar -->
+          <div
+            v-if="simpleAllocations && simpleAllocations.length > 0"
+            id="masuk-kelas-card"
+            ref="masukKelasCardRef"
+            tabindex="-1"
+            class="rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5 outline-none focus:ring-2 focus:ring-indigo-500/40"
             style="background: var(--card)"
           >
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <NavIcon name="classes" :size="18" class="text-indigo-500" />
+                <span>Masuk Kelas Mengajar</span>
+              </h3>
+              <p class="text-sm text-slate-600 mt-1">
+                Pilih kelas yang Anda masuki lalu pilih mata pelajaran yang sesuai.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                  <h3 class="font-black text-base text-slate-900">{{ item.nama_mapel }}</h3>
-                  <span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 text-[10px] font-bold">
-                    {{ item.durasi_jp }} JP / Sesi
-                  </span>
-                  <span
-                    v-if="item.today_status === 'AKTIF' && !item.is_inval_other"
-                    class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold animate-pulse"
-                  >
-                    🟢 SEDANG AKTIF
-                  </span>
-                  <span
-                    v-else-if="item.today_status === 'SELESAI' && !item.is_inval_other"
-                    class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[10px] font-bold"
-                  >
-                    ✓ SELESAI HARI INI
-                  </span>
-                </div>
-                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                  <span class="font-semibold text-slate-800">🏫 Kelas {{ item.nama_kelas }}</span>
-                  <span>• Shift {{ item.shift }}</span>
-                </div>
+                <label class="block text-sm font-bold text-slate-700 mb-2">
+                  1. Pilih Kelas ({{ mySimpleClasses.length }} Kelas)
+                </label>
+                <select
+                  v-model="selectedSimpleKelasId"
+                  @change="onSelectSimpleKelas"
+                  class="w-full min-h-[44px] bg-[#f8fafc] border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-indigo-500"
+                >
+                  <option :value="null" disabled>-- Pilih Kelas --</option>
+                  <option v-for="cls in mySimpleClasses" :key="cls.id_kelas" :value="cls.id_kelas">
+                    {{ cls.nama_kelas }} (Shift {{ cls.shift }})
+                  </option>
+                </select>
               </div>
 
-              <div class="w-full sm:w-auto flex-shrink-0">
-                <div
-                  v-if="item.is_inval_other"
-                  class="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-bold text-center"
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-2">
+                  2. Pilih Mata Pelajaran
+                </label>
+                <select
+                  v-model="selectedSimpleAllocId"
+                  :disabled="!selectedSimpleKelasId"
+                  class="w-full min-h-[44px] bg-[#f8fafc] border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-indigo-500 disabled:opacity-50"
                 >
-                  🔄 Diinval oleh {{ item.inval_guru_nama }}
+                  <option :value="null" disabled>-- Pilih Mata Pelajaran --</option>
+                  <option v-for="al in subjectsForSelectedKelas" :key="al.id_class_subject" :value="al.id_class_subject">
+                    {{ al.nama_mapel }} ({{ al.durasi_jp }} JP){{ al.today_status === 'AKTIF' ? ' — Sedang Aktif' : al.today_status === 'SELESAI' ? ' — Selesai Hari Ini' : '' }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Bar Aksi -->
+            <div v-if="selectedAllocation" class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-sm text-slate-700">
+                Terpilih: <strong class="text-slate-900">{{ selectedAllocation.nama_kelas }}</strong> •
+                <strong class="text-indigo-600">{{ selectedAllocation.nama_mapel }}</strong>
+                <span class="ml-1.5 px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-600 font-mono font-bold text-xs tabular-nums">
+                  {{ selectedAllocation.durasi_jp }} JP
+                </span>
+              </div>
+
+              <div class="w-full sm:w-auto">
+                <div
+                  v-if="selectedAllocation.is_inval_other"
+                  class="min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 text-sm font-semibold text-center flex items-center justify-center"
+                >
+                  Hari ini diisi oleh {{ selectedAllocation.inval_guru_nama }}
                 </div>
                 <a
-                  v-else-if="item.today_status === 'AKTIF'"
-                  :href="`/guru/sesi-kbm/${item.today_session_id}`"
-                  class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition-colors shadow-lg shadow-emerald-600/20"
+                  v-else-if="selectedAllocation.today_status === 'AKTIF'"
+                  :href="`/guru/sesi-kbm/${selectedAllocation.today_session_id}`"
+                  class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold border border-emerald-600/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 transition-colors"
                 >
-                  🟢 Lanjutkan Absensi &amp; Jurnal
+                  <NavIcon name="bolt" :size="16" />
+                  <span>Lanjutkan Absensi &amp; Jurnal</span>
                 </a>
                 <a
-                  v-else-if="item.today_status === 'SELESAI'"
-                  :href="`/guru/sesi-kbm/${item.today_session_id}`"
-                  class="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-100 border border-slate-200 transition-colors"
+                  v-else-if="selectedAllocation.today_status === 'SELESAI'"
+                  :href="`/guru/sesi-kbm/${selectedAllocation.today_session_id}`"
+                  class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors"
                 >
-                  ✓ Selesai • Lihat Jurnal
+                  <NavIcon name="check" :size="16" />
+                  <span>Selesai Hari Ini • Lihat Jurnal</span>
                 </a>
                 <button
                   v-else
                   type="button"
-                  @click="bukaKelasSimple(item)"
-                  :disabled="openingClassId === item.id_class_subject"
-                  class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-lg shadow-indigo-600/30 hover:-translate-y-0.5 disabled:opacity-50"
+                  @click="bukaKelasSimple(selectedAllocation)"
+                  :disabled="openingClassId === selectedAllocation.id_class_subject"
+                  class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 transition-colors disabled:opacity-50 cursor-pointer tabular-nums"
                 >
-                  ▶ {{ openingClassId === item.id_class_subject ? 'Membuka...' : `Buka Kelas (${item.durasi_jp} JP)` }}
+                  <span>{{ openingClassId === selectedAllocation.id_class_subject ? 'Membuka Kelas...' : `Masuk & Buka Kelas (${selectedAllocation.durasi_jp} JP)` }}</span>
                 </button>
               </div>
             </div>
           </div>
-        </template>
 
-        <div v-if="!simpleAllocations || simpleAllocations.length === 0" class="rounded-2xl border border-slate-200 p-10 text-center text-slate-500" style="background: var(--card)">
-          <div class="text-4xl mb-3">📚</div>
-          <div class="font-semibold text-slate-900">Belum ada kelas &amp; mata pelajaran yang ditugaskan</div>
-          <div class="text-xs mt-1">Hubungi Admin untuk mengatur Guru Utama di menu Alokasi Mapel Kelas.</div>
-        </div>
-      </div>
-
-      <!-- LEFT: Mode Pro Jadwal Hari Ini (2/3) -->
-      <div v-else class="col-span-1 lg:col-span-2 space-y-4">
-
-        <!-- Header -->
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold">Jadwal Hari Ini</h2>
-            <p class="text-xs text-slate-500">{{ todayLabel }}</p>
+          <!-- Kelas yang Sudah Dibuka Hari Ini -->
+          <div v-if="todayOpenedAllocations.length > 0" class="space-y-2.5">
+            <div class="text-sm font-bold text-slate-700 tabular-nums">
+              Kelas yang Sudah Dibuka Hari Ini ({{ todayOpenedAllocations.length }})
+            </div>
+            <div
+              v-for="item in todayOpenedAllocations"
+              :key="'today-' + item.id_class_subject"
+              class="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              :class="item.today_status === 'AKTIF' ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-slate-200'"
+              style="background: var(--card)"
+            >
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-sm text-slate-900">{{ item.nama_kelas }} — {{ item.nama_mapel }}</span>
+                  <span
+                    class="text-xs px-2.5 py-0.5 rounded-full font-semibold"
+                    :class="item.today_status === 'AKTIF' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-slate-100 text-slate-700 border border-slate-200'"
+                  >
+                    {{ item.today_status === 'AKTIF' ? 'Sedang Aktif' : 'Selesai' }}
+                  </span>
+                </div>
+                <div class="text-sm text-slate-600 mt-0.5 tabular-nums">{{ item.durasi_jp }} JP • Shift {{ item.shift }}</div>
+              </div>
+              <a
+                v-if="item.today_session_id && !item.is_inval_other"
+                :href="`/guru/sesi-kbm/${item.today_session_id}`"
+                class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors shrink-0"
+              >
+                {{ item.today_status === 'AKTIF' ? 'Lanjutkan Kelas' : 'Lihat Jurnal' }}
+              </a>
+            </div>
           </div>
-          <div class="flex items-center gap-3">
-            <a v-if="isPiketToday" href="/guru/tugas-piket" class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 transition-all shadow-[0_0_15px_rgba(220,38,38,0.3)] animate-pulse hover:animate-none">
-              👮 Laksanakan Tugas Piket
+
+          <!-- Toggle Lihat Semua Alokasi -->
+          <div v-if="simpleAllocations && simpleAllocations.length > 0" class="pt-1">
+            <button
+              type="button"
+              @click="showAllSimpleCards = !showAllSimpleCards"
+              class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 bg-[#ffffff] hover:bg-slate-100 text-sm font-semibold text-slate-700 inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <NavIcon :name="showAllSimpleCards ? 'chevron-left' : 'chevron-right'" :size="15" class="transition-transform" :class="showAllSimpleCards ? '-rotate-90' : 'rotate-90'" />
+              <span>{{ showAllSimpleCards ? 'Sembunyikan daftar seluruh kelas saya' : `Lihat seluruh daftar kelas & mapel (${simpleAllocations.length})` }}</span>
+            </button>
+          </div>
+
+          <template v-if="showAllSimpleCards">
+            <div
+              v-for="item in (simpleAllocations || [])"
+              :key="item.id_class_subject"
+              class="rounded-2xl border p-4 sm:p-5 transition-all"
+              :class="item.today_status === 'AKTIF' ? 'border-emerald-500/40' : 'border-slate-200'"
+              style="background: var(--card)"
+            >
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <h3 class="font-bold text-base text-slate-900">{{ item.nama_mapel }}</h3>
+                    <span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-600 text-xs font-bold tabular-nums">
+                      {{ item.durasi_jp }} JP / Sesi
+                    </span>
+                    <span
+                      v-if="item.today_status === 'AKTIF' && !item.is_inval_other"
+                      class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-xs font-bold"
+                    >
+                      Sedang Aktif
+                    </span>
+                    <span
+                      v-else-if="item.today_status === 'SELESAI' && !item.is_inval_other"
+                      class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold"
+                    >
+                      Selesai Hari Ini
+                    </span>
+                  </div>
+                  <div class="text-sm text-slate-600">
+                    Kelas {{ item.nama_kelas }} • Shift {{ item.shift }}
+                  </div>
+                </div>
+
+                <div class="w-full sm:w-auto flex-shrink-0">
+                  <div
+                    v-if="item.is_inval_other"
+                    class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 text-sm font-semibold text-center flex items-center justify-center"
+                  >
+                    Diisi oleh {{ item.inval_guru_nama }}
+                  </div>
+                  <a
+                    v-else-if="item.today_status === 'AKTIF'"
+                    :href="`/guru/sesi-kbm/${item.today_session_id}`"
+                    class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-emerald-600/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 transition-colors"
+                  >
+                    Lanjutkan Kelas
+                  </a>
+                  <a
+                    v-else-if="item.today_status === 'SELESAI'"
+                    :href="`/guru/sesi-kbm/${item.today_session_id}`"
+                    class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors"
+                  >
+                    Lihat Jurnal
+                  </a>
+                  <button
+                    v-else
+                    type="button"
+                    @click="bukaKelasSimple(item)"
+                    :disabled="openingClassId === item.id_class_subject"
+                    class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors disabled:opacity-50 cursor-pointer tabular-nums"
+                  >
+                    {{ openingClassId === item.id_class_subject ? 'Membuka...' : `Buka Kelas (${item.durasi_jp} JP)` }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- Empty State Ramah Mode Sederhana -->
+          <div
+            v-if="!simpleAllocations || simpleAllocations.length === 0"
+            class="rounded-2xl border border-slate-200 p-8 sm:p-10 text-center space-y-3"
+            style="background: var(--card)"
+          >
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 mx-auto flex items-center justify-center">
+              <NavIcon name="books" :size="24" />
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Belum ada kelas dan mata pelajaran yang ditugaskan</h3>
+            <p class="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+              Daftar kelas Anda masih kosong. Hubungi Admin Kurikulum untuk menautkan kelas dan mata pelajaran yang Anda ampu. Sambil menunggu, Anda tetap dapat menyiapkan materi ajar.
+            </p>
+            <div class="pt-2 flex flex-wrap justify-center gap-2.5">
+              <a
+                href="/guru/perangkat-pembelajaran"
+                class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <NavIcon name="compass" :size="16" />
+                <span>Buka Materi &amp; Tugas</span>
+              </a>
+              <a
+                href="/guru/riwayat-jurnal"
+                class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <NavIcon name="history" :size="16" />
+                <span>Lihat Riwayat Mengajar</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Utama Mode Pro: Jadwal Hari Ini (2/3) -->
+        <div v-else class="col-span-1 lg:col-span-2 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Jadwal Hari Ini</h2>
+              <p class="text-sm text-slate-600">{{ todayLabel }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <a
+                v-if="isPiketToday"
+                href="/guru/tugas-piket"
+                class="min-h-[44px] flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors"
+              >
+                <NavIcon name="badge" :size="16" />
+                <span>Tugas Piket</span>
+              </a>
+              <div class="bg-indigo-500/10 border border-indigo-500/20 px-3 py-1.5 rounded-full text-xs font-semibold text-indigo-600 tabular-nums">
+                {{ jadwalList.length }} sesi mengajar
+              </div>
+            </div>
+          </div>
+
+          <!-- LAYAR SELFIE CHECK-IN -->
+          <div v-if="activePendingSession" class="rounded-2xl border border-indigo-500/40 bg-indigo-500/10 p-6 flex flex-col items-center justify-center text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 text-indigo-600 flex items-center justify-center">
+              <NavIcon name="camera" :size="24" />
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Selfie Check-In Diperlukan</h3>
+            <p class="text-sm text-slate-600 max-w-md">
+              Ambil foto selfie bersama siswa di dalam kelas untuk mengaktifkan sesi KBM ini.
+            </p>
+            <a
+              :href="`/guru/sesi-kbm/${activePendingSession.id}`"
+              class="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-indigo-500/40 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 text-sm font-bold transition-colors"
+            >
+              <NavIcon name="camera" :size="16" />
+              <span>Ambil Foto Selfie</span>
             </a>
-            <div class="flex items-center gap-1.5 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1.5 rounded-full text-xs font-semibold text-indigo-400">
-              {{ jadwalList.length }} sesi mengajar
-            </div>
-          </div>
-        </div>
-
-        <!-- LAYAR SELFIE CHECK-IN (Tampil jika ada sesi SCANNING yang aktif) -->
-        <div v-if="activePendingSession" class="rounded-2xl border-2 border-indigo-500 bg-indigo-900/20 p-8 flex flex-col items-center justify-center text-center space-y-4 shadow-[0_0_40px_rgba(79,70,229,0.2)]">
-          <div class="w-16 h-16 rounded-full bg-indigo-500/20 flex items-center justify-center text-3xl mb-2 animate-bounce">
-            📸
-          </div>
-          <h3 class="text-xl font-black text-slate-900 uppercase tracking-wider">SELFIE CHECK-IN DIPERLUKAN</h3>
-          <p class="text-xs text-indigo-200 max-w-md">Silakan ambil foto selfie bersama siswa di dalam kelas untuk memulai dan mengaktifkan sesi KBM ini.</p>
-          
-          <a :href="`/guru/sesi-kbm/${activePendingSession.id}`"
-             class="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all hover:scale-105 shadow-lg shadow-indigo-500/30 mt-4">
-            📸 Ambil Foto Selfie Sekarang
-          </a>
-        </div>
-
-        <!-- Session Cards -->
-        <div v-for="sesi in jadwalList" :key="sesi.id"
-             :class="[
-               'relative rounded-2xl border p-4 sm:p-5 transition-all duration-200',
-               sesi.isTerlewat
-                 ? 'border-red-500/60 bg-red-500/5 shadow-lg shadow-red-500/10'
-                 : sesi.isActive
-                   ? 'border-indigo-500/50 bg-indigo-500/10 shadow-lg shadow-indigo-500/10'
-                   : sesi.id === closestUpcomingSessionId
-                     ? 'border-amber-500/50 bg-amber-500/5 shadow-lg shadow-amber-500/5'
-                     : sesi.status === 'SELESAI'
-                       ? 'border-slate-200 bg-slate-100 opacity-60'
-                       : 'border-slate-200 hover:border-slate-200'
-             ]"
-             style="background: var(--card)">
-
-          <!-- Top Status Bar (Only on Mobile, Hidden on Desktop) -->
-          <div class="flex sm:hidden items-center justify-between mb-3 pb-2 border-b border-slate-200">
-            <span :class="statusBadge(sesi.statusGuru)">{{ sesi.statusGuru }}</span>
-            <div v-if="sesi.isTerlewat" class="flex items-center gap-1 text-[10px] font-bold text-red-400 animate-pulse">
-              <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
-              TERLEWAT
-            </div>
-            <div v-else-if="sesi.isActive" class="flex items-center gap-1 text-[10px] font-semibold text-indigo-400">
-              <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse"></span>
-              SLOT AKTIF
-            </div>
-            <div v-else-if="sesi.id === closestUpcomingSessionId" class="flex items-center gap-1 text-[10px] font-semibold text-amber-400">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-              SESI BERIKUTNYA
-            </div>
           </div>
 
-          <!-- Desktop Badges (Hidden on Mobile) -->
-          <div v-if="sesi.isTerlewat"
-               class="hidden sm:flex absolute top-4 right-4 items-center gap-2 text-xs font-bold text-red-400 animate-pulse">
-            <span class="w-2 h-2 rounded-full bg-red-400"></span>
-            SESI TERLEWAT
-          </div>
-          <div v-else-if="sesi.isActive"
-               class="hidden sm:flex absolute top-4 right-4 items-center gap-2 text-xs font-semibold text-indigo-400">
-            <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
-            SLOT AKTIF SEKARANG
-          </div>
-          <div v-else-if="sesi.id === closestUpcomingSessionId"
-               class="hidden sm:flex absolute top-4 right-4 items-center gap-2 text-xs font-semibold text-amber-400">
-            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            SESI BERIKUTNYA
-          </div>
-
-          <!-- Layout: Flex Row on Desktop, Stack/Column on Mobile -->
-          <div class="flex flex-col sm:flex-row sm:items-start gap-4">
-            
-            <!-- Time block -->
-            <div class="flex items-center sm:items-start sm:flex-col gap-3 sm:gap-1 sm:w-16 flex-shrink-0">
-              <div class="text-center w-16 sm:w-auto bg-slate-100 sm:bg-transparent p-2 sm:p-0 rounded-lg">
-                <div class="text-base sm:text-lg font-black text-slate-900 font-mono">{{ sesi.jamMulai }}</div>
-                <div class="text-[9px] sm:text-[10px] text-slate-500 sm:text-slate-600 mt-0.5">JP {{ sesi.jamKe }}</div>
-                <div class="text-xs text-slate-500 sm:text-slate-600 font-mono">{{ sesi.jamSelesai }}</div>
+          <!-- Session Cards -->
+          <div
+            v-for="sesi in jadwalList"
+            :key="sesi.id"
+            :class="[
+              'relative rounded-2xl border p-4 sm:p-5 transition-all duration-200',
+              sesi.isTerlewat
+                ? 'border-red-500/50 bg-red-500/5'
+                : sesi.isActive
+                  ? 'border-indigo-500/40 bg-indigo-500/5'
+                  : sesi.id === closestUpcomingSessionId
+                    ? 'border-amber-500/40 bg-amber-500/5'
+                    : sesi.status === 'SELESAI'
+                      ? 'border-slate-200 opacity-75'
+                      : 'border-slate-200'
+            ]"
+            style="background: var(--card)"
+          >
+            <div class="flex flex-col sm:flex-row sm:items-start gap-4">
+              <!-- Time block -->
+              <div class="flex items-center sm:items-start sm:flex-col gap-3 sm:gap-1 sm:w-20 flex-shrink-0">
+                <div class="text-center w-20 sm:w-auto bg-slate-100 sm:bg-transparent p-2 sm:p-0 rounded-lg tabular-nums">
+                  <div class="text-base sm:text-lg font-bold text-slate-900 font-mono">{{ sesi.jamMulai }}</div>
+                  <div class="text-xs text-slate-600 mt-0.5">JP {{ sesi.jamKe }}</div>
+                  <div class="text-xs text-slate-600 font-mono">{{ sesi.jamSelesai }}</div>
+                </div>
               </div>
-            </div>
 
-            <!-- Vertical Divider (Hidden on Mobile) -->
-            <div class="hidden sm:block w-px self-stretch bg-slate-100"></div>
+              <div class="hidden sm:block w-px self-stretch bg-slate-200"></div>
 
-            <!-- Session info -->
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2 mb-1.5">
-                <h3 class="font-black text-base sm:text-sm text-slate-900 tracking-tight">{{ sesi.mapel }}</h3>
-                <span :class="statusBadge(sesi.statusGuru)" class="hidden sm:inline-block">{{ sesi.statusGuru }}</span>
-              </div>
-              
-              <!-- Session meta grid: 2 cols on mobile, flex row on desktop -->
-              <div class="grid grid-cols-2 gap-y-2 gap-x-4 sm:flex sm:items-center sm:gap-3 text-xs text-slate-600 sm:text-slate-500">
-                <span class="col-span-2 sm:col-span-1 self-start">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-bold animate-pulse"
-                        :class="(sesi.shift || 'PAGI').toUpperCase() === 'PAGI' 
-                          ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20' 
-                          : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'">
+              <!-- Session info -->
+              <div class="flex-1 min-w-0 space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-bold text-base text-slate-900">{{ sesi.mapel }}</h3>
+                  <span :class="statusBadge(sesi.statusGuru)">{{ sesi.statusGuru }}</span>
+                  <span
+                    v-if="sesi.isTerlewat"
+                    class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-500/15 text-red-500"
+                  >
+                    Terlewat
+                  </span>
+                  <span
+                    v-else-if="sesi.isActive"
+                    class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-600"
+                  >
+                    Slot Aktif
+                  </span>
+                  <span
+                    v-else-if="sesi.id === closestUpcomingSessionId"
+                    class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700"
+                  >
+                    Sesi Berikutnya
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-600">
+                  <span
+                    class="px-2 py-0.5 rounded text-xs font-bold"
+                    :class="(sesi.shift || 'PAGI').toUpperCase() === 'PAGI'
+                      ? 'bg-amber-500/10 text-amber-700 border border-amber-500/20'
+                      : 'bg-blue-500/10 text-blue-600 border border-blue-500/20'"
+                  >
                     Shift {{ (sesi.shift || 'PAGI').toUpperCase() }}
                   </span>
-                </span>
-                <span class="flex items-center gap-1 font-semibold text-slate-700 sm:text-slate-500">🏫 {{ sesi.kelas }}</span>
-                <span class="flex items-center gap-1">📍 Ruang {{ sesi.ruang }}</span>
-                <span class="flex items-center gap-1 col-span-2 sm:col-span-1">⏱ {{ sesi.durasiJP }} JP ({{ sesi.durasiMenit }} menit)</span>
-              </div>
-
-              <!-- Terlewat warning bar -->
-              <div v-if="sesi.isTerlewat" class="mt-3 flex items-start gap-2 px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/20">
-                <span class="text-red-400 text-sm mt-0.5">⚠️</span>
-                <span class="text-[11px] font-bold text-red-400 leading-snug">Check-in terlewat! Batas maksimal check-in adalah 20 menit setelah sesi dimulai.</span>
-              </div>
-
-              <!-- Student counter (if active) -->
-              <div v-else-if="sesi.status === 'AKTIF' || sesi.status === 'PENDING_AKTIF'"
-                   class="mt-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 bg-black/10 p-2.5 sm:p-0 rounded-xl sm:bg-transparent">
-                <div class="text-xs text-slate-600">
-                  Siswa hadir: <span class="font-bold text-slate-900">{{ sesi.siswaHadir }}/{{ sesi.siswaTotal }}</span>
+                  <span class="font-semibold text-slate-800">Kelas {{ sesi.kelas }}</span>
+                  <span>Ruang {{ sesi.ruang }}</span>
+                  <span class="tabular-nums">{{ sesi.durasiJP }} JP ({{ sesi.durasiMenit }} menit)</span>
                 </div>
-                <div class="flex-1 h-1.5 rounded-full bg-slate-100">
-                  <div class="h-1.5 rounded-full bg-green-500 transition-all"
-                       :style="`width:${(sesi.siswaHadir/sesi.siswaTotal)*100}%`"></div>
+
+                <div v-if="sesi.isTerlewat" class="flex items-start gap-2 px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/20">
+                  <NavIcon name="alert" :size="16" class="text-red-500 shrink-0 mt-0.5" />
+                  <span class="text-sm font-medium text-red-500 leading-snug">Check-in terlewat. Batas maksimal check-in adalah 20 menit setelah sesi dimulai.</span>
+                </div>
+
+                <div
+                  v-else-if="sesi.status === 'AKTIF' || sesi.status === 'PENDING_AKTIF'"
+                  class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 pt-1"
+                >
+                  <div class="text-sm text-slate-600 tabular-nums">
+                    Siswa hadir: <span class="font-bold text-slate-900">{{ sesi.siswaHadir }}/{{ sesi.siswaTotal }}</span>
+                  </div>
+                  <div class="flex-1 h-2 rounded-full bg-slate-100">
+                    <div
+                      class="h-2 rounded-full bg-emerald-500 transition-all"
+                      :style="`width:${sesi.siswaTotal > 0 ? (sesi.siswaHadir / sesi.siswaTotal) * 100 : 0}%`"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action button block -->
+              <div class="w-full sm:w-auto flex-shrink-0 pt-2 sm:pt-0 border-t border-slate-200 sm:border-0">
+                <div
+                  v-if="sesi.isTerlewat"
+                  class="w-full sm:w-auto min-h-[44px] flex items-center justify-center px-4 py-2 rounded-xl text-sm font-semibold text-red-500 bg-red-500/10 border border-red-500/20"
+                >
+                  Terlewat
+                </div>
+                <button
+                  v-else-if="sesi.isActive && sesi.status === 'PENDING'"
+                  type="button"
+                  @click="mulaiSesi(sesi)"
+                  class="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-500 transition-colors cursor-pointer"
+                >
+                  <span>Mulai Sesi KBM</span>
+                </button>
+                <a
+                  v-else-if="sesi.status === 'SCANNING'"
+                  :href="`/guru/sesi-kbm/${sesi.id}`"
+                  class="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors"
+                >
+                  <NavIcon name="camera" :size="16" />
+                  <span>Selfie Check-in</span>
+                </a>
+                <a
+                  v-else-if="sesi.status === 'AKTIF' || sesi.status === 'PENDING_AKTIF'"
+                  :href="`/guru/sesi-kbm/${sesi.id}`"
+                  class="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border border-emerald-600/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 transition-colors"
+                >
+                  <NavIcon name="clipboard" :size="16" />
+                  <span>Lihat Absensi</span>
+                </a>
+                <div
+                  v-else-if="sesi.statusSesi === 'SELESAI'"
+                  class="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 border border-slate-200"
+                >
+                  <NavIcon name="check" :size="15" />
+                  <span>Selesai</span>
+                </div>
+                <div
+                  v-else
+                  class="w-full sm:w-auto min-h-[44px] flex items-center justify-center px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 border border-slate-200 tabular-nums"
+                >
+                  <span v-if="sesi.id === closestUpcomingSessionId" class="text-amber-700 font-bold">
+                    {{ getCountdownText(sesi) }}
+                  </span>
+                  <span v-else>
+                    Menunggu Jam
+                  </span>
                 </div>
               </div>
             </div>
+          </div>
 
-            <!-- Action button block: Full width on Mobile, Auto on Desktop -->
-            <div class="w-full sm:w-auto flex-shrink-0 mt-2 sm:mt-0 pt-2 sm:pt-0 border-t border-slate-200 sm:border-0">
-
-              <!-- TERLEWAT -->
-              <div v-if="sesi.isTerlewat"
-                   class="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 border border-red-500/20">
-                ⚠️ Terlewat
-              </div>
-
-              <!-- MULAI SESI -->
-              <button
-                v-else-if="sesi.isActive && sesi.status === 'PENDING'"
-                @click="mulaiSesi(sesi)"
-                class="relative overflow-hidden w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3.5 sm:py-3 rounded-xl text-sm font-bold text-slate-900 transition-all hover:-translate-y-0.5"
-                style="background: linear-gradient(135deg, #4F46E5, #7C3AED); box-shadow: 0 0 15px rgba(79,70,229,0.4);">
-                <span class="relative z-10">▶ Mulai Sesi KBM</span>
-                <!-- Shimmer -->
-                <div class="absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-full animate-[shimmer_2s_infinite]"></div>
-              </button>
-
-              <!-- AMBIL SELFIE CHECK-IN (SCANNING) -->
+          <!-- Empty State Ramah Mode Pro -->
+          <div
+            v-if="jadwalList.length === 0"
+            class="rounded-2xl border border-slate-200 p-8 sm:p-10 text-center space-y-3"
+            style="background: var(--card)"
+          >
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 mx-auto flex items-center justify-center">
+              <NavIcon name="calendar" :size="24" />
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Belum ada jadwal mengajar hari ini</h3>
+            <p class="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+              Anda tidak memiliki slot jam pelajaran yang dijadwalkan hari ini. Gunakan waktu ini untuk memeriksa tugas siswa atau melengkapi perangkat ajar.
+            </p>
+            <div class="pt-2 flex flex-wrap justify-center gap-2.5">
               <a
-                v-else-if="sesi.status === 'SCANNING'"
-                :href="`/guru/sesi-kbm/${sesi.id}`"
-                class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-500 transition-colors">
-                📸 Selfie Check-in
+                href="/guru/perangkat-pembelajaran"
+                class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <NavIcon name="compass" :size="16" />
+                <span>Kelola Materi &amp; Tugas</span>
               </a>
-
-              <!-- LIHAT ABSENSI -->
               <a
-                v-else-if="sesi.status === 'AKTIF' || sesi.status === 'PENDING_AKTIF'"
-                :href="`/guru/sesi-kbm/${sesi.id}`"
-                class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-white bg-green-600 hover:bg-green-500 transition-colors">
-                📋 Lihat Absensi
+                href="/guru/jadwal"
+                class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <NavIcon name="calendar" :size="16" />
+                <span>Lihat Jadwal Mingguan</span>
               </a>
-
-              <!-- SELESAI -->
-              <div v-else-if="sesi.statusSesi === 'SELESAI'"
-                   class="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-500 bg-slate-100 border border-slate-200">
-                ✓ Selesai
-              </div>
-
-              <!-- PENDING / BELUM AKTIF -->
-              <div v-else
-                   class="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-500 bg-slate-100 border border-slate-200">
-                <span v-if="sesi.id === closestUpcomingSessionId" class="text-amber-400 font-bold">
-                  ⏳ {{ getCountdownText(sesi) }}
-                </span>
-                <span v-else>
-                  ⏳ Menunggu Jam
-                </span>
-              </div>
-
             </div>
           </div>
         </div>
 
-        <!-- Empty state -->
-        <div v-if="jadwalList.length === 0"
-             class="rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
-          <div class="text-4xl mb-3">📅</div>
-          <div class="font-semibold">Tidak ada jadwal mengajar hari ini</div>
-          <div class="text-sm mt-1">Nikmati hari Anda! 🎉</div>
-        </div>
+        <!-- 4. KOLOM SEKUNDER (DILIPAT SECARA DEFAULT AGAR TIDAK PADAT) (1/3) -->
+        <div class="space-y-3">
 
-      </div>
-
-      <!-- RIGHT: Stats sidebar (1/3) -->
-      <div class="space-y-4">
-
-        <!-- Mini stat cards -->
-        <div v-if="isSimpleMode" class="rounded-2xl border border-slate-200 p-5 space-y-4" style="background: var(--card)">
-          <div class="text-sm font-bold">Realisasi Mengajar Bulan Ini</div>
-          <div class="grid grid-cols-3 gap-3">
-            <div class="text-center p-2 rounded-xl bg-slate-100">
-              <div class="text-2xl font-black text-emerald-400">{{ simpleStats?.pertemuan_bulan_ini ?? 0 }}</div>
-              <div class="text-[10px] text-slate-600 mt-0.5">Pertemuan</div>
-            </div>
-            <div class="text-center p-2 rounded-xl bg-slate-100">
-              <div class="text-2xl font-black text-indigo-400">{{ simpleStats?.jp_bulan_ini ?? 0 }}</div>
-              <div class="text-[10px] text-slate-600 mt-0.5">Total JP</div>
-            </div>
-            <div class="text-center p-2 rounded-xl bg-slate-100">
-              <div class="text-2xl font-black text-amber-400">{{ simpleStats?.target_jp_mingguan ?? 0 }}</div>
-              <div class="text-[10px] text-slate-600 mt-0.5">Target JP/Mgg</div>
-            </div>
-          </div>
-          <div class="text-[11px] text-slate-500 text-center">
-            Dihitung berdasarkan sesi kelas yang dibuka &amp; dijalankan.
-          </div>
-        </div>
-
-        <div v-else class="rounded-2xl border border-slate-200 p-5 space-y-4" style="background: var(--card)">
-          <div class="text-sm font-bold">Kehadiran Bulan Ini</div>
-          <div class="grid grid-cols-3 gap-3">
-            <div class="text-center">
-              <div class="text-2xl font-black text-green-400">{{ myStats.hadir }}</div>
-              <div class="text-[10px] text-slate-600 mt-0.5">Hadir</div>
-            </div>
-            <div class="text-center">
-              <div class="text-2xl font-black text-yellow-400">{{ myStats.terlambat }}</div>
-              <div class="text-[10px] text-slate-600 mt-0.5">Terlambat</div>
-            </div>
-            <div class="text-center">
-              <div class="text-2xl font-black text-red-400">{{ myStats.alpa }}</div>
-              <div class="text-[10px] text-slate-600 mt-0.5">Alpa</div>
-            </div>
-          </div>
-          <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-            <div class="h-full flex">
-              <div class="bg-green-500 transition-all" :style="`width:${myStats.pctHadir}%`"></div>
-              <div class="bg-yellow-500 transition-all" :style="`width:${myStats.pctTerlambat}%`"></div>
-              <div class="bg-red-500 transition-all" :style="`width:${myStats.pctAlpa}%`"></div>
-            </div>
-          </div>
-          <div class="text-xs text-slate-500 text-center">{{ myStats.pctHadir }}% tingkat kehadiran</div>
-        </div>
-
-        <!-- Mapel yang diampu -->
-        <div class="rounded-2xl border border-slate-200 p-5" style="background: var(--card)">
-          <div class="text-sm font-bold mb-3">Mapel Diampu</div>
-          <div class="space-y-2">
-            <div v-for="mapel in mapelDiampu" :key="mapel.nama"
-                 class="flex items-center justify-between py-2 border-b border-slate-200 last:border-0">
+          <!-- Panel Collapsible 1: Jam Mengajar Bulan Ini -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
+            <button
+              type="button"
+              @click="showStatsPanel = !showStatsPanel"
+              class="w-full min-h-[52px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-100/60 transition-colors cursor-pointer"
+            >
               <div>
-                <div class="text-xs font-semibold">{{ mapel.nama }}</div>
-                <div class="text-[10px] text-slate-600">{{ mapel.kelas }}</div>
+                <div class="text-sm font-bold text-slate-900">Jam Mengajar Bulan Ini</div>
+                <div class="text-xs text-slate-600 tabular-nums">
+                  {{ simpleStats?.pertemuan_bulan_ini ?? 0 }} pertemuan • {{ simpleStats?.jp_bulan_ini ?? 0 }} JP tercatat
+                </div>
               </div>
-              <div class="text-[10px] font-semibold text-indigo-400">{{ mapel.jp }} JP/mgg</div>
+              <NavIcon
+                name="chevron-right"
+                :size="16"
+                class="text-slate-500 transition-transform shrink-0"
+                :class="{ 'rotate-90': showStatsPanel }"
+              />
+            </button>
+
+            <div v-if="showStatsPanel" class="px-5 pb-5 pt-2 border-t border-slate-200 space-y-3">
+              <div class="grid grid-cols-3 gap-2.5 tabular-nums">
+                <div class="text-center p-2.5 rounded-xl bg-slate-100">
+                  <div class="text-xl font-extrabold text-emerald-700">{{ simpleStats?.pertemuan_bulan_ini ?? 0 }}</div>
+                  <div class="text-xs text-slate-600 mt-0.5">Pertemuan</div>
+                </div>
+                <div class="text-center p-2.5 rounded-xl bg-slate-100">
+                  <div class="text-xl font-extrabold text-indigo-600">{{ simpleStats?.jp_bulan_ini ?? 0 }}</div>
+                  <div class="text-xs text-slate-600 mt-0.5">Total JP</div>
+                </div>
+                <div class="text-center p-2.5 rounded-xl bg-slate-100">
+                  <div class="text-xl font-extrabold text-amber-700">{{ simpleStats?.target_jp_mingguan ?? 0 }}</div>
+                  <div class="text-xs text-slate-600 mt-0.5">Target/Mgg</div>
+                </div>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Dihitung otomatis dari sesi kelas yang Anda buka dan jalankan pada bulan berjalan.
+              </p>
             </div>
           </div>
-        </div>
 
-        <!-- Quick links -->
-        <div class="rounded-2xl border border-slate-200 p-5" style="background: var(--card)">
-          <div class="text-sm font-bold mb-3">Menu Cepat</div>
-          <div class="space-y-1.5">
-            <a v-for="link in quickLinks" :key="link.label"
-               :href="link.href"
-               class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer text-slate-600 hover:text-slate-900">
-              <span class="text-base">{{ link.icon }}</span>
-              <span class="text-xs font-medium">{{ link.label }}</span>
-              <span class="ml-auto text-slate-700">→</span>
-            </a>
+          <!-- Panel Collapsible 2: Mapel Diampu -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
+            <button
+              type="button"
+              @click="showMapelPanel = !showMapelPanel"
+              class="w-full min-h-[52px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-100/60 transition-colors cursor-pointer"
+            >
+              <div>
+                <div class="text-sm font-bold text-slate-900">Mapel Diampu</div>
+                <div class="text-xs text-slate-600 tabular-nums">
+                  {{ mapelDiampuList.length }} mata pelajaran aktif
+                </div>
+              </div>
+              <NavIcon
+                name="chevron-right"
+                :size="16"
+                class="text-slate-500 transition-transform shrink-0"
+                :class="{ 'rotate-90': showMapelPanel }"
+              />
+            </button>
+
+            <div v-if="showMapelPanel" class="px-5 pb-5 pt-2 border-t border-slate-200">
+              <div v-if="mapelDiampuList.length === 0" class="py-3 text-sm text-slate-600 leading-relaxed">
+                Belum ada mata pelajaran yang dipetakan untuk akun Anda. Hubungi Admin Kurikulum untuk penambahan.
+              </div>
+              <div v-else class="divide-y divide-slate-200">
+                <div
+                  v-for="mapel in mapelDiampuList"
+                  :key="mapel.nama + '-' + mapel.kelas"
+                  class="flex items-center justify-between gap-3 py-2.5"
+                >
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-slate-900 truncate">{{ mapel.nama }}</div>
+                    <div class="text-xs text-slate-600 truncate">{{ mapel.kelas }}</div>
+                  </div>
+                  <div class="text-xs font-bold text-indigo-600 shrink-0 tabular-nums">{{ mapel.jp }} JP/mgg</div>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
 
+          <!-- Panel Collapsible 3: Menu Cepat -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
+            <button
+              type="button"
+              @click="showQuickLinksPanel = !showQuickLinksPanel"
+              class="w-full min-h-[52px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-100/60 transition-colors cursor-pointer"
+            >
+              <div>
+                <div class="text-sm font-bold text-slate-900">Menu Cepat</div>
+                <div class="text-xs text-slate-600">Pintasan materi, penilaian, dan soal</div>
+              </div>
+              <NavIcon
+                name="chevron-right"
+                :size="16"
+                class="text-slate-500 transition-transform shrink-0"
+                :class="{ 'rotate-90': showQuickLinksPanel }"
+              />
+            </button>
+
+            <div v-if="showQuickLinksPanel" class="px-3 pb-3 pt-2 border-t border-slate-200 space-y-1">
+              <a
+                v-for="link in quickLinks"
+                :key="link.href"
+                :href="link.href"
+                class="min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors text-slate-700 hover:text-slate-900"
+              >
+                <NavIcon :name="link.icon" :size="16" class="text-slate-500" />
+                <span class="text-sm font-medium">{{ link.label }}</span>
+                <NavIcon name="chevron-right" :size="14" class="ml-auto text-slate-400" />
+              </a>
+            </div>
+          </div>
+
+        </div>
       </div>
     </div>
   </AppLayout>
@@ -617,8 +829,9 @@
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import NavIcon from '@/Components/NavIcon.vue';
 
-const props = defineProps({ 
+const props = defineProps({
   sessions: Array,
   jadwal: Array,
   hariIni: String,
@@ -629,6 +842,7 @@ const props = defineProps({
   invalSessionsToday: Array,
   activeSessionsToday: Array,
   ungradedTasks: Array,
+  missingTpMaterialsSummary: Array,
   simpleStats: Object,
 });
 
@@ -636,6 +850,12 @@ const page = usePage();
 const isSimpleMode = computed(() => (props.operationMode || page.props.app?.settings?.operation_mode) === 'SIMPLE');
 const openingClassId = ref(null);
 const showAllSimpleCards = ref(false);
+const masukKelasCardRef = ref(null);
+
+// Panel sekunder dilipat secara default untuk menjaga dashboard tidak padat
+const showStatsPanel = ref(false);
+const showMapelPanel = ref(false);
+const showQuickLinksPanel = ref(false);
 
 // Daftar unik kelas yang memang diajar oleh guru ini
 const mySimpleClasses = computed(() => {
@@ -675,6 +895,21 @@ const todayOpenedAllocations = computed(() => {
   return (props.simpleAllocations || []).filter((al) => al.today_status === 'AKTIF' || al.today_status === 'SELESAI');
 });
 
+const primaryActiveSession = computed(() => {
+  return (props.activeSessionsToday && props.activeSessionsToday.length > 0)
+    ? props.activeSessionsToday[0]
+    : null;
+});
+
+const totalUrgentCount = computed(() => {
+  return (props.isPiketToday ? 1 : 0)
+    + (props.invalSessionsToday?.length || 0)
+    + (props.ungradedTasks?.length || 0)
+    + (props.missingTpMaterialsSummary?.length || 0);
+});
+
+const hasUrgentItems = computed(() => totalUrgentCount.value > 0);
+
 const bukaKelasSimple = (item) => {
   openingClassId.value = item.id_class_subject;
   router.post('/guru/sesi-kbm/buka-kelas', {
@@ -682,6 +917,23 @@ const bukaKelasSimple = (item) => {
   }, {
     onFinish: () => { openingClassId.value = null; },
   });
+};
+
+const handleHeroPrimaryAction = () => {
+  if (
+    selectedAllocation.value
+    && !selectedAllocation.value.is_inval_other
+    && !selectedAllocation.value.today_status
+    && (props.simpleAllocations || []).length === 1
+  ) {
+    bukaKelasSimple(selectedAllocation.value);
+    return;
+  }
+
+  if (masukKelasCardRef.value) {
+    masukKelasCardRef.value.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    masukKelasCardRef.value.focus();
+  }
 };
 
 // Live clock aligned with simulated server time
@@ -692,7 +944,7 @@ onMounted(() => {
   if (page.props.app?.current_time) {
     now.value = new Date(page.props.app.current_time);
   }
-  
+
   clockInterval = setInterval(() => {
     now.value = new Date(now.value.getTime() + 1000);
   }, 1000);
@@ -708,15 +960,14 @@ const currentTime = computed(() =>
 
 const closestUpcomingSessionId = computed(() => {
   if (!props.jadwal || props.jadwal.length === 0) return null;
-  
+
   let minDiff = Infinity;
   let closestId = null;
-  
+
   const currentMs = now.value.getTime();
   const todayPrefix = now.value.toDateString();
-  
+
   props.jadwal.forEach((sesi) => {
-    // Check pending session using raw props data
     if (sesi.status_sesi === 'PENDING' && !sesi.is_active) {
       if (sesi.jamMulai && sesi.jamMulai !== '-') {
         const timeStr = `${todayPrefix} ${sesi.jamMulai}`;
@@ -729,25 +980,25 @@ const closestUpcomingSessionId = computed(() => {
       }
     }
   });
-  
+
   return closestId;
 });
 
 const getCountdownText = (sesi) => {
   if (!sesi || sesi.id !== closestUpcomingSessionId.value) return '';
   if (!sesi.jamMulai || sesi.jamMulai === '-') return '';
-  
+
   const todayPrefix = now.value.toDateString();
   const targetMs = new Date(`${todayPrefix} ${sesi.jamMulai}`).getTime();
   const diffMs = targetMs - now.value.getTime();
-  
+
   if (diffMs <= 0) return 'Segera dimulai';
-  
+
   const totalSecs = Math.floor(diffMs / 1000);
   const hours = Math.floor(totalSecs / 3600);
   const minutes = Math.floor((totalSecs % 3600) / 60);
   const seconds = totalSecs % 60;
-  
+
   if (hours > 0) {
     return `Mulai dalam ${hours}j ${minutes}m ${seconds}s`;
   }
@@ -769,46 +1020,22 @@ const todayLabel = computed(() =>
   now.value.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 );
 
-const navigation = [
-  {
-    label: 'KBM (Kegiatan Belajar Mengajar)',
-    items: [
-      { href: '/guru/dashboard', icon: '📊', label: 'Dashboard' },
-      { href: '/guru/jadwal', icon: '📅', label: 'Jadwal Mengajar' },
-      { href: '/guru/riwayat-jurnal', icon: '📜', label: 'Riwayat Jurnal Mengajar' },
-      { href: '/guru/materi', icon: '📁', label: 'Materi Pembelajaran' },
-    ],
-  },
-  {
-    label: 'Evaluasi & Penilaian',
-    items: [
-      { href: '/guru/pemetaan-materi', icon: '🗺️', label: 'Pemetaan Materi' },
-      { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
-      { href: '/guru/nilai-sumatif', icon: '📊', label: 'Nilai Sumatif' },
-      { href: '/guru/nilai-akhir', icon: '📋', label: 'Nilai Akhir' },
-      { href: '/guru/rapor-preview', icon: '📑', label: 'Rapor Preview' },
-    ],
-  },
-];
-
-// Data jadwal dari database
+// Data jadwal dari database (Mode Pro)
 const jadwalList = computed(() => {
   if (!props.jadwal) return [];
-  const mapped = props.jadwal.map((j) => {
-    return {
-      ...j,
-      isActive: j.is_active,
-      isTerlewat: j.is_terlewat ?? false,
-      status: j.status_sesi,
-      statusSesi: j.status_sesi,
-      jamMulai: j.jamMulai,
-      jamSelesai: j.jamSelesai,
-      durasiJP: 1,
-      durasiMenit: 45,
-      siswaHadir: 0,
-      siswaTotal: 36,
-    };
-  });
+  const mapped = props.jadwal.map((j) => ({
+    ...j,
+    isActive: j.is_active,
+    isTerlewat: j.is_terlewat ?? false,
+    status: j.status_sesi,
+    statusSesi: j.status_sesi,
+    jamMulai: j.jamMulai,
+    jamSelesai: j.jamSelesai,
+    durasiJP: j.durasiJP ?? 1,
+    durasiMenit: j.durasiMenit ?? 45,
+    siswaHadir: j.siswaHadir ?? 0,
+    siswaTotal: j.siswaTotal ?? 36,
+  }));
 
   return mapped.sort((a, b) => {
     const aHighlighted = a.isActive || (closestUpcomingSessionId.value && a.id === closestUpcomingSessionId.value);
@@ -817,7 +1044,6 @@ const jadwalList = computed(() => {
     if (aHighlighted && !bHighlighted) return -1;
     if (!aHighlighted && bHighlighted) return 1;
 
-    // Compare shift (PAGI first, then SIANG)
     const aShift = (a.shift || 'PAGI').toUpperCase();
     const bShift = (b.shift || 'PAGI').toUpperCase();
 
@@ -825,42 +1051,35 @@ const jadwalList = computed(() => {
       return aShift === 'PAGI' ? -1 : 1;
     }
 
-    // Compare jam_ke
     return a.jam_ke - b.jam_ke;
   });
 });
 
-// Sesi aktif yang memerlukan selfie check-in
 const activePendingSession = computed(() => {
-  return props.jadwal?.find(j => j.status_sesi === 'SCANNING' && j.is_active);
+  return props.jadwal?.find((j) => j.status_sesi === 'SCANNING' && j.is_active);
 });
 
-const myStats = ref({ hadir: 24, terlambat: 3, alpa: 1, pctHadir: 86, pctTerlambat: 11, pctAlpa: 3 });
+const nextActionableProSession = computed(() => {
+  return jadwalList.value.find((j) => j.isActive || j.status === 'AKTIF' || j.status === 'PENDING_AKTIF') || null;
+});
 
-const mapelDiampu = computed(() => {
-  if (props.mapelDiampu && props.mapelDiampu.length > 0) {
-    return props.mapelDiampu;
-  }
-  return [
-    { nama: 'Dasar-Dasar Jaringan', kelas: 'XII TKJ 1 & 2', jp: 4 },
-    { nama: 'Administrasi Sistem Jaringan', kelas: 'XII TKJ 2', jp: 4 },
-    { nama: 'Keamanan Jaringan', kelas: 'XI TKJ 1', jp: 2 },
-  ];
+const mapelDiampuList = computed(() => {
+  return Array.isArray(props.mapelDiampu) ? props.mapelDiampu : [];
 });
 
 const quickLinks = [
-  { href: '/guru/perangkat-pembelajaran', icon: '🧭', label: 'Perangkat, Materi & Tugas' },
-  { href: '/guru/nilai-akhir', icon: '📊', label: 'Kelola Nilai & Rapor' },
-  { href: '/guru/bank-soal', icon: '📝', label: 'Bank Soal & Ujian Live' },
-  { href: '/guru/rapor-preview', icon: '📄', label: 'Preview Rapor' },
+  { href: '/guru/perangkat-pembelajaran', icon: 'compass', label: 'Materi & Tugas' },
+  { href: '/guru/nilai-akhir', icon: 'clipboard', label: 'Nilai & Rapor' },
+  { href: '/guru/bank-soal', icon: 'doc', label: 'Bank Soal & Ujian Live' },
+  { href: '/guru/riwayat-jurnal', icon: 'history', label: 'Riwayat Mengajar' },
 ];
 
 const statusBadge = (s) => ({
-  'HADIR':     'badge-hadir',
-  'AKTIF':     'badge-aktif',
+  'HADIR': 'badge-hadir',
+  'AKTIF': 'badge-aktif',
   'TERLAMBAT': 'badge-terlambat',
-  'PENDING':   'badge-pending',
-  'ALPA':      'badge-alpa',
+  'PENDING': 'badge-pending',
+  'ALPA': 'badge-alpa',
 }[s] || 'badge-pending');
 
 const mulaiSesi = (sesi) => {
@@ -869,10 +1088,3 @@ const mulaiSesi = (sesi) => {
   });
 };
 </script>
-
-<style scoped>
-@keyframes shimmer {
-  0% { transform: skewX(-12deg) translateX(-200%); }
-  100% { transform: skewX(-12deg) translateX(200%); }
-}
-</style>

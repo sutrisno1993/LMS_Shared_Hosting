@@ -21,6 +21,7 @@ use App\Models\Assessment;
 use App\Models\StudentAssessmentScore;
 use App\Models\SchoolGradingConfig;
 use App\Services\GradingService;
+use App\Services\TeacherNotificationService;
 
 class GuruController extends Controller
 {
@@ -209,31 +210,9 @@ class GuruController extends Controller
             ])
             ->values();
 
-        $ungradedTasks = \App\Models\Assignment::with(['clas:id_kelas,nama_kelas', 'subject:id_mapel,nama_mapel', 'tp:id_tp,kode_tp'])
-            ->where('id_guru', $user->id_guru)
-            ->whereIn('status', ['AKTIF', 'SELESAI'])
-            ->withCount([
-                'submissions as ungraded_count' => fn ($q) => $q->whereNotNull('first_submitted_at')->where('status', '!=', 'DINILAI'),
-            ])
-            ->having('ungraded_count', '>', 0)
-            ->orderByDesc('ungraded_count')
-            ->limit(5)
-            ->get()
-            ->map(fn ($a) => [
-                'id_tugas' => $a->id_tugas,
-                'id_mapel' => (int) $a->id_mapel,
-                'id_kelas' => (int) $a->id_kelas,
-                'id_kbm_session' => $a->id_kbm_session ? (int) $a->id_kbm_session : null,
-                'judul' => $a->judul,
-                'tp_kode' => $a->tp?->kode_tp,
-                'nama_kelas' => $a->clas->nama_kelas ?? '-',
-                'nama_mapel' => $a->subject->nama_mapel ?? '-',
-                'ungraded_count' => (int) $a->ungraded_count,
-                'href' => $a->id_kbm_session
-                    ? "/guru/sesi-kbm/{$a->id_kbm_session}/tugas/{$a->id_tugas}"
-                    : "/guru/perangkat-pembelajaran?id_mapel={$a->id_mapel}&id_kelas={$a->id_kelas}",
-            ])
-            ->values();
+        $notifService = app(TeacherNotificationService::class);
+        $ungradedTasks = $notifService->getUngradedTasks((int) $user->id_guru, 5);
+        $missingTpMaterialsSummary = $notifService->getMissingTpMaterialsSummary((int) $user->id_guru, 3);
 
         return Inertia::render('Guru/Dashboard', [
             'jadwal' => $formattedJadwal,
@@ -244,6 +223,7 @@ class GuruController extends Controller
             'invalSessionsToday' => $invalSessionsToday,
             'activeSessionsToday' => $activeSessionsToday,
             'ungradedTasks' => $ungradedTasks,
+            'missingTpMaterialsSummary' => $missingTpMaterialsSummary,
             'simpleStats' => $simpleStats,
         ]);
     }

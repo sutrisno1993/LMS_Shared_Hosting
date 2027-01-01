@@ -207,10 +207,14 @@ class AuthController extends Controller
             }
         }
 
-        $user->update([
+        $user->forceFill([
             'password' => \Illuminate\Support\Facades\Hash::make($validated['new_password']),
             'password_changed_at' => now(),
-        ]);
+        ])->save();
+
+        if ($request->hasSession()) {
+            $request->session()->put('checked_pwd_changed_v1_' . $user->id, false);
+        }
 
         return back()->with('success', 'Password baru berhasil disimpan! Login selanjutnya wajib menggunakan password baru Anda.');
     }

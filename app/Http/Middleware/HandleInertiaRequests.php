@@ -72,6 +72,44 @@ class HandleInertiaRequests extends Middleware
                 $anomalyCount = 0;
             }
 
+            $mustChangePassword = false;
+            if (in_array($user->role, ['TEACHER', 'STUDENT'], true) && $user->password_changed_at === null) {
+                $sessionCheckKey = 'checked_pwd_changed_v1_' . $user->id;
+                if ($request->hasSession() && $request->session()->has($sessionCheckKey)) {
+                    $mustChangePassword = (bool) $request->session()->get($sessionCheckKey);
+                } else {
+                    $isStillDefault = true;
+                    try {
+                        if ($user->role === 'TEACHER' && $user->id_guru) {
+                            $noWa = \App\Models\Teacher::where('id_guru', $user->id_guru)->value('no_wa');
+                            if (!empty($noWa) && !\Illuminate\Support\Facades\Hash::check((string) $noWa, (string) $user->password)) {
+                                $isStillDefault = false;
+                            }
+                        } elseif ($user->role === 'STUDENT' && $user->id_siswa) {
+                            $st = \App\Models\Student::find($user->id_siswa, ['nisn', 'nis']);
+                            $matchesNisn = $st && !empty($st->nisn) && \Illuminate\Support\Facades\Hash::check((string) $st->nisn, (string) $user->password);
+                            $matchesNis = $st && !empty($st->nis) && \Illuminate\Support\Facades\Hash::check((string) $st->nis, (string) $user->password);
+                            if ($st && !$matchesNisn && !$matchesNis) {
+                                $isStillDefault = false;
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        $isStillDefault = true;
+                    }
+
+                    if (!$isStillDefault) {
+                        $user->forceFill(['password_changed_at' => now()])->save();
+                        $mustChangePassword = false;
+                    } else {
+                        $mustChangePassword = true;
+                    }
+
+                    if ($request->hasSession()) {
+                        $request->session()->put($sessionCheckKey, $mustChangePassword);
+                    }
+                }
+            }
+
             $authUserPayload = [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -84,14 +122,27 @@ class HandleInertiaRequests extends Middleware
                 'anomaly_count' => $anomalyCount,
                 'can_monitor_curriculum' => $user->canMonitorCurriculum(),
                 'is_owner' => str_starts_with(strtolower((string) $user->email), 'sutrisno763'),
-                'must_change_password' => in_array($user->role, ['TEACHER', 'STUDENT'], true) && $user->password_changed_at === null,
+                'must_change_password' => $mustChangePassword,
             ];
+        }
+
+        $teacherNotifications = fn () => [];
+        if ($user && $user->role === 'TEACHER' && $user->id_guru) {
+            $idGuru = (int) $user->id_guru;
+            $teacherNotifications = function () use ($idGuru) {
+                try {
+                    return app(\App\Services\TeacherNotificationService::class)->getNotificationsForTeacher($idGuru);
+                } catch (\Throwable $e) {
+                    return [];
+                }
+            };
         }
 
         return [
             ...parent::share($request),
             'auth' => [
                 'user' => $authUserPayload,
+                'notifications' => $teacherNotifications,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
