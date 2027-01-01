@@ -1,11 +1,30 @@
 <?php
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
+
+Route::get('/v1/health', function () {
+    $dbOk = false;
+    try {
+        DB::connection()->getPdo();
+        $dbOk = true;
+    } catch (\Throwable $e) {
+        $dbOk = false;
+    }
+
+    return response()->json([
+        'ok'          => $dbOk,
+        'service'     => 'lms-smk11maret',
+        'branch'      => config('services.sitab.branch') ?: env('LMS_BRANCH'),
+        'database'    => $dbOk ? 'ok' : 'error',
+        'server_time' => now()->toIso8601String(),
+    ], $dbOk ? 200 : 503);
+});
 
 Route::post('/v1/sync-all', [App\Http\Controllers\Api\TimetableSyncController::class, 'syncAll']);
 Route::get('/v1/master-attendance', [App\Http\Controllers\Api\AttendanceSyncController::class, 'masterAttendance']);
