@@ -11,9 +11,12 @@ use App\Models\Clas;
 use App\Models\ClassSubject;
 use App\Models\CpClassTeacher;
 use App\Models\CurriculumCp;
+use App\Models\KbmSession;
 use App\Models\LearningElement;
 use App\Models\LearningObjective;
 use App\Models\Subject;
+use App\Models\SubmissionTpScore;
+use App\Models\Teacher;
 use App\Models\Timetable;
 use App\Models\TpAssessmentSlot;
 use Illuminate\Database\QueryException;
@@ -816,5 +819,473 @@ class CpTpLearningService
         } catch (\Throwable $e) {
             return false;
         }
+    }
+
+    /**
+     * Mengevaluasi 3 syarat penuntasan guru pada satu TP di satu kelas:
+     * 1) Minimal 1 materi tertaut/diunggah pada TP
+     * 2) Minimal 1 pertemuan KBM (AKTIF/SELESAI) yang memilih TP ini di kelas tersebut
+     * 3) Minimal 1 penilaian siswa (DINILAI) pada TP ini di kelas tersebut
+     */
+    public function evaluateTeacherTpCompletion(LearningObjective $tp, int $idKelas): array
+    {
+        $idTp = (int) $tp->id_tp;
+
+        $materialCount = (int) DB::table('tp_materials')
+            ->where('id_tp', $idTp)
+            ->count();
+
+        $meetingCount = (int) KbmSession::where('id_kelas', $idKelas)
+            ->where('id_tp', $idTp)
+            ->whereIn('status_sesi', ['AKTIF', 'SELESAI'])
+            ->count();
+
+        $singleTpSubmissionIds = AssignmentSubmission::query()
+            ->join('assignments', 'assignments.id_tugas', '=', 'assignment_submissions.id_tugas')
+            ->where('assignments.id_kelas', $idKelas)
+            ->where('assignments.id_tp', $idTp)
+            ->where('assignment_submissions.status', 'DINILAI')
+            ->whereNotNull('assignment_submissions.nilai')
+            ->pluck('assignment_submissions.id_pengumpulan');
+
+        $crossTpSubmissionIds = SubmissionTpScore::query()
+            ->join('assignment_submissions', 'assignment_submissions.id_pengumpulan', '=', 'submission_tp_scores.id_pengumpulan')
+            ->join('assignments', 'assignments.id_tugas', '=', 'assignment_submissions.id_tugas')
+            ->where('assignments.id_kelas', $idKelas)
+            ->where('submission_tp_scores.id_tp', $idTp)
+            ->whereNotNull('submission_tp_scores.nilai')
+            ->pluck('assignment_submissions.id_pengumpulan');
+
+        $gradedCount = $singleTpSubmissionIds->merge($crossTpSubmissionIds)->unique()->count();
+
+        return $this->buildTeacherTpProgressArray($materialCount, $meetingCount, $gradedCount);
+    }
+
+    /**
+     * Mengecek apakah guru sudah boleh melanjutkan ke TP target pada suatu kelas.
+     * Semua TP aktif dengan urutan lebih kecil pada CP yang sama wajib memenuhi 3 syarat.
+     */
+    public function checkTeacherCanAdvanceToTp(LearningObjective $tp, int $idKelas): array
+    {
+        if (!$tp->id_cp || ($tp->status_tp ?? 'AKTIF') === 'NONAKTIF') {
+            return [
+                'unlocked' => true,
+                'blocking_tp_id' => null,
+                'blocking_tp_kode' => null,
+                'missing' => [],
+                'reason' => null,
+            ];
+        }
+
+        $precedingTps = LearningObjective::where('id_cp', $tp->id_cp)
+            ->where(function ($q) {
+                $q->whereNull('status_tp')->orWhere('status_tp', '!=', 'NONAKTIF');
+            })
+            ->where('urutan', '<', (int) ($tp->urutan ?? 1))
+            ->orderBy('urutan')
+            ->orderBy('id_tp')
+            ->get();
+
+        foreach ($precedingTps as $prevTp) {
+            $eval = $this->evaluateTeacherTpCompletion($prevTp, $idKelas);
+            if (!$eval['is_complete']) {
+                return [
+                    'unlocked' => false,
+                    'blocking_tp_id' => (int) $prevTp->id_tp,
+                    'blocking_tp_kode' => $prevTp->kode_tp,
+                    'missing' => $eval['missing'],
+                    'reason' => "Belum dapat melanjutkan ke {$tp->kode_tp}: TP {$prevTp->kode_tp} wajib memenuhi syarat (" . implode(', ', $eval['missing']) . ').',
+                ];
+            }
+        }
+
+        return [
+            'unlocked' => true,
+            'blocking_tp_id' => null,
+            'blocking_tp_kode' => null,
+            'missing' => [],
+            'reason' => null,
+        ];
+    }
+
+    /**
+     * Mengambil peta progres + status kunci setiap TP untuk daftar CP pada satu kelas (batch query).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getTeacherTpProgressMapForCpList(Collection $cps, int $idKelas): array
+    {
+        $allTpIds = $cps->flatMap(fn ($cp) => $cp->tps->pluck('id_tp'))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($allTpIds->isEmpty()) {
+            return [];
+        }
+
+        $materialCounts = DB::table('tp_materials')
+            ->select('id_tp', DB::raw('COUNT(*) as cnt'))
+            ->whereIn('id_tp', $allTpIds)
+            ->groupBy('id_tp')
+            ->pluck('cnt', 'id_tp');
+
+        $meetingCounts = KbmSession::query()
+            ->select('id_tp', DB::raw('COUNT(*) as cnt'))
+            ->where('id_kelas', $idKelas)
+            ->whereIn('id_tp', $allTpIds)
+            ->whereIn('status_sesi', ['AKTIF', 'SELESAI'])
+            ->groupBy('id_tp')
+            ->pluck('cnt', 'id_tp');
+
+        $singleGradedRows = AssignmentSubmission::query()
+            ->join('assignments', 'assignments.id_tugas', '=', 'assignment_submissions.id_tugas')
+            ->select('assignments.id_tp as tp_id', 'assignment_submissions.id_pengumpulan')
+            ->where('assignments.id_kelas', $idKelas)
+            ->whereIn('assignments.id_tp', $allTpIds)
+            ->where('assignment_submissions.status', 'DINILAI')
+            ->whereNotNull('assignment_submissions.nilai')
+            ->get();
+
+        $crossGradedRows = SubmissionTpScore::query()
+            ->join('assignment_submissions', 'assignment_submissions.id_pengumpulan', '=', 'submission_tp_scores.id_pengumpulan')
+            ->join('assignments', 'assignments.id_tugas', '=', 'assignment_submissions.id_tugas')
+            ->select('submission_tp_scores.id_tp as tp_id', 'assignment_submissions.id_pengumpulan')
+            ->where('assignments.id_kelas', $idKelas)
+            ->whereIn('submission_tp_scores.id_tp', $allTpIds)
+            ->whereNotNull('submission_tp_scores.nilai')
+            ->get();
+
+        $gradedSubmissionSets = [];
+        foreach ($singleGradedRows->concat($crossGradedRows) as $row) {
+            $tpKey = (int) $row->tp_id;
+            $gradedSubmissionSets[$tpKey][(int) $row->id_pengumpulan] = true;
+        }
+
+        $result = [];
+
+        foreach ($cps as $cp) {
+            $sortedTps = $cp->tps
+                ->filter(fn ($tp) => ($tp->status_tp ?? 'AKTIF') !== 'NONAKTIF')
+                ->sortBy([
+                    ['urutan', 'asc'],
+                    ['id_tp', 'asc'],
+                ])
+                ->values();
+
+            $firstIncompleteBlocker = null;
+            $currentUrutanGroup = null;
+            $pendingBlockerInGroup = null;
+
+            foreach ($sortedTps as $tp) {
+                $idTp = (int) $tp->id_tp;
+                $urutan = (int) ($tp->urutan ?? 1);
+
+                if ($currentUrutanGroup !== $urutan) {
+                    if ($pendingBlockerInGroup !== null && $firstIncompleteBlocker === null) {
+                        $firstIncompleteBlocker = $pendingBlockerInGroup;
+                    }
+                    $currentUrutanGroup = $urutan;
+                    $pendingBlockerInGroup = null;
+                }
+
+                $matCount = (int) ($materialCounts[$idTp] ?? 0);
+                $meetCount = (int) ($meetingCounts[$idTp] ?? 0);
+                $gradeCount = count($gradedSubmissionSets[$idTp] ?? []);
+
+                $progress = $this->buildTeacherTpProgressArray($matCount, $meetCount, $gradeCount);
+
+                $gateUnlocked = $firstIncompleteBlocker === null;
+                $progress['gate_unlocked'] = $gateUnlocked;
+                $progress['blocking_tp_id'] = $gateUnlocked ? null : $firstIncompleteBlocker['id_tp'];
+                $progress['blocking_tp_kode'] = $gateUnlocked ? null : $firstIncompleteBlocker['kode_tp'];
+                $progress['gate_reason'] = $gateUnlocked
+                    ? null
+                    : "Belum dapat dilanjutkan sebelum {$firstIncompleteBlocker['kode_tp']} memenuhi syarat: " . implode(', ', $firstIncompleteBlocker['missing']) . '.';
+
+                $result[$idTp] = $progress;
+
+                if (!$progress['is_complete'] && $pendingBlockerInGroup === null) {
+                    $pendingBlockerInGroup = [
+                        'id_tp' => $idTp,
+                        'kode_tp' => $tp->kode_tp,
+                        'missing' => $progress['missing'],
+                    ];
+                }
+            }
+
+            // TP NONAKTIF tetap mendapat objek progres aman jika tampil di UI
+            foreach ($cp->tps->filter(fn ($tp) => ($tp->status_tp ?? 'AKTIF') === 'NONAKTIF') as $tp) {
+                $idTp = (int) $tp->id_tp;
+                $matCount = (int) ($materialCounts[$idTp] ?? 0);
+                $meetCount = (int) ($meetingCounts[$idTp] ?? 0);
+                $gradeCount = count($gradedSubmissionSets[$idTp] ?? []);
+                $progress = $this->buildTeacherTpProgressArray($matCount, $meetCount, $gradeCount);
+                $progress['gate_unlocked'] = true;
+                $progress['blocking_tp_id'] = null;
+                $progress['blocking_tp_kode'] = null;
+                $progress['gate_reason'] = null;
+                $result[$idTp] = $progress;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Laporan rekapitulasi pencapaian TP per guru untuk evaluasi Admin.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getTeacherAchievementReport(string $academicYear, string $semester): array
+    {
+        $teachers = Teacher::where('is_active', true)
+            ->orderBy('nama_guru')
+            ->get(['id_guru', 'nama_guru', 'kode_guru']);
+
+        if ($teachers->isEmpty()) {
+            return [];
+        }
+
+        $allocations = ClassSubject::with([
+            'clas:id_kelas,nama_kelas,tingkat,is_active',
+            'subject:id_mapel,nama_mapel',
+        ])
+            ->whereHas('clas', fn ($q) => $q->where('is_active', true))
+            ->get();
+
+        $timetableGuruMap = Timetable::select('id_class_subject', 'id_guru')
+            ->get()
+            ->groupBy('id_class_subject')
+            ->map(fn ($rows) => $rows->pluck('id_guru')->map(fn ($id) => (int) $id)->unique()->values()->all());
+
+        // Bangun daftar (id_kelas, id_mapel) yang diampu setiap guru
+        $teacherAllocations = [];
+        foreach ($allocations as $cs) {
+            $guruIds = [];
+            if ($cs->id_guru_mutlak) {
+                $guruIds[] = (int) $cs->id_guru_mutlak;
+            }
+            foreach ($timetableGuruMap->get($cs->id_class_subject, []) as $gid) {
+                $guruIds[] = $gid;
+            }
+            foreach (array_unique($guruIds) as $gid) {
+                $teacherAllocations[$gid][$cs->id_kelas . '-' . $cs->id_mapel] = $cs;
+            }
+        }
+
+        $cps = CurriculumCp::with([
+            'tps' => fn ($q) => $q->where(function ($sub) {
+                $sub->whereNull('status_tp')->orWhere('status_tp', '!=', 'NONAKTIF');
+            })->orderBy('urutan')->orderBy('id_tp'),
+        ])
+            ->where('academic_year', $academicYear)
+            ->where('semester', $semester)
+            ->orderBy('urutan')
+            ->get();
+
+        $cpsByMapel = $cps->groupBy('id_mapel');
+        $allTpIds = $cps->flatMap(fn ($cp) => $cp->tps->pluck('id_tp'))->map(fn ($id) => (int) $id)->unique()->values();
+        $allCpIds = $cps->pluck('id_cp')->unique()->values();
+
+        $cpOwnerMap = $allCpIds->isNotEmpty()
+            ? CpClassTeacher::whereIn('id_cp', $allCpIds)
+                ->get(['id_cp', 'id_kelas', 'id_guru'])
+                ->mapWithKeys(fn ($row) => [$row->id_cp . '-' . $row->id_kelas => (int) $row->id_guru])
+                ->all()
+            : [];
+
+        $materialCounts = $allTpIds->isNotEmpty()
+            ? DB::table('tp_materials')
+                ->select('id_tp', DB::raw('COUNT(*) as cnt'))
+                ->whereIn('id_tp', $allTpIds)
+                ->groupBy('id_tp')
+                ->pluck('cnt', 'id_tp')
+                ->all()
+            : [];
+
+        $meetingCounts = $allTpIds->isNotEmpty()
+            ? KbmSession::query()
+                ->select('id_tp', 'id_kelas', DB::raw('COUNT(*) as cnt'))
+                ->whereIn('id_tp', $allTpIds)
+                ->whereIn('status_sesi', ['AKTIF', 'SELESAI'])
+                ->groupBy('id_tp', 'id_kelas')
+                ->get()
+                ->mapWithKeys(fn ($row) => [$row->id_tp . '-' . $row->id_kelas => (int) $row->cnt])
+                ->all()
+            : [];
+
+        $gradedPairs = [];
+        if ($allTpIds->isNotEmpty()) {
+            $singleRows = AssignmentSubmission::query()
+                ->join('assignments', 'assignments.id_tugas', '=', 'assignment_submissions.id_tugas')
+                ->select('assignments.id_tp as tp_id', 'assignments.id_kelas as kelas_id', 'assignment_submissions.id_pengumpulan')
+                ->whereIn('assignments.id_tp', $allTpIds)
+                ->where('assignment_submissions.status', 'DINILAI')
+                ->whereNotNull('assignment_submissions.nilai')
+                ->get();
+
+            $crossRows = SubmissionTpScore::query()
+                ->join('assignment_submissions', 'assignment_submissions.id_pengumpulan', '=', 'submission_tp_scores.id_pengumpulan')
+                ->join('assignments', 'assignments.id_tugas', '=', 'assignment_submissions.id_tugas')
+                ->select('submission_tp_scores.id_tp as tp_id', 'assignments.id_kelas as kelas_id', 'assignment_submissions.id_pengumpulan')
+                ->whereIn('submission_tp_scores.id_tp', $allTpIds)
+                ->whereNotNull('submission_tp_scores.nilai')
+                ->get();
+
+            foreach ($singleRows->concat($crossRows) as $row) {
+                $key = $row->tp_id . '-' . $row->kelas_id;
+                $gradedPairs[$key][(int) $row->id_pengumpulan] = true;
+            }
+        }
+
+        $report = [];
+        foreach ($teachers as $teacher) {
+            $idGuru = (int) $teacher->id_guru;
+            $allocs = array_values($teacherAllocations[$idGuru] ?? []);
+
+            $totalTarget = 0;
+            $materiDone = 0;
+            $pertemuanDone = 0;
+            $penilaianDone = 0;
+            $tpTuntas = 0;
+            $details = [];
+
+            foreach ($allocs as $cs) {
+                $idKelas = (int) $cs->id_kelas;
+                $idMapel = (int) $cs->id_mapel;
+                $mapelCps = $cpsByMapel->get($idMapel, collect());
+
+                $classTarget = 0;
+                $classMateri = 0;
+                $classPertemuan = 0;
+                $classPenilaian = 0;
+                $classTuntas = 0;
+
+                foreach ($mapelCps as $cp) {
+                    $claimKey = $cp->id_cp . '-' . $idKelas;
+                    if (array_key_exists($claimKey, $cpOwnerMap) && $cpOwnerMap[$claimKey] !== $idGuru) {
+                        continue;
+                    }
+
+                    foreach ($cp->tps as $tp) {
+                        $idTp = (int) $tp->id_tp;
+                        $pairKey = $idTp . '-' . $idKelas;
+
+                        $hasMat = ((int) ($materialCounts[$idTp] ?? 0)) >= 1;
+                        $hasMeet = ((int) ($meetingCounts[$pairKey] ?? 0)) >= 1;
+                        $hasGrade = count($gradedPairs[$pairKey] ?? []) >= 1;
+
+                        $classTarget++;
+                        if ($hasMat) {
+                            $classMateri++;
+                        }
+                        if ($hasMeet) {
+                            $classPertemuan++;
+                        }
+                        if ($hasGrade) {
+                            $classPenilaian++;
+                        }
+                        if ($hasMat && $hasMeet && $hasGrade) {
+                            $classTuntas++;
+                        }
+                    }
+                }
+
+                $totalTarget += $classTarget;
+                $materiDone += $classMateri;
+                $pertemuanDone += $classPertemuan;
+                $penilaianDone += $classPenilaian;
+                $tpTuntas += $classTuntas;
+
+                $details[] = [
+                    'id_kelas' => $idKelas,
+                    'nama_kelas' => $cs->clas?->nama_kelas ?? 'Kelas',
+                    'id_mapel' => $idMapel,
+                    'nama_mapel' => $cs->subject?->nama_mapel ?? 'Mapel',
+                    'total_tp' => $classTarget,
+                    'materi_done' => $classMateri,
+                    'pertemuan_done' => $classPertemuan,
+                    'penilaian_done' => $classPenilaian,
+                    'tp_tuntas' => $classTuntas,
+                    'progress_pct' => $classTarget > 0 ? round(($classTuntas / $classTarget) * 100, 1) : 0.0,
+                ];
+            }
+
+            $progressPct = $totalTarget > 0 ? round(($tpTuntas / $totalTarget) * 100, 1) : 0.0;
+            $criteriaScorePct = $totalTarget > 0
+                ? round((($materiDone + $pertemuanDone + $penilaianDone) / ($totalTarget * 3)) * 100, 1)
+                : 0.0;
+
+            $predikat = match (true) {
+                $totalTarget === 0 => 'Belum Ada Target TP',
+                $progressPct >= 85 => 'Sangat Baik',
+                $progressPct >= 65 => 'Baik',
+                $progressPct >= 40 => 'Cukup',
+                default => 'Perlu Pembinaan',
+            };
+
+            $report[] = [
+                'id_guru' => $idGuru,
+                'nama_guru' => $teacher->nama_guru,
+                'kode_guru' => $teacher->kode_guru,
+                'total_kelas_mapel' => count($allocs),
+                'total_tp_target' => $totalTarget,
+                'materi_done' => $materiDone,
+                'pertemuan_done' => $pertemuanDone,
+                'penilaian_done' => $penilaianDone,
+                'tp_tuntas' => $tpTuntas,
+                'progress_pct' => $progressPct,
+                'criteria_score_pct' => $criteriaScorePct,
+                'predikat' => $predikat,
+                'details' => $details,
+            ];
+        }
+
+        usort($report, function ($a, $b) {
+            if ($a['total_tp_target'] === 0 && $b['total_tp_target'] > 0) {
+                return 1;
+            }
+            if ($b['total_tp_target'] === 0 && $a['total_tp_target'] > 0) {
+                return -1;
+            }
+            if ($b['progress_pct'] !== $a['progress_pct']) {
+                return $b['progress_pct'] <=> $a['progress_pct'];
+            }
+            return strcmp((string) $a['nama_guru'], (string) $b['nama_guru']);
+        });
+
+        return $report;
+    }
+
+    protected function buildTeacherTpProgressArray(int $materialCount, int $meetingCount, int $gradedCount): array
+    {
+        $hasMaterial = $materialCount >= 1;
+        $hasMeeting = $meetingCount >= 1;
+        $hasGrading = $gradedCount >= 1;
+
+        $missing = [];
+        if (!$hasMaterial) {
+            $missing[] = 'Minimal 1 materi diunggah';
+        }
+        if (!$hasMeeting) {
+            $missing[] = 'Minimal 1 pertemuan KBM';
+        }
+        if (!$hasGrading) {
+            $missing[] = 'Minimal 1 penilaian siswa';
+        }
+
+        return [
+            'material_count' => $materialCount,
+            'meeting_count' => $meetingCount,
+            'graded_count' => $gradedCount,
+            'has_material' => $hasMaterial,
+            'has_meeting' => $hasMeeting,
+            'has_grading' => $hasGrading,
+            'criteria_done' => ($hasMaterial ? 1 : 0) + ($hasMeeting ? 1 : 0) + ($hasGrading ? 1 : 0),
+            'criteria_total' => 3,
+            'is_complete' => $hasMaterial && $hasMeeting && $hasGrading,
+            'missing' => $missing,
+        ];
     }
 }

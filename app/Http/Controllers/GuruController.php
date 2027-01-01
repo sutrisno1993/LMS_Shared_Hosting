@@ -353,8 +353,10 @@ class GuruController extends Controller
             ->values();
 
         $cpIdsWithTasks = $tasksForSession->pluck('id_cp')->filter()->unique()->all();
+        $tpProgressMap = app(\App\Services\CpTpLearningService::class)
+            ->getTeacherTpProgressMapForCpList($cpsRaw, (int) $session->id_kelas);
 
-        $cpsForSession = $cpsRaw->map(function ($cp) use ($cpOwnersMap, $user, $cpIdsWithTasks) {
+        $cpsForSession = $cpsRaw->map(function ($cp) use ($cpOwnersMap, $user, $cpIdsWithTasks, $tpProgressMap) {
             $owner = $cpOwnersMap->get($cp->id_cp);
             $ownerId = $owner ? (int) $owner->id_guru : null;
             $isOwnedByMe = $ownerId !== null && $ownerId === (int) $user->id_guru;
@@ -368,7 +370,11 @@ class GuruController extends Controller
                 'judul_cp' => $cp->judul_cp,
                 'fase' => $cp->fase,
                 'materials' => $cp->materials,
-                'tps' => $cp->tps,
+                'tps' => $cp->tps->map(function ($tp) use ($tpProgressMap) {
+                    $arr = $tp->toArray();
+                    $arr['teacher_progress'] = $tpProgressMap[(int) $tp->id_tp] ?? null;
+                    return $arr;
+                })->values(),
                 'owner_guru_id' => $ownerId,
                 'owner_guru_name' => $owner?->teacher?->nama_guru,
                 'is_owned_by_me' => $isOwnedByMe,
@@ -1516,6 +1522,17 @@ class GuruController extends Controller
                 (int) $session->id_kelas,
                 (int) Auth::user()->id_guru
             );
+        }
+        if ($request->filled('id_tp') && (int) $session->id_tp !== (int) $request->id_tp) {
+            $tpTarget = \App\Models\LearningObjective::find((int) $request->id_tp);
+            if ($tpTarget) {
+                $gate = app(\App\Services\CpTpLearningService::class)->checkTeacherCanAdvanceToTp($tpTarget, (int) $session->id_kelas);
+                if (!$gate['unlocked']) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'id_tp' => $gate['reason'],
+                    ]);
+                }
+            }
         }
         $sessionDateStr = $session->tanggal instanceof \Carbon\Carbon
             ? $session->tanggal->toDateString()

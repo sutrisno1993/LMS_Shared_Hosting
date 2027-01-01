@@ -222,18 +222,45 @@
                   <optgroup
                     v-for="cp in perangkatOptions.cps"
                     :key="'grp-'+cp.id_cp"
-                    :label="cp.is_locked_by_other ? `🔒 ${cp.kode_cp} — Diampu ${cp.owner_guru_name}` : `${cp.kode_cp} — ${cp.elemen || cp.judul_cp}${cp.is_owned_by_me ? ' (Anda Ampu)' : ''}`"
+                    :label="cp.is_locked_by_other ? `Diampu ${cp.owner_guru_name} — ${cp.kode_cp}` : `${cp.kode_cp} — ${cp.elemen || cp.judul_cp}${cp.is_owned_by_me ? ' (Anda Ampu)' : ''}`"
                   >
                     <option
                       v-for="tp in (cp.tps || [])"
                       :key="tp.id_tp"
                       :value="tp.id_tp"
-                      :disabled="cp.is_locked_by_other"
+                      :disabled="cp.is_locked_by_other || (tp.teacher_progress && !tp.teacher_progress.gate_unlocked)"
                     >
                       {{ formatTpOptionLabel(tp) }}
                     </option>
                   </optgroup>
                 </select>
+                <!-- Ringkasan 3 Syarat TP Terpilih & Info TP Terkunci -->
+                <div v-if="selectedSessionTpProgress" class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
+                  <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded border font-semibold"
+                    :class="selectedSessionTpProgress.has_material ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30' : 'bg-amber-500/10 text-amber-700 border-amber-500/30'"
+                  >
+                    Materi: {{ selectedSessionTpProgress.material_count }}
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded border font-semibold"
+                    :class="selectedSessionTpProgress.has_meeting ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30' : 'bg-amber-500/10 text-amber-700 border-amber-500/30'"
+                  >
+                    Pertemuan: {{ selectedSessionTpProgress.meeting_count }}
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded border font-semibold"
+                    :class="selectedSessionTpProgress.has_grading ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30' : 'bg-amber-500/10 text-amber-700 border-amber-500/30'"
+                  >
+                    Penilaian: {{ selectedSessionTpProgress.graded_count }}
+                  </span>
+                  <span class="text-slate-500 font-medium">
+                    {{ selectedSessionTpProgress.is_complete ? '• TP Tuntas (3/3), TP berikutnya terbuka' : `• Syarat lanjut TP: ${selectedSessionTpProgress.criteria_done}/3 terpenuhi` }}
+                  </span>
+                </div>
+                <div v-if="lockedTpNotices.length" class="mt-1.5 text-[11px] text-amber-700 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
+                  {{ lockedTpNotices[0] }}
+                </div>
               </div>
 
               <div>
@@ -418,8 +445,13 @@
                 <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Pilih Rencana Tugas / Penilaian</label>
                 <select v-model="assignSlotForm.id_slot" required class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 font-semibold">
                   <option value="" disabled>— Pilih Rencana Tugas —</option>
-                  <option v-for="sl in allSessionSlots" :key="sl.id_slot" :value="sl.id_slot">
-                    [{{ sl.tp_kode }} • #{{ sl.urutan }}] {{ sl.judul }} ({{ sl.fungsi_asesmen === 'SUMATIF' ? 'Nilai Harian - Masuk Rapor' : 'Latihan - Tidak Masuk Rapor' }})
+                  <option
+                    v-for="sl in allSessionSlots"
+                    :key="sl.id_slot"
+                    :value="sl.id_slot"
+                    :disabled="!sl.tp_gate_unlocked"
+                  >
+                    {{ sl.tp_gate_unlocked ? '' : `[Terkunci: Lengkapi ${sl.blocking_tp_kode}] ` }}[{{ sl.tp_kode }} • #{{ sl.urutan }}] {{ sl.judul }} ({{ sl.fungsi_asesmen === 'SUMATIF' ? 'Nilai Harian - Masuk Rapor' : 'Latihan - Tidak Masuk Rapor' }})
                   </option>
                 </select>
               </div>
@@ -460,8 +492,13 @@
                 <label class="block text-[10px] font-bold text-slate-600 uppercase mb-1">Topik / Tujuan Pembelajaran (TP) *</label>
                 <select v-model="createTaskForm.id_tp" required class="w-full bg-[#ffffff] border border-slate-200 rounded-lg px-2.5 py-2 text-xs text-slate-900 font-semibold">
                   <option value="" disabled>— Pilih Topik (TP) —</option>
-                  <option v-for="tp in allSessionTps" :key="tp.id_tp" :value="tp.id_tp">
-                    [{{ tp.cp_kode }}] {{ tp.kode_tp }} — {{ tp.deskripsi_tp }}
+                  <option
+                    v-for="tp in allSessionTps"
+                    :key="tp.id_tp"
+                    :value="tp.id_tp"
+                    :disabled="!tp.tp_gate_unlocked"
+                  >
+                    {{ tp.tp_gate_unlocked ? '' : `[Terkunci: Lengkapi ${tp.blocking_tp_kode}] ` }}[{{ tp.cp_kode }}] {{ tp.kode_tp }} — {{ tp.deskripsi_tp }}
                   </option>
                 </select>
               </div>
@@ -884,13 +921,40 @@ const onSelectSessionMaterial = () => {
 };
 
 const formatTpOptionLabel = (tp) => {
+  const prog = tp.teacher_progress;
+  if (prog && !prog.gate_unlocked) {
+    return `[Terkunci - Lengkapi ${prog.blocking_tp_kode}] ${tp.kode_tp} — ${tp.deskripsi_tp}`;
+  }
   const stat = props.taughtTpStats?.[tp.id_tp];
+  const criteriaSuffix = prog ? ` (${prog.criteria_done}/3 syarat)` : '';
   if (stat && stat.taught_count > 0) {
     const datePart = stat.last_taught_display ? ` • ${stat.last_taught_display}` : '';
-    return `✓ [${stat.taught_count}x${datePart}] ${tp.kode_tp} — ${tp.deskripsi_tp}`;
+    return `✓ [${stat.taught_count}x${datePart}] ${tp.kode_tp} — ${tp.deskripsi_tp}${criteriaSuffix}`;
   }
-  return `○ ${tp.kode_tp} — ${tp.deskripsi_tp}`;
+  return `○ ${tp.kode_tp} — ${tp.deskripsi_tp}${criteriaSuffix}`;
 };
+
+const selectedSessionTpProgress = computed(() => {
+  if (!selectedTpId.value) return null;
+  for (const cp of (props.perangkatOptions?.cps || [])) {
+    const tp = (cp.tps || []).find(t => String(t.id_tp) === String(selectedTpId.value));
+    if (tp?.teacher_progress) return tp.teacher_progress;
+  }
+  return null;
+});
+
+const lockedTpNotices = computed(() => {
+  const msgs = [];
+  for (const cp of (props.perangkatOptions?.cps || [])) {
+    if (cp.is_locked_by_other) continue;
+    for (const tp of (cp.tps || [])) {
+      if (tp.teacher_progress && !tp.teacher_progress.gate_unlocked && tp.teacher_progress.gate_reason) {
+        msgs.push(`${tp.kode_tp}: ${tp.teacher_progress.gate_reason}`);
+      }
+    }
+  }
+  return msgs;
+});
 
 const onSelectGroupedTp = () => {
   const cpFound = (props.perangkatOptions?.cps || []).find(cp => (cp.tps || []).some(t => t.id_tp == selectedTpId.value));
@@ -917,6 +981,8 @@ const allSessionTps = computed(() => {
       ...tp,
       cp_kode: cp.kode_cp,
       cp_owned_by_me: cp.is_owned_by_me,
+      tp_gate_unlocked: tp.teacher_progress ? !!tp.teacher_progress.gate_unlocked : true,
+      blocking_tp_kode: tp.teacher_progress?.blocking_tp_kode || null,
     }));
   });
   return list;
@@ -929,6 +995,8 @@ const allSessionSlots = computed(() => {
       list.push({
         ...sl,
         tp_kode: tp.kode_tp,
+        tp_gate_unlocked: tp.tp_gate_unlocked,
+        blocking_tp_kode: tp.blocking_tp_kode,
       });
     });
   });

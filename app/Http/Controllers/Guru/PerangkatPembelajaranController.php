@@ -173,8 +173,11 @@ class PerangkatPembelajaranController extends Controller
                 : [];
 
             $allowGlobal = (bool) AppSetting::current()->allow_global_cp_tp_edit;
+            $tpProgressMap = $selectedKelasId
+                ? $this->cpTpService->getTeacherTpProgressMapForCpList($cps, (int) $selectedKelasId)
+                : [];
 
-            $cpsPayload = $cps->map(function ($cp) use ($selectedKelasId, $cpOwnersMap, $idGuru, $cpIdsWithTasks, $allowGlobal) {
+            $cpsPayload = $cps->map(function ($cp) use ($selectedKelasId, $cpOwnersMap, $idGuru, $cpIdsWithTasks, $allowGlobal, $tpProgressMap) {
                 $owner = $cpOwnersMap->get($cp->id_cp);
                 $ownerId = $owner ? (int) $owner->id_guru : null;
                 $isOwnedByMe = $ownerId !== null && $ownerId === (int) $idGuru;
@@ -207,7 +210,7 @@ class PerangkatPembelajaranController extends Controller
                         'has_file' => !empty($m->file_path),
                         'urutan' => $m->urutan,
                     ])->values(),
-                    'tps' => $cp->tps->map(function ($tp) use ($selectedKelasId, $idGuru, $allowGlobal) {
+                    'tps' => $cp->tps->map(function ($tp) use ($selectedKelasId, $idGuru, $allowGlobal, $tpProgressMap) {
                         $tpIsGlobal = (bool) ($tp->is_global ?? true);
                         return [
                             'id_tp' => $tp->id_tp,
@@ -222,6 +225,7 @@ class PerangkatPembelajaranController extends Controller
                             'id_guru' => (int) $tp->id_guru,
                             'can_edit' => $allowGlobal || (!$tpIsGlobal && (int) $tp->id_guru === (int) $idGuru),
                             'material_ids' => $tp->cpMaterials->pluck('id_cp_material')->values(),
+                            'teacher_progress' => $tpProgressMap[(int) $tp->id_tp] ?? null,
                             'slots' => $tp->slots->map(function ($slot) use ($selectedKelasId) {
                                 $activeClassTask = $selectedKelasId
                                     ? $slot->assignments->firstWhere('id_kelas', $selectedKelasId)
@@ -904,9 +908,18 @@ class PerangkatPembelajaranController extends Controller
         ]);
 
         $idMapel = (int) ($tp->id_mapel ?? $tp->cp?->id_mapel);
+        $hasActivePublication = collect($validated['slots'])
+            ->contains(fn ($s) => ($s['class_status'] ?? 'DRAFT') !== 'DRAFT');
+
         if (!empty($validated['target_class_ids'])) {
             foreach ($validated['target_class_ids'] as $idKelas) {
                 $this->assertTeachesClassSubject((int) $user->id_guru, (int) $idKelas, $idMapel);
+                if ($hasActivePublication) {
+                    $gate = $this->cpTpService->checkTeacherCanAdvanceToTp($tp, (int) $idKelas);
+                    if (!$gate['unlocked']) {
+                        throw ValidationException::withMessages(['tp_gate' => $gate['reason']]);
+                    }
+                }
             }
         }
 
@@ -1420,6 +1433,13 @@ class PerangkatPembelajaranController extends Controller
             abort(422, 'Slot tugas tidak sesuai dengan mata pelajaran sesi KBM ini.');
         }
 
+        if ($slot->tp) {
+            $gate = $this->cpTpService->checkTeacherCanAdvanceToTp($slot->tp, (int) $session->id_kelas);
+            if (!$gate['unlocked']) {
+                throw ValidationException::withMessages(['id_slot' => $gate['reason']]);
+            }
+        }
+
         $assignment = $this->cpTpService->syncSlotAssignmentForClass(
             $slot,
             (int) $session->id_kelas,
@@ -1476,6 +1496,11 @@ class PerangkatPembelajaranController extends Controller
 
         if ($tp->id_cp) {
             $this->cpTpService->ensureTeacherCanUseCpInClass((int) $tp->id_cp, (int) $session->id_kelas, (int) $user->id_guru);
+        }
+
+        $gate = $this->cpTpService->checkTeacherCanAdvanceToTp($tp, (int) $session->id_kelas);
+        if (!$gate['unlocked']) {
+            throw ValidationException::withMessages(['id_tp' => $gate['reason']]);
         }
 
         $setting = AppSetting::current();
@@ -1537,6 +1562,10 @@ class PerangkatPembelajaranController extends Controller
                 );
                 foreach ($siblings as $siblingClassId) {
                     if ($tp->id_cp && !$this->cpTpService->tryClaimCpForClassSilently((int) $tp->id_cp, $siblingClassId, (int) $user->id_guru)) {
+                        continue;
+                    }
+                    $siblingGate = $this->cpTpService->checkTeacherCanAdvanceToTp($tp, $siblingClassId);
+                    if (!$siblingGate['unlocked']) {
                         continue;
                     }
                     $siblingSeq = (int) Assignment::where('id_tp', $tp->id_tp)
@@ -1632,6 +1661,13 @@ class PerangkatPembelajaranController extends Controller
                 $this->assertTeachesClassSubject((int) $user->id_guru, $idKelas, $idMapel);
                 if ($tp->id_cp) {
                     $this->cpTpService->ensureTeacherCanUseCpInClass((int) $tp->id_cp, $idKelas, (int) $user->id_guru);
+                }
+
+                if ($validated['status'] === 'AKTIF') {
+                    $gate = $this->cpTpService->checkTeacherCanAdvanceToTp($tp, $idKelas);
+                    if (!$gate['unlocked']) {
+                        throw ValidationException::withMessages(['status' => $gate['reason']]);
+                    }
                 }
 
                 $nextSeq = (int) Assignment::where('id_tp', $tp->id_tp)

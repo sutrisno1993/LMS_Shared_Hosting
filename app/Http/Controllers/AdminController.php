@@ -1278,10 +1278,19 @@ class AdminController extends Controller
         ->values()
         ->take(50);
 
+        $setting = \App\Models\AppSetting::current();
+        $academicYear = $request->input(
+            'academic_year',
+            $setting->academic_year ?? ($semester === 'GANJIL' ? "{$year}/" . ($year + 1) : ($year - 1) . "/{$year}")
+        );
+        $tpProgressReport = app(\App\Services\CpTpLearningService::class)->getTeacherAchievementReport($academicYear, $semester);
+
         return Inertia::render('Admin/LaporanPerforma', [
             'laporanGuru' => $laporanGuru,
             'laporanWaliKelas' => $laporanWaliKelas,
             'laporanSiswa' => $laporanSiswa,
+            'tpProgressReport' => $tpProgressReport,
+            'academicYear' => $academicYear,
             'selectedSemester' => $semester,
             'selectedYear' => $year,
             'selectedMonth' => $month,

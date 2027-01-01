@@ -71,7 +71,10 @@
           @click="downloadExcelXlsx"
           class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 border border-emerald-500 px-4 py-2.5 rounded-xl text-xs font-bold text-white transition-all shadow-lg shadow-emerald-500/20"
         >
-          <span>📥</span> Ekspor Excel Honor (.xlsx)
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          {{ activeTab === 'TP_GURU' ? 'Ekspor Excel Pencapaian TP (.xlsx)' : 'Ekspor Excel Honor (.xlsx)' }}
         </button>
       </div>
     </div>
@@ -92,6 +95,16 @@
         :class="activeTab === 'HONOR' ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-slate-500 hover:text-slate-700'"
       >
         <span>💰</span> Target vs Realisasi JP (Honor)
+      </button>
+      <button
+        @click="activeTab = 'TP_GURU'"
+        class="px-4 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-2"
+        :class="activeTab === 'TP_GURU' ? 'border-emerald-500 text-emerald-500' : 'border-transparent text-slate-500 hover:text-slate-700'"
+      >
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Pencapaian TP Guru
       </button>
       <button
         @click="activeTab = 'WALI'"
@@ -296,6 +309,135 @@
         </tbody>
       </table>
     </div>
+
+    <!-- PENCAPAIAN TP & EVALUASI KINERJA GURU -->
+    <div v-if="activeTab === 'TP_GURU'" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+        <div class="rounded-2xl border border-slate-200 bg-[#f1f5f9] p-4">
+          <div class="text-xs font-semibold text-slate-500">Guru Dengan Target TP</div>
+          <div class="mt-1 text-2xl font-bold text-slate-900">{{ tpSummaryStats.teachersWithTargets }} <span class="text-xs font-normal text-slate-500">/ {{ tpSummaryStats.totalTeachers }} Guru</span></div>
+          <div class="mt-1 text-[11px] text-slate-500">Tahun Ajaran {{ academicYear || '-' }} ({{ selectedSemester }})</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-[#f1f5f9] p-4">
+          <div class="text-xs font-semibold text-slate-500">Rata-rata Ketuntasan TP</div>
+          <div class="mt-1 text-2xl font-bold text-emerald-600">{{ tpSummaryStats.avgCompletionPct }}%</div>
+          <div class="mt-1 text-[11px] text-slate-500">Syarat tuntas: Materi + KBM + Nilai</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-[#f1f5f9] p-4">
+          <div class="text-xs font-semibold text-slate-500">Predikat Baik / Sangat Baik</div>
+          <div class="mt-1 text-2xl font-bold text-indigo-600">{{ tpSummaryStats.highPerformers }}</div>
+          <div class="mt-1 text-[11px] text-slate-500">Capaian tuntas minimal 65%</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-[#f1f5f9] p-4">
+          <div class="text-xs font-semibold text-slate-500">Perlu Pembinaan</div>
+          <div class="mt-1 text-2xl font-bold text-amber-600">{{ tpSummaryStats.needsAttention }}</div>
+          <div class="mt-1 text-[11px] text-slate-500">Capaian tuntas di bawah 40%</div>
+        </div>
+      </div>
+
+      <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl overflow-hidden shadow-2xl">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-slate-600">
+            Penilaian ketuntasan setiap TP per kelas: <strong class="text-slate-900">1+ Materi</strong>, <strong class="text-slate-900">1+ Pertemuan KBM</strong>, dan <strong class="text-slate-900">1+ Penilaian Siswa</strong>.
+          </div>
+          <input
+            v-model="searchTpGuru"
+            type="text"
+            placeholder="Cari nama / kode guru..."
+            class="bg-[#ffffff] border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-indigo-500 w-56"
+          />
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full tabular-nums">
+            <thead>
+              <tr class="bg-black/20 border-b border-slate-200">
+                <th class="text-left px-4 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider w-10">No</th>
+                <th class="text-left px-4 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">Nama Guru</th>
+                <th class="text-center px-3 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">Target TP×Kelas</th>
+                <th class="text-center px-3 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">Materi</th>
+                <th class="text-center px-3 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">Pertemuan</th>
+                <th class="text-center px-3 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">Penilaian</th>
+                <th class="text-center px-3 py-3.5 text-xs font-bold text-emerald-600 uppercase tracking-wider">Tuntas 3/3</th>
+                <th class="text-center px-4 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">Progres</th>
+                <th class="text-center px-4 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">Predikat</th>
+                <th class="text-right px-4 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">Rincian</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="filteredTpProgressReport.length === 0">
+                <td colspan="10" class="px-5 py-10 text-center text-slate-500 text-xs">Tidak ada data guru untuk periode yang dipilih.</td>
+              </tr>
+              <template v-for="(row, idx) in filteredTpProgressReport" :key="row.id_guru">
+                <tr class="border-b border-slate-200 hover:bg-slate-100/80 transition-colors">
+                  <td class="px-4 py-3.5 text-xs text-slate-500">{{ idx + 1 }}</td>
+                  <td class="px-4 py-3.5">
+                    <div class="text-sm font-semibold text-slate-900">{{ row.nama_guru }}</div>
+                    <div class="text-[11px] text-slate-500">{{ row.kode_guru || '-' }} • {{ row.total_kelas_mapel }} Kelas·Mapel</div>
+                  </td>
+                  <td class="px-3 py-3.5 text-center text-sm font-bold text-slate-900">{{ row.total_tp_target }}</td>
+                  <td class="px-3 py-3.5 text-center text-xs font-semibold text-slate-700">{{ row.materi_done }}/{{ row.total_tp_target }}</td>
+                  <td class="px-3 py-3.5 text-center text-xs font-semibold text-slate-700">{{ row.pertemuan_done }}/{{ row.total_tp_target }}</td>
+                  <td class="px-3 py-3.5 text-center text-xs font-semibold text-slate-700">{{ row.penilaian_done }}/{{ row.total_tp_target }}</td>
+                  <td class="px-3 py-3.5 text-center text-sm font-bold text-emerald-600">{{ row.tp_tuntas }}</td>
+                  <td class="px-4 py-3.5">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="flex items-center gap-2">
+                        <div class="w-20 h-2 rounded-full bg-slate-200 border border-slate-300/60 overflow-hidden">
+                          <div class="h-full" :class="getScoreColor(row.progress_pct)" :style="`width: ${Math.min(100, row.progress_pct)}%`"></div>
+                        </div>
+                        <span class="text-xs font-bold text-slate-900">{{ row.progress_pct }}%</span>
+                      </div>
+                      <span class="text-[10px] text-slate-500">Skor syarat: {{ row.criteria_score_pct }}%</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5 text-center">
+                    <span
+                      class="inline-flex px-2.5 py-0.5 rounded-md text-[11px] font-bold border"
+                      :class="getTpPredicateClass(row.predikat)"
+                    >
+                      {{ row.predikat }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3.5 text-right">
+                    <button
+                      v-if="row.details && row.details.length"
+                      type="button"
+                      @click="toggleExpandTpGuru(row.id_guru)"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-300 text-slate-700 hover:bg-slate-200 cursor-pointer"
+                    >
+                      {{ expandedTpGuruIds[row.id_guru] ? 'Tutup' : 'Detail' }}
+                    </button>
+                  </td>
+                </tr>
+                <tr v-if="expandedTpGuruIds[row.id_guru]" class="bg-slate-100/60 border-b border-slate-200">
+                  <td colspan="10" class="px-5 py-3">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      <div
+                        v-for="det in row.details"
+                        :key="`${row.id_guru}-${det.id_kelas}-${det.id_mapel}`"
+                        class="rounded-xl border border-slate-200 bg-[#ffffff] p-3 text-xs space-y-1.5"
+                      >
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-bold text-slate-900">{{ det.nama_kelas }} — {{ det.nama_mapel }}</span>
+                          <span class="font-bold text-emerald-600">{{ det.progress_pct }}%</span>
+                        </div>
+                        <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+                          <span>Tuntas: <strong>{{ det.tp_tuntas }}/{{ det.total_tp }}</strong></span>
+                          <span>Materi: <strong>{{ det.materi_done }}</strong></span>
+                          <span>KBM: <strong>{{ det.pertemuan_done }}</strong></span>
+                          <span>Nilai: <strong>{{ det.penilaian_done }}</strong></span>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </AppLayout>
 </template>
 
@@ -309,12 +451,55 @@ const props = defineProps({
   laporanGuru: Array,
   laporanWaliKelas: Array,
   laporanSiswa: Array,
+  tpProgressReport: { type: Array, default: () => [] },
+  academicYear: { type: String, default: '' },
   selectedSemester: String,
   selectedYear: [String, Number],
   selectedMonth: { type: [String, Number], default: 'ALL' },
   mingguEfektif: { type: Number, default: 18 },
   operationMode: String,
 });
+
+const searchTpGuru = ref('');
+const expandedTpGuruIds = ref({});
+
+const toggleExpandTpGuru = (idGuru) => {
+  expandedTpGuruIds.value[idGuru] = !expandedTpGuruIds.value[idGuru];
+};
+
+const filteredTpProgressReport = computed(() => {
+  const q = searchTpGuru.value.trim().toLowerCase();
+  const list = props.tpProgressReport || [];
+  if (!q) return list;
+  return list.filter(r =>
+    (r.nama_guru || '').toLowerCase().includes(q)
+    || (r.kode_guru || '').toLowerCase().includes(q)
+    || (r.predikat || '').toLowerCase().includes(q)
+  );
+});
+
+const tpSummaryStats = computed(() => {
+  const list = props.tpProgressReport || [];
+  const withTargets = list.filter(r => (r.total_tp_target || 0) > 0);
+  const avg = withTargets.length
+    ? (withTargets.reduce((acc, r) => acc + (Number(r.progress_pct) || 0), 0) / withTargets.length).toFixed(1)
+    : '0.0';
+  return {
+    totalTeachers: list.length,
+    teachersWithTargets: withTargets.length,
+    avgCompletionPct: avg,
+    highPerformers: withTargets.filter(r => Number(r.progress_pct) >= 65).length,
+    needsAttention: withTargets.filter(r => Number(r.progress_pct) < 40).length,
+  };
+});
+
+const getTpPredicateClass = (predikat) => {
+  if (predikat === 'Sangat Baik') return 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30';
+  if (predikat === 'Baik') return 'bg-indigo-500/15 text-indigo-700 border-indigo-500/30';
+  if (predikat === 'Cukup') return 'bg-amber-500/15 text-amber-700 border-amber-500/30';
+  if (predikat === 'Perlu Pembinaan') return 'bg-rose-500/15 text-rose-700 border-rose-500/30';
+  return 'bg-slate-200 text-slate-600 border-slate-300';
+};
 
 const page = usePage();
 const isSimpleMode = computed(() => (props.operationMode || page.props.app?.settings?.operation_mode) === 'SIMPLE');
@@ -419,6 +604,23 @@ const downloadExcelXlsx = () => {
       'Izin': r.izin,
       'Alpa': r.alpa,
       'Total Tidak Hadir': r.total_tidak_hadir,
+    }));
+  } else if (activeTab.value === 'TP_GURU') {
+    sheetName = 'Pencapaian TP Guru';
+    filePrefix = 'Evaluasi_Pencapaian_TP_Guru';
+    rows = (props.tpProgressReport || []).map((r, idx) => ({
+      'No': idx + 1,
+      'Kode Guru': r.kode_guru || '-',
+      'Nama Guru': r.nama_guru,
+      'Jumlah Kelas Mapel': r.total_kelas_mapel,
+      'Total Target TP x Kelas': r.total_tp_target,
+      'TP Ada Materi': r.materi_done,
+      'TP Ada Pertemuan KBM': r.pertemuan_done,
+      'TP Ada Penilaian': r.penilaian_done,
+      'TP Tuntas 3/3': r.tp_tuntas,
+      'Progres Ketuntasan (%)': r.progress_pct,
+      'Skor Rata-rata 3 Syarat (%)': r.criteria_score_pct,
+      'Predikat Evaluasi': r.predikat,
     }));
   } else {
     rows = (props.laporanGuru || []).map((r, idx) => ({
