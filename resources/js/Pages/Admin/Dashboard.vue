@@ -458,6 +458,58 @@
 
     </div>
 
+    <!-- MONITORING KLAIM ELEMEN / CP GURU PRODUKTIF -->
+    <div v-if="missing_productive_cp_claims.length > 0" class="rounded-2xl border border-amber-500/30 overflow-hidden mb-7" style="background: var(--card)">
+      <div class="px-5 py-4 border-b border-slate-200 bg-amber-500/10 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+            <span>🧩</span> Guru Produktif Belum Mengambil Elemen / CP ({{ activeSemester }})
+          </div>
+          <div class="text-[11px] text-slate-600 mt-0.5">
+            Guru sudah ditugaskan mengajar mapel produktif di kelas aktif, namun belum memilih Elemen/CP pada semester berjalan.
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/15 text-amber-700 border border-amber-500/30 tabular-nums">
+          {{ missing_productive_cp_claims.length }} Penugasan
+        </span>
+      </div>
+      <div class="overflow-x-auto max-h-80 overflow-y-auto divide-y divide-slate-200">
+        <div
+          v-for="item in missing_productive_cp_claims"
+          :key="`${item.id_guru}-${item.id_kelas}-${item.id_mapel}`"
+          class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-100 transition-colors"
+        >
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900">
+              {{ item.nama_guru }}
+              <span class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-700 border border-amber-500/20">
+                {{
+                  item.status_reason === 'BELUM_ADA_CP_MASTER'
+                    ? 'Master CP Semester Kosong'
+                    : item.status_reason === 'SEMUA_CP_SUDAH_DIKLAIM_TIM'
+                      ? 'Semua CP Sudah Diambil Tim'
+                      : `Belum Ambil CP (${item.unclaimed_cp_count} tersedia)`
+                }}
+              </span>
+            </div>
+            <div class="text-xs text-slate-600 mt-0.5">
+              Kelas <strong>{{ item.nama_kelas }}</strong> • Mapel: {{ item.nama_mapel }}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a
+              v-if="item.no_wa"
+              :href="`https://wa.me/${String(item.no_wa).replace(/[^0-9]/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(`Assalamu'alaikum Bapak/Ibu ${item.nama_guru}, mohon segera mengambil/memilih Elemen CP untuk mapel produktif ${item.nama_mapel} di kelas ${item.nama_kelas} (${activeSemester}) pada LMS SMK 11 Maret. Terima kasih.`)}`"
+              target="_blank"
+              class="px-3 py-1.5 bg-emerald-600/10 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-500/20 rounded-lg text-xs font-bold transition-all"
+            >
+              💬 Ingatkan (WA)
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- PERFORMA TABLE -->
     <div class="rounded-2xl border border-slate-200 overflow-hidden" style="background: var(--card)">
       <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
@@ -797,6 +849,7 @@ const props = defineProps({
   classes: Array,
   no_tp_mapping: Array,
   empty_grades: Array,
+  missing_productive_cp_claims: { type: Array, default: () => [] },
   operationMode: String,
   classSubjectsForInval: Array,
   teachersForInval: Array,

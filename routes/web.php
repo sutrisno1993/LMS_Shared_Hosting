@@ -313,6 +313,7 @@ Route::middleware(['auth', 'role:TEACHER'])->prefix('guru')->name('guru.')->grou
     Route::post('/nilai-sumatif', [\App\Http\Controllers\GuruController::class, 'simpanNilaiSumatif']);
     Route::get('/nilai-akhir', [\App\Http\Controllers\GuruController::class, 'nilaiAkhir'])->name('nilai-akhir');
     Route::post('/nilai-akhir', [\App\Http\Controllers\GuruController::class, 'simpanNilaiAkhir']);
+    Route::post('/nilai-akhir/import-excel', [\App\Http\Controllers\GuruController::class, 'importNilaiExcel'])->name('nilai-akhir.import-excel');
     Route::post('/nilai-akhir/rapor', [\App\Http\Controllers\GuruController::class, 'simpanRaporMapel'])->name('nilai-akhir.rapor');
     Route::get('/rapor-preview', [\App\Http\Controllers\GuruController::class, 'raporPreview'])->name('rapor-preview');
     Route::get('/kbm-status/{id}', [\App\Http\Controllers\GuruController::class, 'kbmStatus'])->name('kbm-status');

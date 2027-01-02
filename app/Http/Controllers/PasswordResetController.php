@@ -134,9 +134,9 @@ class PasswordResetController extends Controller
             ->map(function ($req) {
                 return [
                     'id' => $req->id,
-                    'nama_siswa' => $req->user->student->nama_siswa ?? $req->user->name,
-                    'nis' => $req->user->student->nis ?? '-',
-                    'nisn' => $req->user->student->nisn ?? '-',
+                    'nama_siswa' => $req->user?->student?->nama_siswa ?? $req->user?->name ?? 'Siswa',
+                    'nis' => $req->user?->student?->nis ?? '-',
+                    'nisn' => $req->user?->student?->nisn ?? '-',
                     'status' => $req->status,
                     'tanggal' => $req->created_at->format('d M Y H:i'),
                 ];
@@ -239,8 +239,8 @@ class PasswordResetController extends Controller
             ->map(function ($req) {
                 return [
                     'id' => $req->id,
-                    'nama_guru' => $req->user->teacher->nama_guru ?? $req->user->name,
-                    'no_wa' => $req->user->teacher->no_wa ?? '-',
+                    'nama_guru' => $req->user?->teacher?->nama_guru ?? $req->user?->name ?? 'Guru',
+                    'no_wa' => $req->user?->teacher?->no_wa ?? '-',
                     'status' => $req->status,
                     'tanggal' => $req->created_at->format('d M Y H:i'),
                 ];

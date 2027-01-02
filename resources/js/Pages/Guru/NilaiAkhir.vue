@@ -55,6 +55,18 @@
         <span class="hidden sm:inline">Download Nilai (.xlsx)</span>
         <span class="sm:hidden">Excel</span>
       </button>
+
+      <button
+        type="button"
+        @click="openExcelImportModal"
+        :disabled="!selectedKelas || !selectedMapel"
+        class="px-3 py-1.5 sm:px-4 sm:py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+        title="Unduh template Excel multi-TP lalu unggah nilai ke LMS"
+      >
+        <span>📤</span>
+        <span class="hidden sm:inline">Upload Nilai Excel</span>
+        <span class="sm:hidden">Upload</span>
+      </button>
     </template>
 
     <!-- PERINGATAN TIMELINE PENGISIAN PTS / PAS -->
@@ -104,26 +116,7 @@
 
       <!-- MAIN TABS NAVIGATION -->
       <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-px">
-        <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button 
+        <button 
           v-for="tab in ['formatif', 'sts', 'sas', 'akhir']" 
           :key="tab"
           @click="activeTab = tab"
@@ -142,26 +135,7 @@
       <div v-if="activeTab === 'formatif'" class="space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold text-slate-800">Daftar Asesmen Formatif (Harian)</h3>
-          <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button @click="openCreateAssessmentModal" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all">
+          <button @click="openCreateAssessmentModal" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all">
             + Tambah Formatif
           </button>
         </div>
@@ -189,48 +163,10 @@
             </div>
 
             <div class="flex gap-2 mt-4 border-t border-slate-200 pt-3">
-              <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button @click="openInputScorePanel(asm)" class="flex-1 px-3 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-lg text-xs font-bold text-indigo-400 transition-colors">
+              <button @click="openInputScorePanel(asm)" class="flex-1 px-3 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-lg text-xs font-bold text-indigo-400 transition-colors">
                 📝 Input Nilai
               </button>
-              <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button @click="deleteAssessment(asm.id_assessment)" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 rounded-lg text-xs font-bold text-rose-400 transition-colors">
+              <button @click="deleteAssessment(asm.id_assessment)" class="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 rounded-lg text-xs font-bold text-rose-400 transition-colors">
                 🗑️
               </button>
             </div>
@@ -249,26 +185,7 @@
             <h3 class="text-sm font-bold text-slate-800">Input Nilai Sumatif Tengah Semester (STS)</h3>
             <p class="text-xs text-slate-600">STS hanya diinput satu kali dalam semester aktif.</p>
           </div>
-          <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button @click="saveStsScores" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all shadow-md">
+          <button @click="saveStsScores" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all shadow-md">
             Simpan Nilai STS
           </button>
         </div>
@@ -310,26 +227,7 @@
             <h3 class="text-sm font-bold text-slate-800">Input Nilai Sumatif Akhir Semester (SAS)</h3>
             <p class="text-xs text-slate-600">SAS hanya diinput satu kali pada akhir semester.</p>
           </div>
-          <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button @click="saveSasScores" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all shadow-md">
+          <button @click="saveSasScores" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-all shadow-md">
             Simpan Nilai SAS
           </button>
         </div>
@@ -368,26 +266,7 @@
       <div v-if="activeTab === 'akhir'" class="space-y-4">
         <!-- Sub-phase tabs -->
         <div class="flex gap-2">
-          <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button 
+          <button 
             @click="activeSubPhase = 'mid'" 
             :class="[
               'px-4 py-1.5 rounded-lg text-xs font-bold transition-all',
@@ -398,26 +277,7 @@
           >
             Rapor Tengah Semester (STS)
           </button>
-          <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button 
+          <button 
             @click="activeSubPhase = 'end'" 
             :class="[
               'px-4 py-1.5 rounded-lg text-xs font-bold transition-all',
@@ -492,25 +352,6 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button
                 type="button"
                 :disabled="raporForm.processing || currentReportApprovalStatus === 'DIKUNCI'"
                 @click="saveRaporSubmission('DRAFT')"
@@ -519,25 +360,6 @@
                 💾 Simpan Draf Deskripsi
               </button>
               <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button
                 type="button"
                 :disabled="raporForm.processing || currentReportApprovalStatus === 'DIKUNCI'"
                 @click="saveRaporSubmission('DITINJAU')"
@@ -602,26 +424,7 @@
       <div class="bg-[#f1f5f9] border border-slate-200 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
           <h3 class="font-bold text-slate-900 text-sm">➕ Tambah Asesmen Formatif</h3>
-          <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button @click="showAssessmentModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
+          <button @click="showAssessmentModal = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
         
         <form @submit.prevent="submitAssessmentForm" class="p-6 space-y-4">
@@ -684,46 +487,8 @@
           </div>
 
           <div class="flex justify-end gap-2 border-t border-slate-200 pt-4">
-            <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button type="button" @click="showAssessmentModal = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
-            <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">Simpan Asesmen</button>
+            <button type="button" @click="showAssessmentModal = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
+            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors">Simpan Asesmen</button>
           </div>
         </form>
       </div>
@@ -736,26 +501,7 @@
             <h3 class="font-bold text-slate-900 text-sm">📝 Input Nilai Formatif</h3>
             <p class="text-[10px] text-indigo-400 font-semibold">{{ activeAsm?.nama_asesmen }}</p>
           </div>
-          <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button @click="showScorePanel = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
+          <button @click="showScorePanel = false" class="text-slate-600 hover:text-slate-900 transition-colors">✕</button>
         </div>
         
         <form @submit.prevent="submitScoreForm" class="flex flex-col h-[500px]">
@@ -798,50 +544,213 @@
           </div>
 
           <div class="px-6 py-4 border-t border-slate-200 bg-slate-100 flex justify-end gap-2 shrink-0">
-            <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button type="button" @click="showScorePanel = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
-            <button
-        type="button"
-        @click="exportOfficialExcel('BAYANGAN')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold mr-1.5 disabled:opacity-40"
-        title="Download Daftar Nilai Mid Semester / Rapor Bayangan (10% Absensi + 60% NH + 30% PTS)"
-      >
-        📥 Rapor Bayangan
-      </button>
-      <button
-        type="button"
-        @click="exportOfficialExcel('AKHIR')"
-        :disabled="!officialGrades || officialGrades.length === 0"
-        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold mr-2 disabled:opacity-40"
-        title="Download Daftar Nilai Akhir Semester (60% NH + 15% PTS + 25% PAS)"
-      >
-        📥 Rapor Akhir
-      </button>
-
-      <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors shadow-lg shadow-indigo-500/20">
+            <button type="button" @click="showScorePanel = false" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors">Batal</button>
+            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white transition-colors shadow-lg shadow-indigo-500/20">
               Simpan Semua Nilai
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- MODAL 3: UPLOAD NILAI EXCEL MULTI-TP (2 LANGKAH) -->
+    <div v-if="showExcelImportModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-[#ffffff] border border-slate-200 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-100">
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">📤 Upload Nilai Excel (Multi-TP)</h3>
+            <p class="text-xs text-slate-600 mt-0.5">
+              {{ activeMapelName }} • Kelas {{ activeKelasName }} ({{ activeTpList.length }} TP aktif)
+            </p>
+          </div>
+          <button type="button" @click="showExcelImportModal = false" class="text-slate-600 hover:text-slate-900 px-2 py-1 text-sm font-bold">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-5 bg-[#f8fafc]">
+          <!-- LANGKAH 1: UNDUH TEMPLATE -->
+          <div class="rounded-xl border border-slate-200 bg-[#ffffff] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-slate-900">Langkah 1 — Unduh Template Khusus Kelas &amp; Mapel Ini</div>
+                <div class="text-[11px] text-slate-600">Daftar siswa dan kolom TP sudah otomatis disiapkan. Sel kosong tidak akan menimpa nilai lama.</div>
+              </div>
+              <button
+                type="button"
+                @click="downloadExcelImportTemplate"
+                :disabled="selectedImportTpIds.length === 0 && !excelImportOptSts && !excelImportOptSas"
+                class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+              >
+                📥 Unduh Template (.xlsx)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Judul Penilaian (dipakai untuk pengelompokan nilai)</label>
+                <input
+                  v-model="excelImportTitle"
+                  type="text"
+                  maxlength="180"
+                  placeholder="Contoh: Penilaian Sumatif (Upload Excel)"
+                  class="w-full bg-slate-100 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div class="flex items-end gap-4 pb-1.5">
+                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                  <input type="checkbox" v-model="excelImportOptSts" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Sertakan kolom STS</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                  <input type="checkbox" v-model="excelImportOptSas" class="rounded border-slate-300 text-indigo-600" />
+                  <span>Sertakan kolom SAS</span>
+                </label>
+              </div>
+            </div>
+
+            <div v-if="activeTpList.length > 0" class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-slate-700">Pilih TP yang akan diisi (bisa lebih dari 1 TP):</span>
+                <div class="flex gap-2">
+                  <button type="button" @click="selectAllImportTps(true)" class="text-indigo-500 hover:underline font-semibold">Pilih semua</button>
+                  <button type="button" @click="selectAllImportTps(false)" class="text-slate-500 hover:underline">Kosongkan</button>
+                </div>
+              </div>
+              <div v-if="isMultiTeacher" class="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-[11px] text-indigo-600">
+                Mode <strong>Team Teaching</strong> aktif: TP dari Elemen/CP milik rekan tim otomatis dikunci agar tidak tertimpa. STS/SAS berlaku bersama untuk satu mapel di kelas ini.
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
+                <label
+                  v-for="tp in activeTpList"
+                  :key="tp.id_tp"
+                  :class="[
+                    'flex items-start gap-2 rounded-lg border px-3 py-2 text-xs transition-colors',
+                    getTpOwnership(tp).locked
+                      ? 'border-slate-200 bg-slate-100/60 opacity-60 cursor-not-allowed'
+                      : 'border-slate-200 bg-slate-100 cursor-pointer hover:border-indigo-500/50'
+                  ]"
+                >
+                  <input
+                    type="checkbox"
+                    :value="tp.id_tp"
+                    v-model="selectedImportTpIds"
+                    :disabled="getTpOwnership(tp).locked"
+                    class="mt-0.5 rounded border-slate-300 text-indigo-600 shrink-0 disabled:opacity-50"
+                  />
+                  <span class="leading-snug text-slate-700 min-w-0 flex-1">
+                    <span class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                      <strong class="text-indigo-500 font-mono">{{ tp.kode_tp || `TP-${tp.id_tp}` }}</strong>
+                      <span v-if="getTpOwnership(tp).status === 'OTHER'" class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold">
+                        Diampu: {{ getTpOwnership(tp).ownerName }}
+                      </span>
+                      <span v-else-if="getTpOwnership(tp).status === 'MINE'" class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                        CP Anda
+                      </span>
+                      <span v-else-if="isMultiTeacher" class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 text-[10px] font-semibold">
+                        Belum diklaim
+                      </span>
+                    </span>
+                    <span class="block">{{ tp.deskripsi_tp }}</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+            <div v-else class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
+              Belum ada TP aktif di mapel &amp; semester ini. Anda tetap bisa mencentang STS/SAS di atas atau membuat TP terlebih dahulu di menu Materi &amp; Tugas.
+            </div>
+          </div>
+
+          <!-- LANGKAH 2: UNGGAH & PRATINJAU -->
+          <div class="rounded-xl border border-slate-200 bg-[#ffffff] p-4 space-y-3">
+            <div>
+              <div class="text-xs font-bold text-slate-900">Langkah 2 — Unggah File Template yang Sudah Diisi &amp; Cek Pratinjau</div>
+              <div class="text-[11px] text-slate-600">Sistem memeriksa kecocokan kelas, mapel, NIS siswa, dan rentang nilai 0–100 sebelum disimpan.</div>
+            </div>
+
+            <input
+              ref="excelFileInputRef"
+              type="file"
+              accept=".xlsx,.xls"
+              @change="handleExcelFileUpload"
+              class="block w-full text-xs text-slate-700 bg-slate-100 border border-slate-300 rounded-lg p-1.5 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer"
+            />
+
+            <div v-if="excelPreview.error" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 font-semibold">
+              {{ excelPreview.error }}
+            </div>
+
+            <div v-if="excelPreview.loaded && !excelPreview.error" class="space-y-3">
+              <div class="flex flex-wrap gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-slate-800 font-semibold">
+                  Siswa cocok: {{ excelPreview.matchedCount }}
+                </span>
+                <span class="px-2.5 py-1 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-600 font-semibold">
+                  Kolom TP: {{ excelPreview.tpHeaders.length }}
+                </span>
+                <span class="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">
+                  Sel nilai siap simpan: {{ excelPreview.validScoreCount }}
+                </span>
+                <span v-if="excelPreview.cellErrors.length > 0" class="px-2.5 py-1 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                  Kesalahan format: {{ excelPreview.cellErrors.length }}
+                </span>
+              </div>
+
+              <div v-if="excelPreview.cellErrors.length > 0" class="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 space-y-1">
+                <div class="font-bold">Perbaiki nilai berikut di Excel lalu unggah ulang:</div>
+                <ul class="list-disc pl-4 space-y-0.5">
+                  <li v-for="(err, eIdx) in excelPreview.cellErrors.slice(0, 6)" :key="eIdx">{{ err }}</li>
+                </ul>
+              </div>
+
+              <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-60 bg-[#ffffff]">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead class="bg-slate-100 sticky top-0">
+                    <tr>
+                      <th class="px-3 py-2 border-b border-slate-200 font-bold text-slate-700">NIS</th>
+                      <th class="px-3 py-2 border-b border-slate-200 font-bold text-slate-700">Nama Siswa</th>
+                      <th v-for="tpCol in excelPreview.tpHeaders" :key="tpCol.id_tp" class="px-3 py-2 border-b border-slate-200 font-bold text-indigo-500 text-center">
+                        {{ tpCol.kode_tp }}
+                      </th>
+                      <th v-if="excelPreview.hasSts" class="px-3 py-2 border-b border-slate-200 font-bold text-amber-500 text-center">STS</th>
+                      <th v-if="excelPreview.hasSas" class="px-3 py-2 border-b border-slate-200 font-bold text-emerald-500 text-center">SAS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in excelPreview.rows" :key="row.id_siswa" class="border-b border-slate-200">
+                      <td class="px-3 py-1.5 font-mono text-slate-600">{{ row.nis }}</td>
+                      <td class="px-3 py-1.5 font-medium text-slate-900">{{ row.nama }}</td>
+                      <td v-for="tpCol in excelPreview.tpHeaders" :key="tpCol.id_tp" class="px-3 py-1.5 text-center font-mono">
+                        <span v-if="row.tp_scores[tpCol.id_tp] !== null" class="font-bold text-slate-900">{{ row.tp_scores[tpCol.id_tp] }}</span>
+                        <span v-else class="text-slate-500">-</span>
+                      </td>
+                      <td v-if="excelPreview.hasSts" class="px-3 py-1.5 text-center font-mono">
+                        <span v-if="row.sts !== null" class="font-bold text-slate-900">{{ row.sts }}</span>
+                        <span v-else class="text-slate-500">-</span>
+                      </td>
+                      <td v-if="excelPreview.hasSas" class="px-3 py-1.5 text-center font-mono">
+                        <span v-if="row.sas !== null" class="font-bold text-slate-900">{{ row.sas }}</span>
+                        <span v-else class="text-slate-500">-</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-100 flex justify-end gap-2">
+          <button type="button" @click="showExcelImportModal = false" class="px-4 py-2 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-200">
+            Batal
+          </button>
+          <button
+            type="button"
+            @click="submitExcelImport"
+            :disabled="excelImportSaving || !excelPreview.loaded || !!excelPreview.error || excelPreview.cellErrors.length > 0 || excelPreview.validScoreCount === 0"
+            class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-xs font-bold text-white disabled:opacity-40 cursor-pointer"
+          >
+            {{ excelImportSaving ? 'Menyimpan...' : 'Simpan Nilai ke LMS' }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -888,6 +797,9 @@ const props = defineProps({
   tps: Array,
   classSubjectId: Number,
   reportCards: Object,
+  cpClaims: { type: Object, default: () => ({}) },
+  currentTeacherId: { type: Number, default: 0 },
+  isMultiTeacher: { type: Boolean, default: false },
 });
 
 const exportOfficialExcel = (mode) => {
@@ -1252,6 +1164,298 @@ const getTabLabel = (tab) => {
   if (tab === 'sts') return 'Nilai STS';
   if (tab === 'sas') return 'Nilai SAS';
   return 'Nilai Akhir & Pratinjau Rapor';
+};
+
+// ===== UPLOAD NILAI EXCEL MULTI-TP =====
+const showExcelImportModal = ref(false);
+const excelFileInputRef = ref(null);
+const excelImportTitle = ref('Penilaian Sumatif (Upload Excel)');
+const selectedImportTpIds = ref([]);
+const excelImportOptSts = ref(false);
+const excelImportOptSas = ref(false);
+const excelImportSaving = ref(false);
+const excelPreview = ref({
+  loaded: false,
+  error: '',
+  matchedCount: 0,
+  validScoreCount: 0,
+  tpHeaders: [],
+  hasSts: false,
+  hasSas: false,
+  rows: [],
+  cellErrors: [],
+});
+
+const activeTpList = computed(() => props.endSemesterData?.tp_matrix?.tps || []);
+const activeMapelName = computed(() => (props.mapelList || []).find(m => m.id_mapel == props.selectedMapel)?.nama_mapel || '-');
+const activeKelasName = computed(() => (props.kelasList || []).find(k => k.id_kelas == props.selectedKelas)?.nama_kelas || '-');
+
+const resetExcelPreview = () => {
+  excelPreview.value = {
+    loaded: false,
+    error: '',
+    matchedCount: 0,
+    validScoreCount: 0,
+    tpHeaders: [],
+    hasSts: false,
+    hasSas: false,
+    rows: [],
+    cellErrors: [],
+  };
+  if (excelFileInputRef.value) {
+    excelFileInputRef.value.value = '';
+  }
+};
+
+const getTpOwnership = (tp) => {
+  const claim = props.cpClaims?.[tp.id_cp] || props.cpClaims?.[String(tp.id_cp)];
+  if (!claim) {
+    return { status: 'UNCLAIMED', ownerName: null, locked: false };
+  }
+  if (Number(claim.id_guru) === Number(props.currentTeacherId)) {
+    return { status: 'MINE', ownerName: claim.nama_guru, locked: false };
+  }
+  return { status: 'OTHER', ownerName: claim.nama_guru || 'Guru Lain', locked: true };
+};
+
+const openExcelImportModal = () => {
+  selectedImportTpIds.value = activeTpList.value
+    .filter((tp) => {
+      const own = getTpOwnership(tp);
+      if (own.locked) return false;
+      if (props.isMultiTeacher) return own.status === 'MINE';
+      return true;
+    })
+    .map(tp => tp.id_tp);
+  excelImportOptSts.value = false;
+  excelImportOptSas.value = false;
+  resetExcelPreview();
+  showExcelImportModal.value = true;
+};
+
+const selectAllImportTps = (checked) => {
+  selectedImportTpIds.value = checked
+    ? activeTpList.value.filter(tp => !getTpOwnership(tp).locked).map(tp => tp.id_tp)
+    : [];
+};
+
+const downloadExcelImportTemplate = () => {
+  const students = props.endSemesterData?.students || [];
+  if (!students.length) {
+    window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Belum ada siswa di kelas ini.', type: 'error' } }));
+    return;
+  }
+
+  const chosenTps = activeTpList.value.filter(tp => selectedImportTpIds.value.includes(tp.id_tp));
+  const tpColumns = chosenTps.map((tp, idx) => {
+    const code = tp.kode_tp || `TP-${idx + 1}`;
+    const shortDesc = String(tp.deskripsi_tp || '').replace(/\s+/g, ' ').trim().slice(0, 36);
+    const header = `${code}${shortDesc ? ' - ' + shortDesc : ''}`;
+    return {
+      header,
+      id_tp: tp.id_tp,
+      kode_tp: code,
+    };
+  });
+
+  const templateRows = students.map((s, idx) => {
+    const row = {
+      No: idx + 1,
+      NIS: String(s.nis || ''),
+      'Nama Siswa': s.nama || '-',
+    };
+    tpColumns.forEach(col => {
+      row[col.header] = '';
+    });
+    if (excelImportOptSts.value) row['STS'] = '';
+    if (excelImportOptSas.value) row['SAS'] = '';
+    return row;
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(templateRows);
+  XLSX.utils.book_append_sheet(wb, ws, 'Template_Nilai');
+
+  const metaRows = [
+    { key: 'schema_version', value: '1' },
+    { key: 'id_kelas', value: String(props.selectedKelas) },
+    { key: 'id_mapel', value: String(props.selectedMapel) },
+    { key: 'academic_year', value: String(props.endSemesterData?.tp_matrix?.academic_year || '') },
+    { key: 'semester', value: String(props.endSemesterData?.tp_matrix?.semester || '') },
+    { key: 'tp_columns_json', value: JSON.stringify(tpColumns) },
+    { key: 'include_sts', value: excelImportOptSts.value ? '1' : '0' },
+    { key: 'include_sas', value: excelImportOptSas.value ? '1' : '0' },
+  ];
+  const wsMeta = XLSX.utils.json_to_sheet(metaRows);
+  XLSX.utils.book_append_sheet(wb, wsMeta, 'META_LMS');
+  wb.Workbook = { Sheets: [{ Hidden: 0 }, { Hidden: 1 }] };
+
+  const safeMapel = activeMapelName.value.replace(/[^\w\-]+/g, '_');
+  const safeKelas = activeKelasName.value.replace(/[^\w\-]+/g, '_');
+  XLSX.writeFile(wb, `Template_Nilai_${safeMapel}_${safeKelas}.xlsx`);
+};
+
+const parseCellScore = (val, label) => {
+  if (val === undefined || val === null || String(val).trim() === '' || String(val).trim() === '-') {
+    return { ok: true, value: null };
+  }
+  const normalized = String(val).replace(',', '.').trim();
+  const num = Number(normalized);
+  if (Number.isNaN(num) || !Number.isFinite(num)) {
+    return { ok: false, error: `${label}: "${val}" bukan angka valid.` };
+  }
+  if (num < 0 || num > 100) {
+    return { ok: false, error: `${label}: nilai ${num} harus antara 0 sampai 100.` };
+  }
+  return { ok: true, value: Math.round(num) };
+};
+
+const handleExcelFileUpload = async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  try {
+    const buffer = await file.arrayBuffer();
+    const wb = XLSX.read(buffer, { type: 'array' });
+    const metaSheet = wb.Sheets['META_LMS'];
+    const dataSheet = wb.Sheets['Template_Nilai'] || wb.Sheets[wb.SheetNames[0]];
+
+    if (!metaSheet || !dataSheet) {
+      excelPreview.value = { ...excelPreview.value, loaded: true, error: 'File tidak dikenali. Harap gunakan file yang diunduh dari tombol Unduh Template.' };
+      return;
+    }
+
+    const metaList = XLSX.utils.sheet_to_json(metaSheet);
+    const metaMap = Object.fromEntries(metaList.map(m => [m.key, m.value]));
+
+    if (String(metaMap.id_kelas) !== String(props.selectedKelas) || String(metaMap.id_mapel) !== String(props.selectedMapel)) {
+      excelPreview.value = {
+        ...excelPreview.value,
+        loaded: true,
+        error: 'Template ini dibuat untuk kelas atau mata pelajaran lain. Unduh template baru dari kelas & mapel yang sedang dipilih.',
+      };
+      return;
+    }
+
+    const tpColumns = JSON.parse(metaMap.tp_columns_json || '[]');
+    const hasSts = metaMap.include_sts === '1';
+    const hasSas = metaMap.include_sas === '1';
+
+    const students = props.endSemesterData?.students || [];
+    const byNis = new Map(students.map(s => [String(s.nis || '').trim(), s]));
+    const byName = new Map(students.map(s => [String(s.nama || '').trim().toLowerCase(), s]));
+
+    const rawRows = XLSX.utils.sheet_to_json(dataSheet, { defval: '' });
+    const parsedRows = [];
+    const cellErrors = [];
+    let validScoreCount = 0;
+
+    rawRows.forEach((raw, idx) => {
+      const nis = String(raw['NIS'] ?? '').trim();
+      const nama = String(raw['Nama Siswa'] ?? '').trim();
+      const student = (nis && byNis.get(nis)) || (nama && byName.get(nama.toLowerCase()));
+      if (!student) {
+        if (nis || nama) {
+          cellErrors.push(`Baris ${idx + 2}: siswa "${nama || nis}" tidak ditemukan di kelas ${activeKelasName.value}.`);
+        }
+        return;
+      }
+
+      const tpScores = {};
+      tpColumns.forEach(col => {
+        const res = parseCellScore(raw[col.header], `${student.nama} (${col.kode_tp})`);
+        if (!res.ok) {
+          cellErrors.push(res.error);
+          tpScores[col.id_tp] = null;
+        } else {
+          tpScores[col.id_tp] = res.value;
+          if (res.value !== null) validScoreCount++;
+        }
+      });
+
+      let stsVal = null;
+      if (hasSts) {
+        const resSts = parseCellScore(raw['STS'], `${student.nama} (STS)`);
+        if (!resSts.ok) cellErrors.push(resSts.error);
+        else {
+          stsVal = resSts.value;
+          if (stsVal !== null) validScoreCount++;
+        }
+      }
+
+      let sasVal = null;
+      if (hasSas) {
+        const resSas = parseCellScore(raw['SAS'], `${student.nama} (SAS)`);
+        if (!resSas.ok) cellErrors.push(resSas.error);
+        else {
+          sasVal = resSas.value;
+          if (sasVal !== null) validScoreCount++;
+        }
+      }
+
+      parsedRows.push({
+        id_siswa: student.id_siswa,
+        nis: student.nis,
+        nama: student.nama,
+        tp_scores: tpScores,
+        sts: hasSts ? stsVal : undefined,
+        sas: hasSas ? sasVal : undefined,
+      });
+    });
+
+    excelPreview.value = {
+      loaded: true,
+      error: '',
+      matchedCount: parsedRows.length,
+      validScoreCount,
+      tpHeaders: tpColumns,
+      hasSts,
+      hasSas,
+      rows: parsedRows,
+      cellErrors,
+    };
+  } catch (err) {
+    excelPreview.value = {
+      ...excelPreview.value,
+      loaded: true,
+      error: 'Gagal membaca file Excel. Pastikan file berformat .xlsx yang valid.',
+    };
+  }
+};
+
+const submitExcelImport = () => {
+  if (!excelPreview.value.loaded || excelPreview.value.error || excelPreview.value.cellErrors.length > 0) return;
+
+  excelImportSaving.value = true;
+  router.post('/guru/nilai-akhir/import-excel', {
+    id_kelas: props.selectedKelas,
+    id_mapel: props.selectedMapel,
+    judul_penilaian: excelImportTitle.value,
+    tp_ids: excelPreview.value.tpHeaders.map(t => t.id_tp),
+    rows: excelPreview.value.rows.map(r => ({
+      id_siswa: r.id_siswa,
+      nis: r.nis,
+      tp_scores: r.tp_scores,
+      ...(excelPreview.value.hasSts ? { sts: r.sts } : {}),
+      ...(excelPreview.value.hasSas ? { sas: r.sas } : {}),
+    })),
+  }, {
+    preserveScroll: true,
+    onSuccess: () => {
+      showExcelImportModal.value = false;
+      resetExcelPreview();
+      window.dispatchEvent(new CustomEvent('toast', {
+        detail: { message: 'Nilai Excel berhasil disimpan ke LMS & Rapor.', type: 'success' },
+      }));
+    },
+    onError: (errors) => {
+      const msg = Object.values(errors || {})[0] || 'Gagal menyimpan nilai Excel.';
+      excelPreview.value = { ...excelPreview.value, error: msg };
+    },
+    onFinish: () => {
+      excelImportSaving.value = false;
+    },
+  });
 };
 </script>
 

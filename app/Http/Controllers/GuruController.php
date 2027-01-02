@@ -21,6 +21,7 @@ use App\Models\Assessment;
 use App\Models\StudentAssessmentScore;
 use App\Models\SchoolGradingConfig;
 use App\Services\GradingService;
+use App\Services\TeacherExcelGradeImportService;
 use App\Services\TeacherNotificationService;
 
 class GuruController extends Controller
@@ -213,6 +214,9 @@ class GuruController extends Controller
         $notifService = app(TeacherNotificationService::class);
         $ungradedTasks = $notifService->getUngradedTasks((int) $user->id_guru, 5);
         $missingTpMaterialsSummary = $notifService->getMissingTpMaterialsSummary((int) $user->id_guru, 3);
+        $missingProductiveCpClaims = app(\App\Services\CpTpLearningService::class)
+            ->getMissingProductiveCpClaims((int) $user->id_guru)
+            ->values();
 
         return Inertia::render('Guru/Dashboard', [
             'jadwal' => $formattedJadwal,
@@ -224,6 +228,7 @@ class GuruController extends Controller
             'activeSessionsToday' => $activeSessionsToday,
             'ungradedTasks' => $ungradedTasks,
             'missingTpMaterialsSummary' => $missingTpMaterialsSummary,
+            'missingProductiveCpClaims' => $missingProductiveCpClaims,
             'simpleStats' => $simpleStats,
         ]);
     }
@@ -1108,6 +1113,14 @@ class GuruController extends Controller
             ? $gradingService->calculateOfficialMidAndFinal((int) $selectedKelas, (int) $selectedMapel)
             : [];
 
+        $cpTpService = app(\App\Services\CpTpLearningService::class);
+        $cpClaims = ($selectedKelas && $selectedMapel)
+            ? $cpTpService->getClassMapelCpClaims((int) $selectedKelas, (int) $selectedMapel)
+            : [];
+        $isMultiTeacher = ($selectedKelas && $selectedMapel)
+            ? $cpTpService->isMultiTeacherClassSubject((int) $selectedKelas, (int) $selectedMapel)
+            : false;
+
         return Inertia::render('Guru/NilaiAkhir', [
             'kelasList' => $kelasList,
             'mapelList' => $mapelList,
@@ -1125,6 +1138,9 @@ class GuruController extends Controller
             'tps' => $tps,
             'classSubjectId' => $classSubjectId,
             'reportCards' => $reportCards,
+            'cpClaims' => $cpClaims,
+            'currentTeacherId' => (int) $user->id_guru,
+            'isMultiTeacher' => $isMultiTeacher,
         ]);
     }
 
@@ -1287,6 +1303,40 @@ class GuruController extends Controller
         }
 
         return redirect()->back()->with('message', 'Nilai ' . $tipe . ' berhasil disimpan.');
+    }
+
+    public function importNilaiExcel(Request $request, TeacherExcelGradeImportService $importService)
+    {
+        $validated = $request->validate([
+            'id_kelas' => 'required|integer|exists:classes,id_kelas',
+            'id_mapel' => 'required|integer|exists:subjects,id_mapel',
+            'judul_penilaian' => 'nullable|string|max:180',
+            'tp_ids' => 'nullable|array',
+            'tp_ids.*' => 'integer|exists:learning_objectives,id_tp',
+            'rows' => 'required|array|min:1',
+            'rows.*.id_siswa' => 'nullable|integer',
+            'rows.*.nis' => 'nullable|string|max:50',
+            'rows.*.tp_scores' => 'nullable|array',
+            'rows.*.sts' => 'nullable',
+            'rows.*.sas' => 'nullable',
+        ]);
+
+        $summary = $importService->importForClassSubject(Auth::user(), $validated);
+
+        $parts = [];
+        if ($summary['tp_scores_saved'] > 0) {
+            $parts[] = "{$summary['tp_scores_saved']} nilai pada {$summary['tp_updated_count']} TP";
+        }
+        if ($summary['sts_scores_saved'] > 0) {
+            $parts[] = "{$summary['sts_scores_saved']} nilai STS";
+        }
+        if ($summary['sas_scores_saved'] > 0) {
+            $parts[] = "{$summary['sas_scores_saved']} nilai SAS";
+        }
+
+        $detail = empty($parts) ? 'Data nilai' : implode(', ', $parts);
+
+        return redirect()->back()->with('message', "Upload Excel berhasil: {$detail} tersimpan ke LMS & Rapor.");
     }
 
     public function raporPreview()

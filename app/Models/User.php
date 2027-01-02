@@ -101,4 +101,14 @@ class User extends Authenticatable
 
         return in_array($granted, ['read', 'write'], true);
     }
+
+    public function teacher()
+    {
+        return $this->belongsTo(Teacher::class, 'id_guru', 'id_guru');
+    }
+
+    public function student()
+    {
+        return $this->belongsTo(Student::class, 'id_siswa', 'id_siswa');
+    }
 }

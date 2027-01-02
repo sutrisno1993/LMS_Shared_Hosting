@@ -170,6 +170,36 @@
             </a>
           </div>
 
+          <!-- Guru Produktif Belum Ambil Elemen / CP -->
+          <div
+            v-for="cpGap in missingProductiveCpClaims"
+            :key="'cp-gap-' + cpGap.id_kelas + '-' + cpGap.id_mapel"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#ffffff] border border-amber-400/50"
+          >
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900">
+                Belum mengambil Elemen/CP: {{ cpGap.nama_mapel }} — {{ cpGap.nama_kelas }}
+              </div>
+              <p class="text-sm text-slate-600">
+                <template v-if="cpGap.status_reason === 'BELUM_ADA_CP_MASTER'">
+                  Master Elemen/CP mapel produktif semester ini belum tersedia. Susun CP atau hubungi Admin Kurikulum.
+                </template>
+                <template v-else-if="cpGap.status_reason === 'SEMUA_CP_SUDAH_DIKLAIM_TIM'">
+                  Seluruh Elemen/CP sudah diambil rekan tim pengajar. Koordinasikan dengan Admin jika perlu penyesuaian.
+                </template>
+                <template v-else>
+                  Tersedia {{ cpGap.unclaimed_cp_count }} Elemen/CP yang belum diambil pada semester aktif.
+                </template>
+              </p>
+            </div>
+            <a
+              :href="cpGap.href"
+              class="min-h-[44px] px-4 py-2 rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 text-sm font-semibold inline-flex items-center justify-center shrink-0 transition-colors"
+            >
+              Ambil Elemen / CP
+            </a>
+          </div>
+
           <!-- TP Belum Memiliki Materi -->
           <div
             v-for="tpSummary in missingTpMaterialsSummary"
@@ -843,6 +873,7 @@ const props = defineProps({
   activeSessionsToday: Array,
   ungradedTasks: Array,
   missingTpMaterialsSummary: Array,
+  missingProductiveCpClaims: { type: Array, default: () => [] },
   simpleStats: Object,
 });
 
@@ -905,6 +936,7 @@ const totalUrgentCount = computed(() => {
   return (props.isPiketToday ? 1 : 0)
     + (props.invalSessionsToday?.length || 0)
     + (props.ungradedTasks?.length || 0)
+    + (props.missingProductiveCpClaims?.length || 0)
     + (props.missingTpMaterialsSummary?.length || 0);
 });
 

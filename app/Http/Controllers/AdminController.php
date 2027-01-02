@@ -229,8 +229,12 @@ class AdminController extends Controller
         $setting = \App\Models\AppSetting::current();
         $academicYear = $setting->academic_year ?? '2026/2027';
         $activeSemester = $setting->active_semester ?? 'GANJIL';
-        $subjectMonitoring = app(\App\Services\CpTpLearningService::class)
-            ->getSubjectCompletionSummary($academicYear, $activeSemester);
+        $cpTpService = app(\App\Services\CpTpLearningService::class);
+        $subjectMonitoring = $cpTpService->getSubjectCompletionSummary($academicYear, $activeSemester);
+        $missingProductiveCpClaims = $cpTpService
+            ->getMissingProductiveCpClaims(null, $academicYear, $activeSemester)
+            ->values()
+            ->toArray();
 
         $giapSummary = [
             'total_siswa' => 0,
@@ -263,6 +267,7 @@ class AdminController extends Controller
             'classes' => $classes,
             'no_tp_mapping' => $noTpMapping,
             'empty_grades' => $emptyGrades,
+            'missing_productive_cp_claims' => $missingProductiveCpClaims,
             'operationMode' => $operationMode,
             'classSubjectsForInval' => $classSubjectsForInval,
             'teachersForInval' => $teachersForInval,

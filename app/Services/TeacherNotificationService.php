@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AppSetting;
 use App\Models\Assignment;
 use App\Models\ClassSubject;
+use App\Models\CpClassTeacher;
 use App\Models\CurriculumCp;
 use App\Models\KbmSession;
 use App\Models\Teacher;
@@ -80,10 +81,29 @@ class TeacherNotificationService
             ->get()
             ->groupBy('id_mapel');
 
+        $allCpIds = $cpsByMapel->flatten(1)->pluck('id_cp')->unique()->values()->all();
+        $cpOwnerMap = !empty($allCpIds)
+            ? CpClassTeacher::whereIn('id_cp', $allCpIds)
+                ->get(['id_cp', 'id_kelas', 'id_guru'])
+                ->mapWithKeys(fn ($r) => [$r->id_cp . '-' . $r->id_kelas => (int) $r->id_guru])
+                ->all()
+            : [];
+
         $items = collect();
         foreach ($mapelGroups as $idMapel => $group) {
             $firstAlloc = $group->first();
-            $cps = $cpsByMapel->get($idMapel, collect());
+            $classIdsForMapel = $group->pluck('id_kelas')->map(fn ($id) => (int) $id)->unique()->all();
+            $cps = $cpsByMapel->get($idMapel, collect())->filter(function ($cp) use ($idGuru, $classIdsForMapel, $cpOwnerMap) {
+                if (($cp->is_global === false || $cp->is_global === 0) && (int) $cp->id_guru !== $idGuru) {
+                    return false;
+                }
+                // Jika setiap kelas yang diampu punya klaim CP oleh guru lain, abaikan TP CP tsb
+                $ownedByOtherEverywhere = count($classIdsForMapel) > 0 && collect($classIdsForMapel)->every(function ($idKls) use ($cp, $idGuru, $cpOwnerMap) {
+                    $key = $cp->id_cp . '-' . $idKls;
+                    return isset($cpOwnerMap[$key]) && $cpOwnerMap[$key] !== $idGuru;
+                });
+                return !$ownedByOtherEverywhere;
+            });
             $missingTps = $cps->flatMap(fn ($cp) => $cp->tps)
                 ->filter(fn ($tp) => $tp->cpMaterials->isEmpty())
                 ->values();
@@ -208,7 +228,25 @@ class TeacherNotificationService
             ]);
         }
 
-        // 5. Ringkasan TP yang belum memiliki materi ajar (maks. 2 mapel agar tidak spam)
+        // 5. Guru produktif yang ditugaskan mengajar kelas aktif tetapi belum mengambil Elemen/CP
+        foreach (app(CpTpLearningService::class)->getMissingProductiveCpClaims($idGuru)->take(3) as $claimGap) {
+            $desc = $claimGap['status_reason'] === 'BELUM_ADA_CP_MASTER'
+                ? 'Master Elemen/CP mapel produktif semester ini masih kosong. Silakan susun CP atau hubungi Admin.'
+                : ($claimGap['status_reason'] === 'SEMUA_CP_SUDAH_DIKLAIM_TIM'
+                    ? 'Seluruh Elemen/CP sudah diambil rekan tim. Koordinasikan dengan Admin jika perlu pembagian ulang.'
+                    : "Tersedia {$claimGap['unclaimed_cp_count']} Elemen/CP yang belum diambil pada semester ini.");
+            $items->push([
+                'id' => 'missing-cp-claim-' . $claimGap['id_kelas'] . '-' . $claimGap['id_mapel'],
+                'type' => 'productive_missing_cp',
+                'severity' => 'urgent',
+                'title' => "Belum mengambil Elemen/CP: {$claimGap['nama_mapel']} — {$claimGap['nama_kelas']}",
+                'description' => $desc,
+                'cta' => 'Ambil Elemen / CP',
+                'href' => $claimGap['href'],
+            ]);
+        }
+
+        // 6. Ringkasan TP yang belum memiliki materi ajar (maks. 2 mapel agar tidak spam)
         foreach ($this->getMissingTpMaterialsSummary($idGuru, 2) as $summary) {
             $sampleLabel = count($summary['sample_tps']) > 0
                 ? ' (' . implode(', ', $summary['sample_tps']) . ')'

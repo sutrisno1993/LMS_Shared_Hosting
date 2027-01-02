@@ -444,10 +444,185 @@ class CpTpLearningService
             return false;
         }
 
-        return ClassSubject::where('id_kelas', $idKelas)
+        $csIds = ClassSubject::where('id_kelas', $idKelas)
             ->where('id_mapel', $idMapel)
-            ->distinct('id_guru_mutlak')
-            ->count('id_guru_mutlak') > 1;
+            ->pluck('id_class_subject');
+
+        $mutlakIds = ClassSubject::whereIn('id_class_subject', $csIds)
+            ->whereNotNull('id_guru_mutlak')
+            ->pluck('id_guru_mutlak')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $timetableIds = $csIds->isNotEmpty()
+            ? Timetable::whereIn('id_class_subject', $csIds)
+                ->whereNotNull('id_guru')
+                ->pluck('id_guru')
+                ->map(fn ($id) => (int) $id)
+                ->all()
+            : [];
+
+        return count(array_unique(array_merge($mutlakIds, $timetableIds))) > 1;
+    }
+
+    /**
+     * Peta klaim Elemen/CP pada (kelas, mapel, periode aktif): id_cp => ['id_guru', 'nama_guru'].
+     */
+    public function getClassMapelCpClaims(int $idKelas, int $idMapel, ?string $academicYear = null, ?string $semester = null): array
+    {
+        $setting = AppSetting::current();
+        $academicYear = $academicYear ?: ($setting->academic_year ?? '2026/2027');
+        $semester = $semester ?: ($setting->active_semester ?? 'GANJIL');
+
+        $cpIds = CurriculumCp::where('id_mapel', $idMapel)
+            ->where('academic_year', $academicYear)
+            ->where('semester', $semester)
+            ->pluck('id_cp');
+
+        if ($cpIds->isEmpty()) {
+            return [];
+        }
+
+        return CpClassTeacher::with('teacher:id_guru,nama_guru')
+            ->where('id_kelas', $idKelas)
+            ->whereIn('id_cp', $cpIds)
+            ->get()
+            ->mapWithKeys(fn ($row) => [
+                (int) $row->id_cp => [
+                    'id_guru' => (int) $row->id_guru,
+                    'nama_guru' => $row->teacher?->nama_guru ?? 'Guru Pengampu',
+                ],
+            ])
+            ->all();
+    }
+
+    /**
+     * Deteksi guru yang ditugaskan mengajar mapel produktif di kelas aktif,
+     * tetapi belum mengambil/mengklaim satu pun Elemen/CP pada semester aktif.
+     */
+    public function getMissingProductiveCpClaims(?int $onlyGuruId = null, ?string $academicYear = null, ?string $semester = null): Collection
+    {
+        $setting = AppSetting::current();
+        $academicYear = $academicYear ?: ($setting->academic_year ?? '2026/2027');
+        $semester = $semester ?: ($setting->active_semester ?? 'GANJIL');
+
+        $allocations = ClassSubject::with([
+            'clas:id_kelas,nama_kelas,is_active',
+            'subject:id_mapel,nama_mapel,kategori_mapel,grup_rapor_produktif',
+            'guruMutlak:id_guru,nama_guru,no_wa,is_active',
+        ])
+            ->whereHas('clas', fn ($q) => $q->where('is_active', true))
+            ->get()
+            ->filter(fn ($cs) => $this->isProductiveSubject($cs->subject))
+            ->values();
+
+        if ($allocations->isEmpty()) {
+            return collect();
+        }
+
+        $csIds = $allocations->pluck('id_class_subject')->all();
+        $timetableRows = Timetable::with('teacher:id_guru,nama_guru,no_wa,is_active')
+            ->whereIn('id_class_subject', $csIds)
+            ->whereNotNull('id_guru')
+            ->get()
+            ->groupBy('id_class_subject');
+
+        $assignments = [];
+        foreach ($allocations as $cs) {
+            $participants = collect();
+            if ($cs->id_guru_mutlak && $cs->guruMutlak && $cs->guruMutlak->is_active !== false) {
+                $participants->push($cs->guruMutlak);
+            }
+            foreach ($timetableRows->get($cs->id_class_subject, collect()) as $tt) {
+                if ($tt->teacher && $tt->teacher->is_active !== false) {
+                    $participants->push($tt->teacher);
+                }
+            }
+
+            foreach ($participants->unique('id_guru') as $teacher) {
+                if ($onlyGuruId !== null && (int) $teacher->id_guru !== $onlyGuruId) {
+                    continue;
+                }
+                $key = (int) $teacher->id_guru . '-' . (int) $cs->id_kelas . '-' . (int) $cs->id_mapel;
+                if (!isset($assignments[$key])) {
+                    $assignments[$key] = [
+                        'id_guru' => (int) $teacher->id_guru,
+                        'nama_guru' => $teacher->nama_guru,
+                        'no_wa' => $teacher->no_wa,
+                        'id_kelas' => (int) $cs->id_kelas,
+                        'nama_kelas' => $cs->clas?->nama_kelas ?? '-',
+                        'id_mapel' => (int) $cs->id_mapel,
+                        'nama_mapel' => $cs->subject?->nama_mapel ?? '-',
+                    ];
+                }
+            }
+        }
+
+        if (empty($assignments)) {
+            return collect();
+        }
+
+        $mapelIds = collect($assignments)->pluck('id_mapel')->unique()->values()->all();
+        $cpsByMapel = CurriculumCp::whereIn('id_mapel', $mapelIds)
+            ->where('academic_year', $academicYear)
+            ->where('semester', $semester)
+            ->get(['id_cp', 'id_mapel', 'id_guru', 'is_global'])
+            ->groupBy('id_mapel');
+
+        $allCpIds = $cpsByMapel->flatten(1)->pluck('id_cp')->unique()->values()->all();
+        $claimsByKelasMap = [];
+        $claimedCpSetByKelas = [];
+
+        if (!empty($allCpIds)) {
+            $claimRows = CpClassTeacher::whereIn('id_cp', $allCpIds)->get(['id_cp', 'id_kelas', 'id_guru']);
+            foreach ($claimRows as $cr) {
+                $gkKey = (int) $cr->id_guru . '-' . (int) $cr->id_kelas;
+                $claimsByKelasMap[$gkKey][(int) $cr->id_cp] = true;
+                $claimedCpSetByKelas[(int) $cr->id_kelas][(int) $cr->id_cp] = (int) $cr->id_guru;
+            }
+        }
+
+        $missing = collect();
+        foreach ($assignments as $a) {
+            $idGuru = $a['id_guru'];
+            $idKelas = $a['id_kelas'];
+            $idMapel = $a['id_mapel'];
+
+            $visibleCps = $cpsByMapel->get($idMapel, collect())->filter(function ($cp) use ($idGuru) {
+                return ($cp->is_global === true || $cp->is_global === null) || (int) $cp->id_guru === $idGuru;
+            })->values();
+
+            $gkKey = $idGuru . '-' . $idKelas;
+            $guruClaims = $claimsByKelasMap[$gkKey] ?? [];
+            $hasClaimedInMapel = $visibleCps->contains(fn ($cp) => isset($guruClaims[(int) $cp->id_cp]));
+
+            if ($hasClaimedInMapel) {
+                continue;
+            }
+
+            $totalCps = $visibleCps->count();
+            $unclaimedCps = $visibleCps->filter(fn ($cp) => !isset($claimedCpSetByKelas[$idKelas][(int) $cp->id_cp]))->count();
+
+            $statusReason = $totalCps === 0
+                ? 'BELUM_ADA_CP_MASTER'
+                : ($unclaimedCps === 0 ? 'SEMUA_CP_SUDAH_DIKLAIM_TIM' : 'BELUM_AMBIL_CP');
+
+            $missing->push([
+                ...$a,
+                'total_cp_count' => $totalCps,
+                'unclaimed_cp_count' => $unclaimedCps,
+                'status_reason' => $statusReason,
+                'href' => "/guru/perangkat-pembelajaran?id_mapel={$idMapel}&id_kelas={$idKelas}",
+            ]);
+        }
+
+        return $missing
+            ->sortBy([
+                ['nama_kelas', 'asc'],
+                ['nama_mapel', 'asc'],
+                ['nama_guru', 'asc'],
+            ])
+            ->values();
     }
 
     /**
